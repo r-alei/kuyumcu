@@ -1,0 +1,19 @@
+import type { ReactNode } from 'react';
+
+const yollar: Record<string, ReactNode> = {
+  tezgah: <><path d="M3 9h18l-2-5H5L3 9Zm1 0v11h16V9M8 20v-6h4v6" /><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" /></>,
+  kurlar: <><path d="m4 16 5-5 4 3 7-9M15 5h5v5" /><path d="M4 4v16h16" /></>,
+  urunler: <><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 5v9l9 5 9-5V8M12 13v9M7.5 5.5l9 5" /></>,
+  cariler: <><circle cx="9" cy="8" r="3" /><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5" /></>,
+  malalisi: <><path d="M3 7h12v12H3V7Zm12 5h4l3 4v3h-7M7 3v8m-3-3 3 3 3-3" /><circle cx="7" cy="20" r="2" /><circle cx="18" cy="20" r="2" /></>,
+  kasa: <><path d="M3 6h16v14H3V6Zm0 0 13-3v3M15 11h6v5h-6v-5Z" /><circle cx="17.5" cy="13.5" r=".5" /></>,
+  raporlar: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
+  fisler: <><path d="M5 3h14v19l-3-2-4 2-4-2-3 2V3Zm4 5h6M9 12h6M9 16h3" /></>,
+  ayarlar: <><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="8" cy="6" r="2" /><circle cx="16" cy="12" r="2" /><circle cx="9" cy="18" r="2" /></>,
+  barkod: <><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8v8M11 8v8M14 8v8M17 8v8" /></>,
+  ok: <path d="M5 12h14m-5-5 5 5-5 5" />,
+};
+
+export function Simge({ ad, className = '' }: { ad: string; className?: string }) {
+  return <svg className={`simge-svg ${className}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{yollar[ad] ?? yollar.urunler}</svg>;
+}

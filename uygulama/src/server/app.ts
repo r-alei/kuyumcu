@@ -1,0 +1,195 @@
+import { BelgeEkleri } from './belgeEkleri';
+// HTTP API. Bütün iş kuralları Magaza'da; burası yalnız istekleri yönlendirir.
+import Fastify, { type FastifyInstance } from 'fastify';
+import fastifyStatic from '@fastify/static';
+import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { Kimlik, yetkili } from './kimlik';
+import { createReadStream } from 'node:fs';
+import { IsHatasi } from '../shared/sayi';
+import type { Ayarlar } from '../shared/tipler';
+import { kaynakDurumu, kaynakOku, kurCek } from './kurKaynagi';
+import type { Magaza } from './magaza';
+import { istekSemalari, sorguSemalari, takvimTarihi } from './istekSemalari';
+import type { Yedekler } from './yedek';
+
+type Govde = Record<string, any>;
+
+export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunluk?: boolean; yedekler?: Yedekler; kimlik?: boolean } = {}): FastifyInstance {
+  const app = Fastify({ logger: secenek.gunluk ? { level: 'info' } : false, bodyLimit: 1_000_000, ajv: { customOptions: { coerceTypes: false, removeAdditional: false, formats: { 'takvim-tarihi': { type: 'string', validate: takvimTarihi } } } } });
+  app.addHook('onRoute', route => {
+    const body = istekSemalari[`${route.method} ${route.url}`] ?? (route.method === 'POST' ? istekSemalari[route.url] : undefined);
+    if (body) route.schema = { ...route.schema, body };
+    if (route.method === 'GET' && route.url.startsWith('/api/')) route.schema = { ...route.schema, querystring: sorguSemalari[route.url] ?? { type: 'object', additionalProperties: false } };
+    const alanlar = [...route.url.matchAll(/:([a-zA-Z]+)/g)].map(x => x[1]);
+    if (alanlar.length) route.schema = { ...route.schema, params: { type: 'object', additionalProperties: false, required: alanlar, properties: Object.fromEntries(alanlar.map(a => [a, { type: 'string', minLength: 1, maxLength: a === 'kod' ? 32 : 100 }])) } };
+  });
+
+  const kimlik = new Kimlik(magaza.db);
+  app.decorateRequest('kullanici', null);
+  const token = (i: any) => String(i.headers.cookie ?? '').split(';').map((x: string) => x.trim()).find((x: string) => x.startsWith('kuyumcu-oturum='))?.slice(15);
+  app.addHook('onRequest', async (i, r) => {
+    if(!secenek.kimlik || !i.url.startsWith('/api/')) return;
+    const yol=i.url.split('?')[0]; const k=kimlik.oturum(token(i)); (i as any).kullanici=k;
+    if(!['GET','HEAD','OPTIONS'].includes(i.method)) {
+      if(i.headers['sec-fetch-site']==='cross-site') return r.code(403).send({hata:'Bu kaynaktan işlem kabul edilmiyor.'});
+      if(i.headers.origin) { try { if(new URL(i.headers.origin).origin !== new URL(i.protocol+'://'+i.headers.host).origin) return r.code(403).send({hata:'İstek kaynağı mağaza adresiyle uyuşmuyor.'}); } catch { return r.code(403).send({hata:'İstek kaynağı geçersiz.'}); } }
+    }
+    if(['/api/oturum','/api/oturum/giris','/api/oturum/kurulum','/api/oturum/cikis'].includes(yol)) return;
+    if(!k) return r.code(401).send({hata:'Devam etmek için oturum açın.'});
+    if(!yetkili(k,i.method,yol)) return r.code(403).send({hata:'Bu işlem için yetkiniz yok.'});
+  });
+  app.addHook('onSend', async (i,_r,payload) => {
+    if(secenek.kimlik && (i as any).kullanici?.rol==='kasiyer' && typeof payload==='string' && i.url.startsWith('/api/')) {
+      try { const gizli=['maliyet','maliyetTahsisleri','maliyetTL','toplamTL'];if(i.url.split('?')[0]==='/api/para-hesaplari')gizli.push('bakiye');if(i.url.split('?')[0]==='/api/pos/terminaller')gizli.push('komisyon','bankaId','blokeGun');return JSON.stringify(JSON.parse(payload), (key,value) => gizli.includes(key) ? undefined : value); } catch { return payload; }
+    }
+    return payload;
+  });
+
+  app.setErrorHandler((err, _istek, yanit) => {
+    if (err instanceof IsHatasi) return yanit.status(400).send({ hata: err.message });
+    const e = err as { statusCode?: number; message?: string };
+    if ((err as any).validation) return yanit.status(400).send({ hata: 'Gönderilen alanlar geçersiz. Tarih, miktar ve zorunlu alanları kontrol edin.' });
+    if (e.statusCode && e.statusCode < 500) return yanit.status(e.statusCode).send({ hata: e.message });
+    app.log.error(err);
+    return yanit.status(500).send({ hata: 'Beklenmeyen bir hata oluştu.' });
+  });
+
+  const denetimli = (i: any, fn: () => unknown) => magaza.denetimli(() => {
+    const sonuc=fn(); if(secenek.kimlik) kimlik.denetim(i.kullanici,i.method+' '+i.routeOptions.url,{parametreler:i.params,govdeOzeti:createHash('sha256').update(JSON.stringify(i.body??{})).digest('hex'),sonuc}); return sonuc;
+  });
+  const yaz = (i: any, fn: () => unknown) => magaza.tekrarGuvenli(String(i.headers['idempotency-key'] ?? ''), (i.kullanici?.id ?? 'yerel') + ':' + i.routeOptions.url + ':' + JSON.stringify(i.params), i.body, () => denetimli(i,fn));
+  const cookie = (i: any, v: string, sil = false) => `kuyumcu-oturum=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${sil ? 0 : 8*3600}${i.protocol==='https' ? '; Secure' : ''}`;
+  app.get('/api/oturum', async i => ({gerekli:!!secenek.kimlik,kurulum:!!secenek.kimlik&&kimlik.kurulumGerekli(),kullanici:kimlik.oturum(token(i))}));
+  app.post('/api/oturum/kurulum', async (i,r) => {
+    if(!secenek.kimlik) throw new IsHatasi('Kimlik doğrulama bu ortamda etkin değil.');
+    const hostname=new URL(i.protocol+'://'+i.headers.host).hostname;
+    if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(i.ip)||!['localhost','127.0.0.1','[::1]'].includes(hostname)) return r.code(403).send({hata:'İlk yönetici kurulumu bu bilgisayardaki localhost adresinden yapılır.'});
+    kimlik.ekle({...i.body as any,rol:'yonetici'},null,true); const g=i.body as any; const oturum=kimlik.giris(g.giris,g.parola,i.ip);
+    return r.header('Set-Cookie',cookie(i,oturum.token)).send(oturum.kullanici);
+  });
+  app.post('/api/oturum/giris', async (i,r) => {if(!secenek.kimlik)throw new IsHatasi('Kimlik doğrulama etkin değil.'); const g=i.body as any;const oturum=kimlik.giris(g.giris,g.parola,i.ip);return r.header('Set-Cookie',cookie(i,oturum.token)).send(oturum.kullanici);});
+  app.post('/api/oturum/cikis', async (i,r) => {kimlik.cikis(token(i),(i as any).kullanici);return r.header('Set-Cookie',cookie(i,'',true)).send({tamam:true});});
+  app.get('/api/kullanicilar',async()=>kimlik.liste());
+  app.post('/api/kullanicilar',async i=>yaz(i,()=>kimlik.ekle(i.body as any,(i as any).kullanici)));
+  app.put('/api/kullanicilar/:id',async i=>kimlik.guncelle((i.params as Govde).id,i.body as any,(i as any).kullanici));
+  app.get('/api/denetim',async()=>kimlik.gunluk());
+
+  // --- Genel ---------------------------------------------------------------
+  app.get('/api/durum', async () => ({ ayarlar: magaza.ayarlar(), kurlar: magaza.kurlar(), kaynak: kaynakDurumu, sunucuZamani: new Date().toISOString() }));
+
+  app.get('/api/ayarlar', async () => magaza.ayarlar());
+  app.put('/api/ayarlar', async (i) => denetimli(i,() => magaza.ayarlarKaydet(i.body as Ayarlar)));
+  const yedekler = () => { if (!secenek.yedekler) throw new IsHatasi('Yedekleme bu ortamda etkin değil.'); return secenek.yedekler; };
+  app.get('/api/yedekler', async () => ({ liste: yedekler().liste(), sonHata: yedekler().sonHata, otomatikSaklama: 30 }));
+  app.post('/api/yedekler', { schema: { body: { type: 'object', additionalProperties: false } } }, async () => yedekler().olustur());
+  app.post('/api/yedekler/:ad/kurtar', { schema: { body: { type: 'object', additionalProperties: false } } }, async i => yedekler().kurtar((i.params as Govde).ad));
+  app.get('/api/yedekler/:ad/indir', async (i, r) => {
+    const ad = (i.params as Govde).ad;
+    const yol = yedekler().dosyaYolu(ad);
+    return r.type('application/vnd.sqlite3').header('Content-Disposition', `attachment; filename="${ad}"`).send(createReadStream(yol));
+  });
+
+  // --- Kurlar --------------------------------------------------------------
+  app.get('/api/kurlar', async () => ({ kurlar: magaza.kurlar(), kaynak: kaynakDurumu }));
+  app.put('/api/kurlar', async (i) => denetimli(i,() => magaza.kurKaydet((i.body as Govde).kurlar, 'Elle giriş')));
+  app.post('/api/kurlar/cek', async () => {
+    const d = await kurCek(magaza);
+    return { kurlar: magaza.kurlar(), kaynak: d };
+  });
+  app.post('/api/kurlar/dene', async (i) => {
+    const b = i.body as Govde;
+    const ayar = { ...magaza.ayarlar().kurKaynagi, ...b };
+    return kaynakOku(ayar);
+  });
+  app.get('/api/kurlar/gecmis/:kod', async (i) => magaza.kurGecmisi((i.params as Govde).kod));
+
+  // --- Cariler -------------------------------------------------------------
+  app.get('/api/cariler', async () => magaza.cariler());
+  app.post('/api/cariler', async (i) => yaz(i, () => magaza.cariEkle(i.body as Govde)));
+  app.get('/api/cariler/:id/mutabakat', async i => magaza.cariMutabakat((i.params as Govde).id));
+  app.get('/api/cariler/:id', async (i) => magaza.cariEkstre((i.params as Govde).id));
+  app.put('/api/cariler/:id', async (i) => denetimli(i,() => magaza.cariGuncelle((i.params as Govde).id, i.body as Govde)));
+
+  // --- Ürünler -------------------------------------------------------------
+  const belgeEkleri=new BelgeEkleri(magaza);
+  app.get('/api/fis/:id/belge-ekleri',async i=>belgeEkleri.liste((i.params as Govde).id));
+  app.post('/api/fis/:id/belge-ekleri',{bodyLimit:4_300_000},async i=>yaz(i,()=>belgeEkleri.kaydet((i.params as Govde).id,i.body as any,(i as any).kullanici??null)));
+  app.post('/api/fis/:id/belge-ekleri/:ekId/durum',async i=>yaz(i,()=>belgeEkleri.durum((i.params as Govde).id,(i.params as Govde).ekId,(i.body as Govde).aktif,(i.body as Govde).aciklama,(i as any).kullanici??null)));
+  app.get('/api/fis/:id/belge-ekleri/:ekId/indir',async(i,r)=>{
+    const b=magaza.denetimli(()=>{const b=belgeEkleri.indir((i.params as Govde).id,(i.params as Govde).ekId);if(secenek.kimlik)kimlik.denetim((i as any).kullanici,'Belge indirme',{fisId:b.meta.fisId,ekId:b.meta.id,boyut:b.meta.boyut,sha256:b.meta.sha256});return b;});
+    return r.type('application/octet-stream').header('Content-Disposition',"attachment; filename*=UTF-8''"+encodeURIComponent(b.meta.ad).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase())).header('X-Content-Type-Options','nosniff').header('Cache-Control','no-store').send(b.icerik);
+  });
+  app.get('/api/sabit-giderler',async i=>magaza.sabitGiderDonemleri((i.query as Govde).donem));
+  app.post('/api/sabit-giderler',async i=>yaz(i,()=>magaza.sabitGiderKaydet(i.body as any)));
+  app.put('/api/sabit-giderler/:id',async i=>denetimli(i,()=>{const {beklenenSurum,...g}=i.body as Govde;return magaza.sabitGiderKaydet(g as any,(i.params as Govde).id,beklenenSurum);}));
+  app.post('/api/fis/sabit-gider',async i=>yaz(i,()=>magaza.sabitGiderIsle(i.body as any)));
+  app.get('/api/gider-kategorileri',async()=>magaza.giderKategorileri());
+  app.post('/api/gider-kategorileri',async i=>yaz(i,()=>magaza.giderKategoriKaydet(i.body as any)));
+  app.put('/api/gider-kategorileri/:id',async i=>denetimli(i,()=>magaza.giderKategoriKaydet(i.body as any,(i.params as Govde).id)));
+  app.post('/api/fis/gelir-gider',async i=>yaz(i,()=>magaza.gelirGider(i.body as any)));
+  app.post('/api/fis/:id/sinifla',async i=>yaz(i,()=>magaza.giderSinifla((i.params as Govde).id,i.body as any)));
+  app.get('/api/kar-raporu',async i=>{const q=i.query as Govde;return magaza.karRaporu(q.baslangic,q.bitis);});
+  app.get('/api/pos/terminaller',async()=>magaza.posTerminalleri());
+  app.post('/api/pos/terminaller',async i=>yaz(i,()=>magaza.posTerminalKaydet(i.body as any)));
+  app.put('/api/pos/terminaller/:id',async i=>denetimli(i,()=>magaza.posTerminalKaydet(i.body as any,(i.params as Govde).id)));
+  app.get('/api/pos/rapor',async i=>{const q=i.query as Govde;return magaza.posRaporu(q.baslangic,q.bitis);});
+  app.get('/api/pos/taksitler',async()=>magaza.posTaksitleri());
+  app.post('/api/fis/pos-yatis',async i=>yaz(i,()=>magaza.posYatis(i.body as any)));
+  app.get('/api/para-hesaplari',async()=>magaza.paraHesaplari());
+  app.post('/api/para-hesaplari',async i=>yaz(i,()=>magaza.paraHesabiEkle(i.body as any)));
+  app.put('/api/para-hesaplari/:id',async i=>denetimli(i,()=>magaza.paraHesabiGuncelle((i.params as Govde).id,i.body as any)));
+  app.post('/api/fis/transfer',async i=>yaz(i,()=>magaza.transfer(i.body as any)));
+  app.get('/api/urunler', async (i) => {
+    const q = i.query as Govde;
+    return magaza.urunler({ q: q.q, stokta: q.stokta === '1' });
+  });
+  app.post('/api/urunler', async (i) => yaz(i, () => magaza.urunEkle(i.body as any)));
+  app.put('/api/urunler/:id', async (i) => denetimli(i,() => magaza.urunGuncelle((i.params as Govde).id, i.body as Govde)));
+  app.get('/api/urunler/:id', async (i) => magaza.urun((i.params as Govde).id));
+  app.get('/api/barkod/yeni', async () => ({ barkod: magaza.yeniBarkod() }));
+  app.get('/api/barkod/:kod', async (i) => magaza.barkodSorgu((i.params as Govde).kod));
+
+  // --- Fişler --------------------------------------------------------------
+  app.post('/api/fis/satis', async (i) => yaz(i, () => magaza.satis(i.body as any)));
+  app.post('/api/fis/degisim', async i => yaz(i, () => magaza.degisim(i.body as any)));
+  app.post('/api/fis/degisim/:id/iptal', async i => yaz(i, () => magaza.degisimIptal((i.params as Govde).id, (i.body as Govde).aciklama)));
+  app.post('/api/fis/mahsup', async i => yaz(i, () => magaza.mahsupKaydet(i.body as any)));
+  app.post('/api/fis/mahsup/:id/iptal', async i => yaz(i, () => magaza.mahsupIptal((i.params as Govde).id, (i.body as Govde).aciklama)));
+  app.post('/api/fis/vade', async i => yaz(i, () => magaza.vadeKaydet(i.body as any)));
+  app.post('/api/stok-partileri/hurda', async i => yaz(i, () => magaza.hurdaPartisi(i.body as any)));
+  app.post('/api/fis/iade', async (i) => yaz(i, () => magaza.iade(i.body as any)));
+  app.post('/api/fis/mal-alis', async (i) => yaz(i, () => magaza.malAlis(i.body as any)));
+  app.post('/api/fis/cari', async (i) => yaz(i, () => magaza.cariIslem(i.body as any)));
+  app.post('/api/fis/cari-acilis', { schema: { body: { type: 'object', additionalProperties: false, required: ['cariId', 'birim', 'yon', 'miktar', 'aciklama'], properties: {
+    cariId: { type: 'string', minLength: 1, maxLength: 100 }, birim: { type: 'string', maxLength: 20 }, yon: { enum: ['alacak', 'borc'] }, miktar: { type: 'string', minLength: 1, maxLength: 40 }, aciklama: { type: 'string', minLength: 1, maxLength: 500 }
+  } } } }, async (i) => yaz(i, () => magaza.cariAcilis(i.body as any)));
+  app.post('/api/fis/kasa', async (i) => yaz(i, () => magaza.kasaIslem(i.body as any)));
+  app.post('/api/fis/stok-duzeltme', async (i) => yaz(i, () => magaza.stokDuzeltme(i.body as any)));
+  app.post('/api/fis/:id/ters', async (i) => yaz(i, () => magaza.ters((i.params as Govde).id, ((i.body as Govde) ?? {}).aciklama ?? '')));
+  app.get('/api/fis/:id', async (i) => magaza.fis((i.params as Govde).id));
+  app.get('/api/fisler', async (i) => {
+    const q = i.query as Govde;
+    return magaza.fisler({ tarih: q.tarih || undefined, cariId: q.cariId || undefined, limit: q.limit ? Number(q.limit) : undefined });
+  });
+
+  // --- Raporlar ------------------------------------------------------------
+  app.get('/api/tarihli-defter', async i => magaza.tarihliDefter((i.query as Govde).tarih));
+  app.get('/api/kapanislar', async () => magaza.kapanislar());
+  app.post('/api/fis/kapanis', async i => yaz(i, () => magaza.kapanisKaydet(i.body as any,(i as any).kullanici)));
+  app.post('/api/fis/kapanis/:id/ac', async i => yaz(i, () => magaza.kapanisAc((i.params as Govde).id,(i.body as Govde).aciklama,(i as any).kullanici)));
+  app.get('/api/rapor', async () => magaza.rapor());
+  app.get('/api/maliyet-raporu', async i => { const q = i.query as Govde; return magaza.maliyetRaporu(q.baslangic, q.bitis); });
+  app.get('/api/gunsonu', async (i) => magaza.gunSonu(((i.query as Govde).tarih as string) || undefined));
+
+  // --- Derlenmiş arayüz (üretim modu) ---------------------------------------
+  if (secenek.webDizini && existsSync(secenek.webDizini)) {
+    app.register(fastifyStatic, { root: secenek.webDizini });
+    app.setNotFoundHandler((istek, yanit) => {
+      if (istek.url.startsWith('/api/')) return yanit.status(404).send({ hata: 'Bulunamadı' });
+      return yanit.sendFile('index.html');
+    });
+  }
+
+  return app;
+}

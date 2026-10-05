@@ -1,0 +1,50 @@
+/* Büyük kur bandı. Efekt yalnız yeni kayıt alındığında oynar. */
+.kur-seridi.piyasa-seridi { display: block; background: #122a38; color: #f5f8fc; padding: 12px 30px 10px; border: 0; }
+.piyasa-meta { display: flex; justify-content: space-between; gap: 14px; align-items: center; font-size: 10px; color: #a9bdca; margin-bottom: 12px; }
+.piyasa-meta > span:first-child { letter-spacing: .08em; font-weight: 600; }
+.piyasa-meta a { color: #c0d7e9; text-decoration: none; }
+.piyasa-meta .nokta { width: 6px; height: 6px; }
+.piyasa-fiyatlar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.piyasa-fiyatlar .serit-kur { color: #fff; padding: 0 16px; min-width: 0; gap: 5px; border-left: 1px solid #ffffff20; }
+.piyasa-fiyatlar .serit-kur:first-child { border-left: 0; padding-left: 0; }
+.piyasa-fiyatlar .kur-ad { font-size: 10px; font-weight: 650; letter-spacing: .05em; color: #b5cee1; }
+.piyasa-fiyatlar .serit-kur strong { font-size: clamp(19px, 2vw, 29px); font-weight: 750; letter-spacing: -.04em; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; line-height: 1.15; }
+.piyasa-fiyatlar .kur-degisim { color: #9bb0bd; font-size: 10px; line-height: 1.5; min-height: 17px; padding: 2px 5px; margin-left: -5px; border-radius: 2px; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.piyasa-fiyatlar .degisim-artis { color: #77e9a3; }
+.piyasa-fiyatlar .degisim-azalis { color: #ff9d9d; }
+.piyasa-fiyatlar .degisim-sabit { color: #c4d7e9; }
+.piyasa-fiyatlar .serit-kur.eski strong, .piyasa-fiyatlar .serit-kur.eski .kur-degisim { color: #ffc2a1; }
+.piyasa-aciklama { font-size: 9px; color: #91a7b7; margin-top: 10px; line-height: 1.5; }
+.kur-yanip.degisim-artis { animation: kur-artis 1.2s ease-out 2; }
+.kur-yanip.degisim-azalis { animation: kur-azalis 1.2s ease-out 2; }
+.kur-yanip.degisim-sabit { animation: kur-sabit 1.2s ease-out 2; }
+@keyframes kur-artis { 0%, 50% { background: #207b50; color: #fff; } 100% { background: transparent; color: #77e9a3; } }
+@keyframes kur-azalis { 0%, 50% { background: #923d42; color: #fff; } 100% { background: transparent; color: #ff9d9d; } }
+@keyframes kur-sabit { 0%, 50% { background: #375570; color: #fff; } 100% { background: transparent; color: #c4d7e9; } }
+.kur-tablosu { table-layout: fixed; min-width: 650px; }
+.kur-kalem-sutun { width: 32%; }
+.kur-fiyat-sutun { width: 19%; }
+.kur-zaman-sutun { width: 30%; }
+.kur-tablosu th, .kur-tablosu td { vertical-align: middle; }
+.kur-tablosu .kur-fiyat-hucre { padding-left: 16px; padding-right: 22px; }
+.kur-tablosu .kur-fiyat-hucre input { display: block; width: 100%; max-width: none; text-align: right; padding: 8px 0; font-size: 23px; font-weight: 650; letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; color: var(--yazi); line-height: 1.3; }
+.kur-tablosu th.kur-fiyat-hucre { text-align: right; font-size: 12px; font-weight: 700; }
+.kur-tablosu td:first-child strong { font-size: 14px; font-weight: 650; }
+.kur-tablosu td:last-child small { overflow-wrap: anywhere; }
+.kaynak-fiyat-tablosu th.sag, .kaynak-fiyat-tablosu td.sag { text-align: right; }
+.kaynak-fiyat-tablosu td.tutar { font-weight: 600; font-size: 15px; }
+.ust-baslik { font-size: 10px; font-weight: 600; }
+.tablo th { font-weight: 650; }
+.alan-etiket { font-size: 12px; font-weight: 600; }
+@media (max-width: 1200px) {
+  .kur-seridi.piyasa-seridi { padding-inline: 22px; }
+  .piyasa-fiyatlar .serit-kur { padding-inline: 12px; }
+  .piyasa-fiyatlar .serit-kur strong { font-size: 22px; }
+}
+@media (max-width: 900px) {
+  .piyasa-fiyatlar { display: flex; overflow-x: auto; gap: 0; padding-bottom: 5px; }
+  .piyasa-fiyatlar .serit-kur { min-width: 155px; }
+  .piyasa-fiyatlar .serit-kur strong { font-size: 24px; }
+  .piyasa-meta { align-items: flex-start; flex-direction: column; gap: 5px; }
+}
+@media (prefers-reduced-motion: reduce) { .kur-yanip { animation: none !important; } }

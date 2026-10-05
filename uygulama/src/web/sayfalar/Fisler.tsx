@@ -1,0 +1,170 @@
+// Fişler: bütün işlemlerin listesi, ayrıntısı ve iptal (ters fiş).
+import { Fragment, useState } from 'react';
+import { BIRIMLER, FIS_TURLERI, type Fis, type FisTur } from '../../shared/tipler';
+import { api } from '../api';
+import { Baslik, Bos, miktarYaz, tlYaz, useBildirim, useVeri, zamanYaz } from '../ortak';
+import { IadeFormu } from '../IadeFormu';
+import { BelgeEkleri } from '../BelgeEkleri';
+import { DegisimFormu } from '../DegisimFormu';
+
+interface FisOzeti {
+  degisimId?: string | null;
+  id: string;
+  no: number;
+  tur: FisTur;
+  cariAd: string | null;
+  zaman: string;
+  aciklama: string;
+  ozet: Record<string, any>;
+  tersFisId: string | null;
+  tersEdilenFisId: string | null;
+}
+
+const hesapAdi = (h: string) => (h === 'KASA' ? 'Kasa' : h === 'BANKA' ? 'Banka/POS' : h.startsWith('CARI:') ? 'Cari' : h);
+
+export function Fisler() {
+  const bildir = useBildirim();
+  const [tarih, setTarih] = useState('');
+  const liste = useVeri(() => api<FisOzeti[]>(`/fisler?limit=300${tarih ? `&tarih=${tarih}` : ''}`), [tarih]);
+  const [acik, setAcik] = useState<string | null>(null);
+  const detay = useVeri(() => (acik ? api<Fis>(`/fis/${acik}`) : Promise.resolve(null)), [acik]);
+
+  async function iptal(f: FisOzeti) {
+    const neden = prompt(`${f.degisimId ? 'Bağlı değişimin iade ve satış fişleri birlikte' : 'Fiş #'+f.no} iptal edilecek. Tüm hareketlerin tersi kaydedilir, asıl fiş silinmez.\n\nİptal nedeni:`);
+    if (neden === null) return;
+    try {
+      if(f.degisimId) { await api(`/fis/degisim/${f.degisimId}/iptal`, {govde:{aciklama:neden}}); bildir('Değişimin iade ve yeni satış fişleri birlikte iptal edildi.'); }
+      else { const t = await api<Fis>(`/fis/${f.id}/ters`, { govde: { aciklama: neden } }); bildir(`Fiş #${f.no} iptal edildi (iptal fişi #${t.no}).`); }
+      liste.yenile();
+      detay.yenile();
+    } catch (e) {
+      bildir((e as Error).message, 'hata');
+    }
+  }
+
+  const tutar = (f: FisOzeti) => {
+    if (f.tur === 'satis') return tlYaz(f.ozet.toplam);
+    if(f.tur==='gelirGider')return miktarYaz(f.ozet.birim,f.ozet.miktar);
+    if (f.tur === 'malAlis') return miktarYaz(f.ozet.birim, f.ozet.toplam);
+    if (f.ozet.birim && f.ozet.miktar) return miktarYaz(f.ozet.birim, f.ozet.miktar);
+    if (f.ozet.has) return `${f.ozet.has} has`;
+    return '';
+  };
+
+  return (
+    <>
+      <Baslik
+        ust="KAYITLAR"
+        baslik="Fişler"
+        aciklama="Kesinleşmiş fiş silinmez ve değiştirilmez. Hata varsa iptal edilir; sistem tam tersini kaydeder."
+        sag={
+          <div className="dugmeler">
+            <input type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
+            {tarih && <button onClick={() => setTarih('')}>Tümü</button>}
+          </div>
+        }
+      />
+      <section className="panel">
+        {!liste.veri?.length ? (
+          <Bos>Fiş yok.</Bos>
+        ) : (
+          <table className="tablo">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Tür</th>
+                <th>Cari / açıklama</th>
+                <th className="sag">Tutar</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {liste.veri.map((f) => (
+                <Fragment key={f.id}>
+                  <tr key={f.id} className={`tiklanir ${f.tersFisId ? 'soluk' : ''}`} onClick={() => setAcik(acik === f.id ? null : f.id)}>
+                    <td>
+                      #{f.no}
+                      <small>{zamanYaz(f.zaman)}</small>
+                    </td>
+                    <td>
+                      {FIS_TURLERI[f.tur]}{f.degisimId && <small>Ürün değişimine bağlı</small>}
+                      {f.tersFisId && <small className="kirmizi-yazi">İptal edildi</small>}
+                    </td>
+                    <td>
+                      {f.cariAd ?? (f.tur === 'satis' ? 'Perakende' : '—')}
+                      <small>{f.aciklama}</small>
+                    </td>
+                    <td className="sag tutar">{tutar(f)}</td>
+                    <td className="sag">
+                      {!f.tersFisId && f.tur !== 'ters' && (
+                        <button
+                          className="tehlike"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void iptal(f);
+                          }}
+                        >
+                          {f.degisimId ? 'Değişimi iptal et' : 'İptal et'}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                  {acik === f.id && detay.veri && (
+                    <tr key={f.id + '-d'} className="detay-satir">
+                      <td colSpan={5}>
+                        <div className="iki-kolon">
+                          <div>
+                            <h3>Defter hareketleri</h3>
+                            {detay.veri.hareketler.length ? (
+                              detay.veri.hareketler.map((h, i) => (
+                                <div className="liste-satir" key={i}>
+                                  <span>
+                                    {String((detay.veri?.ozet.hesapAdlari as Record<string,string> | undefined)?.[h.hesap] ?? hesapAdi(h.hesap))} · {h.aciklama}
+                                  </span>
+                                  <strong>{miktarYaz(h.birim, h.miktar)}</strong>
+                                </div>
+                              ))
+                            ) : (
+                              <p className="aciklama">Yok</p>
+                            )}
+                          </div>
+                          <div>
+                            <h3>Stok hareketleri</h3>
+                            {detay.veri.stokHareketleri.length ? (
+                              detay.veri.stokHareketleri.map((s, i) => (
+                                <div className="liste-satir" key={i}>
+                                  <span>{s.aciklama}</span>
+                                  <strong>{Number(s.miktar) > 0 ? '+' : ''}{s.miktar}</strong>
+                                </div>
+                              ))
+                            ) : (
+                              <p className="aciklama">Yok</p>
+                            )}
+                            <h3>Kullanılan kurlar</h3>
+                            {detay.veri.tur === 'malAlis' && <p className="aciklama">Belge: {String(detay.veri.ozet.belgeNo || '—')} · Alış maliyeti: {tlYaz(String(detay.veri.ozet.toplamTL))}</p>}
+                            {detay.veri.tur === 'satis' && <>
+                              <h3>Satış anındaki alış maliyetleri</h3>
+                              {((detay.veri.ozet.satirlar ?? []) as { ad: string; maliyet?: { toplamTL: string } | null }[]).map((k, i) => <div className="liste-satir" key={i}><span>{k.ad}</span><strong>{k.maliyet ? tlYaz(k.maliyet.toplamTL) : 'Bilinmiyor'}</strong></div>)}
+                            </>}
+                            <p className="aciklama">
+                              {Object.values(detay.veri.kurlar)
+                                .map((k) => `${BIRIMLER[k!.kod].kisa}: ${k!.alis} / ${k!.satis}`)
+                                .join(' · ') || '—'}
+                            </p>
+                          </div>
+                        </div>
+                        <BelgeEkleri key={detay.veri.id} fisId={detay.veri.id}/>
+                        <DegisimFormu fis={detay.veri} onDegisti={() => { liste.yenile(); detay.yenile(); }} />
+                        <IadeFormu fis={detay.veri} onDegisti={() => { liste.yenile(); detay.yenile(); }} />
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+    </>
+  );
+}

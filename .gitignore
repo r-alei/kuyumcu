@@ -1,0 +1,7 @@
+node_modules/
+dist/
+veri/
+veri-*/
+*.db
+*.db-wal
+*.db-shm

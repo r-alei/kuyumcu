@@ -1,0 +1,18 @@
+import {useRef,useState} from 'react';
+import {BELGE_EKI_MAX,type BelgeEki} from '../shared/belgeEki';
+import {api} from './api';
+import {Alan,useBildirim,useVeri,zamanYaz} from './ortak';
+export function BelgeEkleri({fisId}:{fisId:string}){
+ const veri=useVeri(()=>api<BelgeEki[]>('/fis/'+fisId+'/belge-ekleri'),[fisId]),bildir=useBildirim(),dosyaRef=useRef<HTMLInputElement>(null);
+ const [dosya,setDosya]=useState<File|null>(null),[aciklama,setAciklama]=useState(''),[mesgul,setMesgul]=useState(false),[durum,setDurum]=useState<BelgeEki|null>(null),[neden,setNeden]=useState('');
+ async function kaydet(e:React.FormEvent){e.preventDefault();if(!dosya||mesgul)return;if(dosya.size>BELGE_EKI_MAX){bildir('Dosya en fazla 3 MB olabilir.','hata');return;}setMesgul(true);try{
+  const base64=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]??'');reader.onerror=()=>reject(new Error('Dosya okunamadı.'));reader.readAsDataURL(dosya);});
+  await api('/fis/'+fisId+'/belge-ekleri',{govde:{ad:dosya.name,base64,aciklama}});setDosya(null);setAciklama('');if(dosyaRef.current)dosyaRef.current.value='';veri.yenile();bildir('Dosya fişe eklendi; tutar ve hareketler değişmedi.');
+ }catch(e){bildir((e as Error).message,'hata');}finally{setMesgul(false);}}
+ async function degistir(e:React.FormEvent){e.preventDefault();if(!durum||mesgul)return;setMesgul(true);try{await api('/fis/'+fisId+'/belge-ekleri/'+durum.id+'/durum',{govde:{aktif:!durum.aktif,aciklama:neden}});setDurum(null);setNeden('');veri.yenile();bildir('Belge durumu gerekçesiyle kaydedildi.');}catch(e){bildir((e as Error).message,'hata');}finally{setMesgul(false);}}
+ return <div><h3>Belge ekleri</h3><p className="aciklama">PDF, PNG veya JPEG; dosya başına 3 MB. Fiş başına 20 dosya / 24 MB. Dosyalar fiş ve yedekle korunur.</p>{veri.hata&&<p role="alert">{veri.hata}</p>}
+ {!!veri.veri?.length&&<table className="tablo"><thead><tr><th>Dosya / açıklama</th><th>Ekleyen / zaman</th><th>Boyut</th><th/></tr></thead><tbody>{veri.veri.map(b=><tr key={b.id} className={!b.aktif?'soluk':''}><td>{b.ad}<small>{b.aciklama}{!b.aktif?' · geçersiz işaretli':''}</small>{!!b.gecmis.length&&<details><summary>Durum geçmişi</summary>{b.gecmis.map((g,i)=><p key={i}>{g.aktif?'Etkin':'Geçersiz'} · {g.aciklama}<small>{g.kullaniciAd} · {zamanYaz(g.zaman)}</small></p>)}</details>}</td><td>{b.kullaniciAd}<small>{zamanYaz(b.zaman)}</small></td><td>{(b.boyut/1024).toLocaleString('tr-TR',{maximumFractionDigits:1})} KB</td><td>{b.aktif&&<a href={'/api/fis/'+fisId+'/belge-ekleri/'+b.id+'/indir'} download={b.ad}>İndir</a>} <button type="button" disabled={mesgul} onClick={()=>{setDurum(b);setNeden('');}}>{b.aktif?'Geçersiz işaretle':'Yeniden etkinleştir'}</button></td></tr>)}</tbody></table>}
+ <form onSubmit={kaydet}><div className="satir-form"><Alan etiket="Dosya"><input ref={dosyaRef} required type="file" accept=".pdf,.png,.jpg,.jpeg" disabled={mesgul} onChange={e=>setDosya(e.target.files?.[0]??null)}/></Alan><Alan etiket="Açıklama"><input maxLength={500} value={aciklama} onChange={e=>setAciklama(e.target.value)}/></Alan><button disabled={mesgul||!dosya} className="birincil">Dosyayı ekle</button></div></form>
+ {durum&&<form onSubmit={degistir}><p>{durum.ad} · {durum.aktif?'Geçersiz işaretlenecek':'Yeniden etkinleşecek'}. Eski dosya ve kayıt geçmişi korunur.</p><div className="satir-form"><input aria-label="Belge durumu gerekçesi" required maxLength={500} value={neden} onChange={e=>setNeden(e.target.value)}/><button disabled={mesgul}>Kaydet</button><button type="button" onClick={()=>setDurum(null)}>Vazgeç</button></div></form>}
+ </div>;
+}

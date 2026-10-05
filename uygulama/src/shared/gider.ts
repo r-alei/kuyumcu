@@ -1,0 +1,4 @@
+import type { ParaBirim } from './paraHesabi';
+export interface GiderKategori {id:string;ad:string;tur:'gider'|'gelir';aktif:boolean}
+export interface GiderGirdisi {kategoriId:string;hesapId?:string;cariId?:string;birim:ParaBirim;miktar:string;tlKuru?:string;belgeNo:string;belgeTarihi:string;aciklama:string}
+export interface KarRaporu {baslangic:string|null;bitis:string;satisGeliriTL:string;bilinenMaliyetTL:string;bilinenBrutFarkTL:string;giderTL:string;digerGelirTL:string;posKomisyonTL:string;bilinenFaaliyetSonucuTL:string;tamFaaliyetSonucuTL:string|null;eksikMaliyetSatir:number;siniflanmamisFis:number;siniflanmamislar:{fisId:string;siniflamaFisId:string;fisNo:number;tarih:string;tur:string;birim:string;miktar:string}[];kategoriToplamlari:{kategoriId:string;ad:string;tur:string;tutarTL:string}[];satirlar:{fisId:string;fisNo:number;tarih:string;iptal:boolean;kategoriAd:string;tur:string;tutarTL:string;belgeNo:string}[];politika:string}
