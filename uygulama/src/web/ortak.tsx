@@ -89,13 +89,44 @@ export function Kart({ etiket, deger, alt, vurgu }: { etiket: string; deger: Rea
   );
 }
 
-export function Alan({ etiket, children, ipucu }: { etiket: string; children: ReactNode; ipucu?: ReactNode }) {
+export function Alan({ etiket, children, ipucu, istege, genis, etiketsiz }: { etiket: string; children: ReactNode; ipucu?: ReactNode; istege?: boolean; genis?: boolean; etiketsiz?: boolean }) {
+  const Kap = etiketsiz ? 'div' : 'label';
   return (
-    <label className="alan">
-      <span className="alan-etiket">{etiket}</span>
+    <Kap className={`alan${genis ? ' alan-genis' : ''}`}>
+      <span className="alan-etiket">{etiket}{istege && <em className="alan-istege">isteğe bağlı</em>}</span>
       {children}
       {ipucu && <span className="alan-ipucu">{ipucu}</span>}
-    </label>
+    </Kap>
+  );
+}
+
+/** Girdinin sağına birim yazar: "₺", "g", "has" gibi. */
+export function Ekli({ ek, children }: { ek: ReactNode; children: ReactNode }) {
+  return <span className="girdi-ekli">{children}<span className="girdi-ek" aria-hidden="true">{ek}</span></span>;
+}
+
+/** Az sayıda seçenek için açılır liste yerine yan yana düğmeler. */
+export function Secenekler<T extends string>({ deger, onChange, secenekler, etiket, kucuk }: { deger: T; onChange: (v: T) => void; secenekler: readonly { deger: T; ad: ReactNode; pasif?: boolean }[]; etiket: string; kucuk?: boolean }) {
+  return (
+    <div className={`secim-grubu${kucuk ? ' kucuk' : ''}`} role="radiogroup" aria-label={etiket}>
+      {secenekler.map(s => (
+        <button key={s.deger} type="button" role="radio" aria-checked={deger === s.deger} disabled={s.pasif} className={deger === s.deger ? 'secili' : ''} onClick={() => onChange(s.deger)}>{s.ad}</button>
+      ))}
+    </div>
+  );
+}
+
+/** Numaralı form bölümü: solda başlık ve kısa açıklama, sağda alanlar. */
+export function FormBolumu({ no, baslik, aciklama, children, sag }: { no?: number | string; baslik: string; aciklama?: ReactNode; children: ReactNode; sag?: ReactNode }) {
+  return (
+    <section className="form-bolumu">
+      <header className="form-bolumu-baslik">
+        {no !== undefined && <span className="form-no">{no}</span>}
+        <div><h2>{baslik}</h2>{aciklama && <p>{aciklama}</p>}</div>
+        {sag && <div className="form-bolumu-sag">{sag}</div>}
+      </header>
+      <div className="form-bolumu-govde">{children}</div>
+    </section>
   );
 }
 

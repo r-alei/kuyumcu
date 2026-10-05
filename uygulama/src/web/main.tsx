@@ -5,6 +5,7 @@ import '@fontsource-variable/inter/standard.css';
 import './stil.css';
 import './tasarim.css';
 import './piyasa.css';
+import './form.css';
 
 createRoot(document.getElementById('kok')!).render(
   <StrictMode>

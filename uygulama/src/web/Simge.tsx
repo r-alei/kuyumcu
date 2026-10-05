@@ -12,6 +12,11 @@ const yollar: Record<string, ReactNode> = {
   ayarlar: <><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="8" cy="6" r="2" /><circle cx="16" cy="12" r="2" /><circle cx="9" cy="18" r="2" /></>,
   barkod: <><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8v8M11 8v8M14 8v8M17 8v8" /></>,
   ok: <path d="M5 12h14m-5-5 5 5-5 5" />,
+  arti: <path d="M12 5v14M5 12h14" />,
+  sil: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+  tik: <path d="m5 12 5 5 9-10" />,
+  bilgi: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></>,
+  belge: <path d="M6 3h9l4 4v14H6V3Zm9 0v4h4M9 12h7M9 16h7" />,
 };
 
 export function Simge({ ad, className = '' }: { ad: string; className?: string }) {
