@@ -59,6 +59,8 @@ import type { ParaHesabi, ParaHesabiGirdisi, TransferGirdisi } from '../shared/p
 import type { Kullanici } from '../shared/kimlik';
 import { takvimTarihi } from './istekSemalari';
 import type { MahsupGirdisi } from '../shared/cariMutabakat';
+import { SayimServisi } from './sayim';
+import type { SayimOnayGirdisi } from '../shared/sayim';
 
 type Satir = Record<string, unknown>;
 const simdiIso = () => new Date().toISOString();
@@ -1036,6 +1038,20 @@ export class Magaza {
       return this.kapanis(id);
     });
   }
+
+  // -------------------------------------------------------------------------
+  // Stok sayımı (iş kuralları ./sayim.ts içinde)
+  // -------------------------------------------------------------------------
+  private _sayim?: SayimServisi;
+  private get sayimServisi() { return this._sayim ??= new SayimServisi({ db: this.db, stokDuzeltme: g => this.stokDuzeltme(g) }); }
+  sayimlar() { return this.sayimServisi.liste(); }
+  sayim(id: string) { return this.sayimServisi.ayrinti(id); }
+  sayimAc(g: { ad: string; aciklama?: string }, k: Kullanici | null = null) { return this.islem(() => this.sayimServisi.ac(g, k)); }
+  sayimOkut(id: string, barkod: string, k: Kullanici | null = null) { return this.islem(() => this.sayimServisi.okut(id, barkod, k)); }
+  sayimMiktar(id: string, urunId: string, miktar: string, k: Kullanici | null = null) { return this.islem(() => this.sayimServisi.miktar(id, urunId, miktar, k)); }
+  sayimKalemSil(id: string, urunId: string) { return this.islem(() => this.sayimServisi.kalemSil(id, urunId)); }
+  sayimOnayla(id: string, g: SayimOnayGirdisi, k: Kullanici | null = null) { return this.islem(() => this.sayimServisi.onayla(id, g, k)); }
+  sayimIptal(id: string, aciklama: string, k: Kullanici | null = null) { return this.islem(() => this.sayimServisi.iptal(id, aciklama, k)); }
 
   bakiyeler(): Bakiyeler {
     const rows = this.db.prepare('SELECT hesap, birim, miktar FROM hareket').all() as Satir[];

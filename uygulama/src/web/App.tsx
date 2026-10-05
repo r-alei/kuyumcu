@@ -10,6 +10,7 @@ import { Raporlar } from './sayfalar/Raporlar';
 import { Tezgah } from './sayfalar/Tezgah';
 import { Urunler } from './sayfalar/Urunler';
 import { MalAlisi } from './sayfalar/MalAlisi';
+import { Sayim } from './sayfalar/Sayim';
 import { Simge } from './Simge';
 import markaIsaret from './assets/mizan-isaret.svg';
 import { KurSeridi } from './KurSeridi';
@@ -20,6 +21,7 @@ const SAYFALAR = [
   { id: 'tezgah', ad: 'Tezgâh', simge: '◈', bilesen: Tezgah },
   { id: 'kurlar', ad: 'Kurlar', simge: '◉', bilesen: Kurlar },
   { id: 'urunler', ad: 'Ürünler ve etiket', simge: '◇', bilesen: Urunler },
+  { id: 'sayim', ad: 'Stok sayımı', simge: '☐', bilesen: Sayim },
   { id: 'malalisi', ad: 'Mal alışı', simge: '◇', bilesen: MalAlisi },
   { id: 'cariler', ad: 'Cariler (defter)', simge: '◎', bilesen: Cariler },
   { id: 'kasa', ad: 'Kasa ve gün sonu', simge: '▤', bilesen: Kasa },
@@ -82,9 +84,9 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
               </div>
             </div>
             <div className="menu-baslik">MAĞAZA</div>
-            {gorunen.map((s, i) => (
+            {gorunen.map((s) => (
               <div className="menu-ogesi" key={s.id}>
-              {i === 5 && <div className="menu-baslik">HESAPLAR & KAYITLAR</div>}
+              {s.id === 'kasa' && <div className="menu-baslik">HESAPLAR & KAYITLAR</div>}
               <a href={`#/${s.id}`} className={s.id === etkinSayfa ? 'aktif' : ''} aria-current={s.id === etkinSayfa ? 'page' : undefined}>
                 <Simge ad={s.id} />
                 {s.ad}

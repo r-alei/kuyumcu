@@ -181,3 +181,31 @@ details.ek-islem .form-izgara { align-items: end; }
   .kalem-no { margin-bottom: 10px; }
   .kalem-alanlar > * { grid-column: 1 / -1; }
 }
+
+/* --- Stok sayımı ----------------------------------------------------------- */
+.okutma-sonuc { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; padding: 12px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; }
+.okutma-sonuc .simge-svg { width: 18px; height: 18px; }
+.okutma-sonuc.tamam { background: var(--yesil-acik); color: var(--yesil); }
+.okutma-sonuc.uyari { background: #fbf1dc; color: #8a5a12; }
+.okutma-sonuc.hata { background: var(--kirmizi-acik); color: var(--kirmizi); }
+.fark-grubu + .fark-grubu { margin-top: 26px; }
+.fark-grubu h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--yazi); }
+.fark-grubu h3.kirmizi-yazi { color: var(--kirmizi); }
+.fark-grubu h3 span { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #efece3; color: var(--yazi); font-size: 11px; text-align: center; }
+.fark-grubu .tablo { margin-top: 8px; }
+.alis-ozet .ozet-form { margin-top: 18px; padding-top: 18px; border-top: 1px solid #ffffff30; display: flex; flex-direction: column; gap: 14px; }
+.alis-ozet .alan-etiket { color: #dfe7dc; }
+.alis-ozet textarea, .alis-ozet input:not([type='checkbox']) { background-color: #fffdf6; }
+.alis-ozet .ozet-onay { color: #f1eadb; font-size: 12.5px; align-items: flex-start; line-height: 1.45; }
+.alis-ozet .ozet-onay input { accent-color: #d2b575; margin-top: 1px; flex: 0 0 auto; }
+.alis-ozet button.kaydet { margin-top: 4px; }
+.alis-ozet .ozet-iptal > summary { cursor: pointer; font-size: 12px; color: #c9d4c8; }
+.alis-ozet .ozet-iptal[open] { display: flex; flex-direction: column; gap: 8px; }
+.alis-ozet .ozet-iptal[open] > summary { margin-bottom: 4px; }
+.alis-ozet .ozet-iptal button.tehlike { background: transparent; border-color: #e7a497; color: #ffcabd; }
+.alis-ozet .ozet-iptal button.tehlike:hover:not(:disabled) { background: #ffffff12; }
+.alis-ozet .ozet-sonuc { margin-top: 14px; }
+.baslik-sag .rozet { font-size: 12px; padding: 5px 10px; }
+.tablo.orta td { vertical-align: middle; }
+.okutma-sonuc + .tablo, .form-bolumu .barkod-formu + .tablo { margin-top: 18px; }
+.form-bolumu-sag label { white-space: nowrap; }

@@ -19,7 +19,7 @@ function ozet(db: DatabaseSync) {
     }
     return Object.fromEntries(Object.keys(ara).sort().map(k => [k, ara[k].toString()]));
   };
-  const ekTablolar=['stok_maliyet','iade_bag','degisim_bag','cari_tahsis','tahsis_iptal','cari_vade','kullanici','denetim','kapanis','kapanis_olay','para_hesabi','pos_terminal','pos_tahsilat','pos_taksit','pos_yatis','gider_kategori','gider_kaydi','sabit_gider','sabit_gider_donem','belge_eki','belge_eki_olay'];
+  const ekTablolar=['stok_maliyet','iade_bag','degisim_bag','cari_tahsis','tahsis_iptal','cari_vade','kullanici','denetim','kapanis','kapanis_olay','para_hesabi','pos_terminal','pos_tahsilat','pos_taksit','pos_yatis','gider_kategori','gider_kaydi','sabit_gider','sabit_gider_donem','belge_eki','belge_eki_olay','sayim','sayim_kalem'];
   const bagliKayitlar=Object.fromEntries(ekTablolar.map(t=>[t,db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t)?say(t):0]));
   return { bagliKayitlar, fis: say('fis'), hareket: say('hareket'), stokHareket: say('stok_hareket'), cari: say('cari'), urun: say('urun'),
     alisMaliyeti: db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'alis_maliyeti'").get() ? say('alis_maliyeti') : 0,
@@ -43,6 +43,7 @@ export function yedekDogrula(yol: string) {
     if (db.prepare('PRAGMA foreign_key_check').all().length) hata('Yedekte bağlantısı eksik kayıtlar var.');
     const surum = Number(db.prepare('SELECT surum FROM sema').get()?.surum);
     if (!Number.isInteger(surum) || surum < 1 || surum > GUNCEL_SEMA_SURUMU) hata('Yedeğin sürümü bu uygulamayla uyumlu değil.');
+    if(surum>=14){db.prepare('SELECT id,ad,aciklama,durum,acilis,acan_id,acan_ad,bitis,bitiren_id,bitiren_ad,sonuc FROM sayim LIMIT 0').all();db.prepare('SELECT sayim_id,urun_id,miktar,zaman,kullanici_ad FROM sayim_kalem LIMIT 0').all();}
     if(surum>=13){db.prepare('SELECT id,fis_id,ad,mime,boyut,sha256,icerik,aciklama,zaman,kullanici_id,kullanici_ad FROM belge_eki LIMIT 0').all();db.prepare('SELECT id,ek_id,aktif,aciklama,zaman,kullanici_id,kullanici_ad FROM belge_eki_olay LIMIT 0').all();for(const r of db.prepare('SELECT boyut,sha256,icerik FROM belge_eki').iterate()){const b=r.icerik as Uint8Array;if(b.length!==Number(r.boyut)||createHash('sha256').update(b).digest('hex')!==r.sha256)hata('Yedekteki belge içeriği doğrulanamadı.');}}
     if(surum>=12){db.prepare('SELECT id,surum,snapshot FROM sabit_gider LIMIT 0').all();db.prepare('SELECT fis_id,plan_id,donem,snapshot FROM sabit_gider_donem LIMIT 0').all();}
     if(surum>=11){db.prepare('SELECT id,ad,tur,aktif FROM gider_kategori LIMIT 0').all();db.prepare('SELECT fis_id,kategori_id,snapshot FROM gider_kaydi LIMIT 0').all();}

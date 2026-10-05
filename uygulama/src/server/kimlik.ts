@@ -68,6 +68,7 @@ export function yetkili(k:Kullanici,method:string,yol:string){
   if(k.rol==='kasiyer')return method==='POST'&&['/api/fis/satis','/api/cariler'].includes(yol);
   return (method==='POST'&&['/api/fis/satis','/api/fis/iade','/api/fis/degisim','/api/fis/mal-alis','/api/fis/cari','/api/fis/cari-acilis','/api/fis/kasa','/api/fis/stok-duzeltme','/api/fis/mahsup','/api/fis/vade','/api/fis/kapanis','/api/fis/transfer','/api/fis/pos-yatis','/api/fis/gelir-gider','/api/fis/sabit-gider','/api/urunler','/api/cariler','/api/stok-partileri/hurda'].includes(yol))
     || (method==='POST'&&/^\/api\/fis\/[^/]+\/belge-ekleri(?:\/[^/]+\/durum)?$/.test(yol))
+    || (method==='POST'&&/^\/api\/sayimlar(?:\/[^/]+\/(?:okut|miktar|sil|onay|iptal))?$/.test(yol))
     || (method==='POST'&&/^\/api\/fis\/(?:[^/]+\/ters|[^/]+\/sinifla|degisim\/[^/]+\/iptal|mahsup\/[^/]+\/iptal)$/.test(yol))
     || (method==='PUT'&&/^\/api\/(?:urunler|cariler)\/[^/]+$/.test(yol));
 }

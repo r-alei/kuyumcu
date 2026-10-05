@@ -6,6 +6,7 @@ const yollar: Record<string, ReactNode> = {
   urunler: <><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 5v9l9 5 9-5V8M12 13v9M7.5 5.5l9 5" /></>,
   cariler: <><circle cx="9" cy="8" r="3" /><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5" /></>,
   malalisi: <><path d="M3 7h12v12H3V7Zm12 5h4l3 4v3h-7M7 3v8m-3-3 3 3 3-3" /><circle cx="7" cy="20" r="2" /><circle cx="18" cy="20" r="2" /></>,
+  sayim: <><path d="M8 4h8v3H8V4Z" /><path d="M16 5.5h3V21H5V5.5h3" /><path d="m8.5 13 2.5 2.5 4.5-5" /></>,
   kasa: <><path d="M3 6h16v14H3V6Zm0 0 13-3v3M15 11h6v5h-6v-5Z" /><circle cx="17.5" cy="13.5" r=".5" /></>,
   raporlar: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
   fisler: <><path d="M5 3h14v19l-3-2-4 2-4-2-3 2V3Zm4 5h6M9 12h6M9 16h3" /></>,

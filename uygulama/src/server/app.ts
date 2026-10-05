@@ -182,6 +182,17 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   app.get('/api/maliyet-raporu', async i => { const q = i.query as Govde; return magaza.maliyetRaporu(q.baslangic, q.bitis); });
   app.get('/api/gunsonu', async (i) => magaza.gunSonu(((i.query as Govde).tarih as string) || undefined));
 
+  // --- Stok sayımı ------------------------------------------------------------
+  const kul = (i: any) => (i as any).kullanici ?? null;
+  app.get('/api/sayimlar', async () => magaza.sayimlar());
+  app.get('/api/sayimlar/:id', async i => magaza.sayim((i.params as Govde).id));
+  app.post('/api/sayimlar', async i => yaz(i, () => magaza.sayimAc(i.body as any, kul(i))));
+  app.post('/api/sayimlar/:id/okut', async i => yaz(i, () => magaza.sayimOkut((i.params as Govde).id, (i.body as Govde).barkod, kul(i))));
+  app.post('/api/sayimlar/:id/miktar', async i => yaz(i, () => magaza.sayimMiktar((i.params as Govde).id, (i.body as Govde).urunId, (i.body as Govde).miktar, kul(i))));
+  app.post('/api/sayimlar/:id/sil', async i => yaz(i, () => magaza.sayimKalemSil((i.params as Govde).id, (i.body as Govde).urunId)));
+  app.post('/api/sayimlar/:id/onay', async i => yaz(i, () => magaza.sayimOnayla((i.params as Govde).id, i.body as any, kul(i))));
+  app.post('/api/sayimlar/:id/iptal', async i => yaz(i, () => magaza.sayimIptal((i.params as Govde).id, (i.body as Govde).aciklama, kul(i))));
+
   // --- Derlenmiş arayüz (üretim modu) ---------------------------------------
   if (secenek.webDizini && existsSync(secenek.webDizini)) {
     app.register(fastifyStatic, { root: secenek.webDizini });

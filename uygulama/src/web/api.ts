@@ -21,7 +21,7 @@ function tekrarDeposunuHazirla(){
 
 export async function api<T = any>(yol: string, secenek: { method?: string; govde?: unknown } = {}): Promise<T> {
   const method = secenek.method ?? (secenek.govde !== undefined ? 'POST' : 'GET');
-  const guvenli = method === 'POST' && (yol.startsWith('/fis/') || yol.startsWith('/stok-partileri/') || yol === '/urunler' || yol === '/cariler' || yol === '/kullanicilar' || yol === '/para-hesaplari' || yol === '/pos/terminaller' || yol === '/gider-kategorileri' || yol === '/sabit-giderler');
+  const guvenli = method === 'POST' && (yol.startsWith('/fis/') || yol.startsWith('/stok-partileri/') || yol.startsWith('/sayimlar') || yol === '/urunler' || yol === '/cariler' || yol === '/kullanicilar' || yol === '/para-hesaplari' || yol === '/pos/terminaller' || yol === '/gider-kategorileri' || yol === '/sabit-giderler');
   const eskiKimlik = method + ':' + yol + ':' + JSON.stringify(secenek.govde ?? {});
   // Kalıcı tekrar deposunda fiş içeriği veya dosyanın base64 verisi tutulmaz.
   const kimlik = guvenli ? 'sha256:'+await sha256(eskiKimlik) : '';

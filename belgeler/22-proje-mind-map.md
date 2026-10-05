@@ -9,6 +9,7 @@ mindmap
       Daha az kutu ve güçlü başlıklar
       Inter font ve hizalı rakamlar
       SVG simgeler ve atölye görseli
+      Çerçeveli form dili ve numaralı bölümler
     Kurlar
       Büyük üst kur şeridi
       Yeşil ve kırmızı güncelleme efekti
@@ -20,6 +21,7 @@ mindmap
       Çok ürünlü mal alışı
       FIFO maliyet takibi
       Kısmi iade ve değişim
+      Stok sayımı ve düzeltme fişi
     Cari ve fişler
       Açılış bakiyesi ve vade
       Tahsilat ve borç eşleştirme
@@ -43,7 +45,7 @@ mindmap
       Yedekleme ve ayrı kopyaya kurtarma
     Kalan işler
       Tam net kâr ve kur farkları
-      Sayım ve stok konumları
+      Stok konumu ve tepsi
       Emanet ve konsinye
       Sipariş ve tamir
       Gelişmiş rapor ve dışa aktarım
@@ -61,7 +63,9 @@ Tüm aşağıdaki yollar proje köküne göredir: `C:\Users\ralei\Desktop\Kuyumc
 | Üst kur panosu | `uygulama/src/web/` içindeki `KurSeridi.tsx` | Büyük rakamlar, alış/satış hizası, artış/azalışta renkli efekt. |
 | Kur kaynağı | `uygulama/src/server/kurKaynagi.ts`, `uygulama/src/shared/bingolder.ts`, `uygulama/src/shared/kurCsv.ts` | Bingolder'ın yayımladığı tablo üzerinden fiyat okuma; kaynak ve eksik/eski veri durumu. Renkli değişim önceki okumaya göredir; günlük değişim değildir. |
 | Satış ve ürün | `uygulama/src/web/sayfalar/Tezgah.tsx`, `Urunler.tsx` | Satış, barkod, ürün ve etiket akışları. |
-| Mal alışı | `uygulama/src/web/sayfalar/MalAlisi.tsx`, `uygulama/src/server/partiMaliyeti.ts` | Çok ürünlü alış, işçilik/ek maliyet dağıtımı ve FIFO maliyet katmanları. |
+| Mal alışı | `uygulama/src/web/sayfalar/MalAlisi.tsx`, `uygulama/src/server/partiMaliyeti.ts` | Çok ürünlü alış, işçilik/ek maliyet dağıtımı ve FIFO maliyet katmanları. Ekran numaralı bölümler ve yapışkan özetle yeniden düzenlendi (belge 23). |
+| Form dili | `uygulama/src/web/form.css`, `uygulama/src/web/ortak.tsx` | Çerçeveli alanlar, birim ekli alan (`Ekli`), bölmeli seçim (`Secenekler`), numaralı bölüm (`FormBolumu`). |
+| Stok sayımı | `uygulama/src/web/sayfalar/Sayim.tsx`, `uygulama/src/server/sayim.ts`, `uygulama/src/shared/sayim.ts` | Sayım oturumu, barkod okutma, parti miktarı, zamana dayalı karşılaştırma ve onayda düzeltme fişi (belge 23). |
 | Cari hesap | `uygulama/src/web/sayfalar/Cariler.tsx`, `uygulama/src/server/cariMutabakat.ts` | Açılış bakiyesi, vadeli açık kalemler, tahsilat/ödeme eşleştirme ve mutabakat paneli. |
 | Fişler | `uygulama/src/web/sayfalar/Fisler.tsx`, `uygulama/src/server/belgeEkleri.ts` | Kısmi iade, değişim; son eklenen PDF/PNG/JPEG belge ekleri, indirme ve gerekçeli pasifleştirme geçmişi. Bunlar fiş belgeleridir; ürün fotoğraf kataloğu henüz ayrı bir iş. |
 | Kasa ve gün sonu | `uygulama/src/web/sayfalar/Kasa.tsx` | Para hesapları, transfer, POS tahsilatı/banka yatışı, giderler, aylık sabit gider planı ve kapanış panelleri. |
@@ -69,7 +73,7 @@ Tüm aşağıdaki yollar proje köküne göredir: `C:\Users\ralei\Desktop\Kuyumc
 | Ayarlar | `uygulama/src/web/sayfalar/Ayarlar.tsx` | Kur/fiyatlandırma ayarları, kullanıcı/yetki ve yedekleme panelleri mevcut. |
 | Güvenlik | `uygulama/src/server/kimlik.ts`, `app.ts` | Kullanıcılar, parola özeti, oturum, API yetkileri, işlem günlüğü ve tekrar gönderim koruması. |
 | İş kuralları | `uygulama/src/shared/`, `uygulama/src/server/magaza.ts` | Ondalıklı hesaplar, satış/alış/iade/cari kuralları, atomik finans hareketleri ve değiştirilemeyen kayıtlar. |
-| Veritabanı | `uygulama/src/server/sema.ts`, `gecis.ts`, `uygulama/veri/kuyumcu.db` | SQLite; son şema sürümü 13. Belge ekleri ve olay geçmişi son sürümde eklendi. |
+| Veritabanı | `uygulama/src/server/sema.ts`, `gecis.ts`, `uygulama/veri/kuyumcu.db` | SQLite; son şema sürümü 14 (sayım tabloları). Sürüm 13'te belge ekleri ve olay geçmişi eklendi. |
 | Yedek ve kurtarma | `uygulama/src/server/yedek.ts`, `uygulama/veri/yedekler/`, `uygulama/veri/kurtarma/` | Doğrulanmış yedek, belge bütünlüğü kontrolü ve ayrı dosyaya kurtarma. |
 | Yol haritası | `belgeler/13-muhendislik-eksik-listesi-ve-yol-haritasi.md` | Ayrıntılı eksik listesi; 14–21 numaralı belgelerde tamamlanan paketlerin açıklamaları var. Bu harita en son belge eki paketini de içerir. |
 
@@ -80,7 +84,7 @@ Ana ayarlar kullanılabilir durumda: kur kaynağı, fiyatlandırma, kullanıcı/
 ## Yeniden çalışmaya başlanırsa öncelik
 
 1. Muhasebe doğruluğunu tamamlamak: gerçekleşmiş kur farkı, değerleme ve tam net kâr.
-2. Stok operasyonunu tamamlamak: sayım, konum/tepsi, emanet ve konsinye.
+2. Stok operasyonunu tamamlamak: konum/tepsi, emanet ve konsinye (sayım belge 23 ile eklendi; son doğrulamada 193 test ve derleme geçti).
 3. Sipariş/tamir ve ürün fotoğrafı/model ayrıntıları.
 4. Gelişmiş filtre, sayfalama, hesap ekstresi ve CSV/PDF çıktıları.
 5. E-fatura, cihaz ve çok şube entegrasyonları; gerçek işletme doğrulaması.

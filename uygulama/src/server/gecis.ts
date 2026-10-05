@@ -107,6 +107,20 @@ export function semaGecisi(db: DatabaseSync, yol: string, eski: number) {
       CREATE TRIGGER IF NOT EXISTS belge_eki_silinmez BEFORE DELETE ON belge_eki BEGIN SELECT RAISE(ABORT, 'Belge eki silinemez.'); END;
       CREATE TRIGGER IF NOT EXISTS belge_eki_olay_degismez BEFORE UPDATE ON belge_eki_olay BEGIN SELECT RAISE(ABORT, 'Belge geçmişi değiştirilemez.'); END;
       CREATE TRIGGER IF NOT EXISTS belge_eki_olay_silinmez BEFORE DELETE ON belge_eki_olay BEGIN SELECT RAISE(ABORT, 'Belge geçmişi silinemez.'); END;
+      -- Sürüm 14: stok sayımı
+      CREATE TABLE IF NOT EXISTS sayim (id TEXT PRIMARY KEY, ad TEXT NOT NULL, aciklama TEXT NOT NULL, durum TEXT NOT NULL CHECK(durum IN ('acik','onaylandi','iptal')), acilis TEXT NOT NULL, acan_id TEXT REFERENCES kullanici(id), acan_ad TEXT NOT NULL, bitis TEXT, bitiren_id TEXT REFERENCES kullanici(id), bitiren_ad TEXT, sonuc TEXT);
+      CREATE UNIQUE INDEX IF NOT EXISTS sayim_tek_acik ON sayim(durum) WHERE durum = 'acik';
+      CREATE TABLE IF NOT EXISTS sayim_kalem (sayim_id TEXT NOT NULL REFERENCES sayim(id), urun_id TEXT NOT NULL REFERENCES urun(id), miktar TEXT NOT NULL, zaman TEXT NOT NULL, kullanici_ad TEXT NOT NULL, PRIMARY KEY(sayim_id, urun_id));
+      CREATE TRIGGER IF NOT EXISTS sayim_silinmez BEFORE DELETE ON sayim BEGIN SELECT RAISE(ABORT, 'Sayım silinemez; iptal edilebilir.'); END;
+      CREATE TRIGGER IF NOT EXISTS sayim_kapali_degismez BEFORE UPDATE ON sayim
+      WHEN OLD.durum <> 'acik' OR NEW.id IS NOT OLD.id OR NEW.ad IS NOT OLD.ad OR NEW.acilis IS NOT OLD.acilis OR NEW.acan_ad IS NOT OLD.acan_ad
+      BEGIN SELECT RAISE(ABORT, 'Kapanmış sayım değiştirilemez.'); END;
+      CREATE TRIGGER IF NOT EXISTS sayim_kalem_ekle_kapali BEFORE INSERT ON sayim_kalem
+      WHEN (SELECT durum FROM sayim WHERE id = NEW.sayim_id) IS NOT 'acik' BEGIN SELECT RAISE(ABORT, 'Kapanmış sayıma kalem eklenemez.'); END;
+      CREATE TRIGGER IF NOT EXISTS sayim_kalem_degis_kapali BEFORE UPDATE ON sayim_kalem
+      WHEN (SELECT durum FROM sayim WHERE id = OLD.sayim_id) IS NOT 'acik' OR NEW.sayim_id IS NOT OLD.sayim_id OR NEW.urun_id IS NOT OLD.urun_id BEGIN SELECT RAISE(ABORT, 'Kapanmış sayım kalemi değiştirilemez.'); END;
+      CREATE TRIGGER IF NOT EXISTS sayim_kalem_sil_kapali BEFORE DELETE ON sayim_kalem
+      WHEN (SELECT durum FROM sayim WHERE id = OLD.sayim_id) IS NOT 'acik' BEGIN SELECT RAISE(ABORT, 'Kapanmış sayım kalemi silinemez.'); END;
       UPDATE sema SET surum = ${GUNCEL_SEMA_SURUMU};
     `);
     db.exec('COMMIT');
