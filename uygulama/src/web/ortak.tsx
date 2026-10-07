@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { BIRIMLER, type BirimKod } from '../shared/tipler';
 import type { Durum } from './api';
-import atolyeGorseli from './assets/kuyumcu-atolyesi.png';
+import { NesneGorseli, SayfaGorseli, SayfaGorselBaglam } from './SayfaGorseli';
 
 const sayiBicimi = (hane: number) => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: hane, maximumFractionDigits: hane });
 
@@ -65,15 +65,13 @@ export const useDurum = () => useContext(DurumBaglam);
 
 // --- Küçük bileşenler ---------------------------------------------------------
 
-export function Baslik({ ust, baslik, aciklama, sag }: { ust?: string; baslik: string; aciklama?: ReactNode; sag?: ReactNode }) {
+export function Baslik({ baslik, sag }: { baslik: string; sag?: ReactNode }) {
+  const sayfa = useContext(SayfaGorselBaglam);
   return (
-    <header className={`sayfa-baslik ${ust?.endsWith('SATIŞ') ? 'atolye-baslik' : ''}`}>
-      {ust?.endsWith('SATIŞ') && <img className="atolye-gorseli" src={atolyeGorseli} alt="" />}
-      <div className="baslik-metin">
-        {ust && <div className="ust-baslik">{ust}</div>}
+    <header className="sayfa-baslik">
+      <div className="baslik-kimligi"><SayfaGorseli sayfa={sayfa} /><div className="baslik-metin">
         <h1>{baslik}</h1>
-        {aciklama && <p className="aciklama">{aciklama}</p>}
-      </div>
+      </div></div>
       {sag && <div className="baslik-sag">{sag}</div>}
     </header>
   );
@@ -130,8 +128,8 @@ export function FormBolumu({ no, baslik, aciklama, children, sag }: { no?: numbe
   );
 }
 
-export function Bos({ children }: { children: ReactNode }) {
-  return <div className="bos">{children}</div>;
+export function Bos({ children, gorsel }: { children: ReactNode; gorsel?: string }) {
+  return <div className="bos">{gorsel && <NesneGorseli ad={gorsel} />}{children}</div>;
 }
 
 /** Sunucudan veri yükler; hata ve yükleniyor durumunu yönetir. */

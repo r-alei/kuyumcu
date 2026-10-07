@@ -81,7 +81,7 @@ export class SayimServisi {
     this.acikKayit(id);
     const kod = String(barkod ?? '').trim().toUpperCase();
     if (!kod) hata('Barkod gerekli.');
-    const u = this.db.prepare('SELECT id, ad, barkod, tur FROM urun WHERE barkod = ?').get(kod) as Satir | undefined;
+    const u = this.db.prepare('SELECT id, ad, barkod, tur FROM urun WHERE barkod = ? AND NOT EXISTS (SELECT 1 FROM urun_silme s WHERE s.urun_id=urun.id)').get(kod) as Satir | undefined;
     if (!u) return hata(`"${kod}" barkodlu ürün bulunamadı.`);
     if (u.tur !== 'tekil') hata(`${String(u.ad)} bir parti/ziynet kalemi; miktarını sayım listesinden girin.`);
     const once = this.db.prepare('SELECT zaman FROM sayim_kalem WHERE sayim_id = ? AND urun_id = ?').get(id, String(u.id)) as Satir | undefined;
@@ -93,7 +93,7 @@ export class SayimServisi {
 
   miktar(id: string, urunId: string, miktarHam: string, k: Kullanici | null): Sayim {
     this.acikKayit(id);
-    const u = this.db.prepare('SELECT id, ad, tur FROM urun WHERE id = ?').get(urunId) as Satir | undefined;
+    const u = this.db.prepare('SELECT id, ad, tur FROM urun WHERE id = ? AND NOT EXISTS (SELECT 1 FROM urun_silme s WHERE s.urun_id=urun.id)').get(urunId) as Satir | undefined;
     if (!u) return hata('Ürün bulunamadı.');
     if (u.tur === 'tekil') hata('Tekil ürünler barkod okutularak sayılır.');
     const m = sayi(miktarHam, 'Sayılan miktar');
@@ -131,7 +131,7 @@ export class SayimServisi {
     const s = this.kayit(id);
     const acilis = String(s.acilis);
     const stok = this.stokHaritasi();
-    const urunler = this.db.prepare('SELECT id, ad, barkod, tur FROM urun').all() as Satir[];
+    const urunler = this.db.prepare('SELECT id, ad, barkod, tur FROM urun WHERE NOT EXISTS (SELECT 1 FROM urun_silme s WHERE s.urun_id=urun.id)').all() as Satir[];
     const sayilan = new Map(this.kalemler(id).map(k => [k.urunId, k]));
     const tekil: SayimKarsilastirma['tekil'] = { eslesen: [], eksik: [], fazla: [], sonradanGirdi: [] };
     const partiler: PartiSatir[] = [];

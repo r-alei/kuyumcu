@@ -14,6 +14,10 @@ export class Kimlik {
   constructor(private db:DatabaseSync){}
   private islem<T>(fn:()=>T):T { if(this.db.isTransaction)return fn();this.db.exec('BEGIN IMMEDIATE');try{const r=fn();this.db.exec('COMMIT');return r;}catch(e){this.db.exec('ROLLBACK');throw e;} }
   kurulumGerekli(){return !this.db.prepare('SELECT 1 FROM kullanici LIMIT 1').get();}
+  kur(g:{ad:string;giris:string;parola:string},ip:string){return this.islem(()=>{
+    this.ekle({...g,rol:'yonetici'},null,true);
+    return this.giris(g.giris,g.parola,ip);
+  });}
   liste(){return (this.db.prepare('SELECT * FROM kullanici ORDER BY zaman,id').all() as R[]).map(kullanici);}
   denetim(k:Kullanici|null,islem:string,ayrinti:unknown){this.db.prepare('INSERT INTO denetim(kullanici_id,kullanici_ad,islem,ayrinti,zaman) VALUES(?,?,?,?,?)').run(k?.id??null,k?.ad??'Sistem',islem,JSON.stringify(ayrinti??{}),simdi());}
   gunluk(){return this.db.prepare('SELECT id,kullanici_id AS kullaniciId,kullanici_ad AS kullaniciAd,islem,ayrinti,zaman FROM denetim ORDER BY id DESC LIMIT 500').all().map(r=>({id:Number(r.id),kullaniciId:r.kullaniciId?String(r.kullaniciId):null,kullaniciAd:String(r.kullaniciAd),islem:String(r.islem),zaman:String(r.zaman),ayrinti:JSON.parse(String(r.ayrinti))}));}

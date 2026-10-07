@@ -1,0 +1,37 @@
+/* Üretilmiş altın/gümüş nesneler. Alanlar resim yüklenmeden ayrılır. */
+.baslik-kimligi { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.sayfa-baslik { min-height: 80px; flex-wrap: nowrap; }
+.sayfa-gorseli { display: block; width: 88px; height: 80px; flex: 0 0 auto; object-fit: contain; }
+.baslik-metin h1 { overflow-wrap: anywhere; }
+.baslik-sag { flex: 0 0 auto; }
+.urun-gorseli { background: #e9ecf1; }
+.urun-gorseli img { width: 46px; height: 46px; object-fit: contain; display: block; }
+.muhasebe-liste a { padding: 16px 20px; gap: 16px; min-height: 104px; }
+.muhasebe-liste .muhasebe-bolum-gorseli { width: 72px; height: 72px; }
+.muhasebe-liste a > div { min-width: 0; }
+.gorselli-alt-baslik { display: flex; gap: 12px; align-items: center; }
+.gorselli-alt-baslik .sayfa-gorseli { width: 48px; height: 48px; }
+.bos .sayfa-gorseli { width: 150px; height: 150px; margin: 0 auto 12px; }
+.etiket-bos .sayfa-gorseli { width: 168px; height: 168px; margin: 0 auto 12px; }
+.sepet-bos .sayfa-gorseli { width: 148px; height: 148px; margin-bottom: 12px; }
+.giris-sayfasi { max-width: none; margin: 0; }
+.giris-duzeni { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 460px); align-items: center; width: min(100%, 1100px); gap: 48px; }
+.giris-gorseli { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.giris-paneli { width: 100%; }
+.urun-listesi-etiket .urun-islem-sutunu { width: 74px; }
+.urun-listesi-etiket .tablo { min-width: 590px; }
+@media (max-width: 960px) {
+  .giris-duzeni { grid-template-columns: minmax(0, 460px); justify-content: center; gap: 16px; }
+  .giris-gorseli { width: 200px; height: 180px; margin: 0 auto; }
+}
+@media (max-width: 760px) {
+  .sayfa-baslik { min-height: 64px; flex-wrap: wrap; }
+  .baslik-kimligi { gap: 12px; }
+  .sayfa-gorseli { width: 64px; height: 64px; }
+  .sayfa-baslik h1 { font-size: 25px; }
+  .urun-gorseli img { width: 40px; height: 40px; }
+  .urun-listesi .tablo { min-width: 820px; }
+  .urun-listesi-etiket .tablo { min-width: 590px; }
+  .muhasebe-liste a { padding: 16px; }
+  .muhasebe-liste .muhasebe-bolum-gorseli { width: 60px; height: 60px; }
+}

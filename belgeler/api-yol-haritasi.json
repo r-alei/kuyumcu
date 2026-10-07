@@ -1,0 +1,531 @@
+{
+  "snapshotDate": "2026-10-07",
+  "schemaVersion": 15,
+  "sourceSha256": "96d37b460194be9959c7365339cc24c64f949e2bbd807c770875e22bd542c6c9",
+  "endpointCount": 87,
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/oturum",
+      "source": "uygulama/src/server/app.ts",
+      "line": 64
+    },
+    {
+      "method": "POST",
+      "path": "/api/oturum/kurulum",
+      "source": "uygulama/src/server/app.ts",
+      "line": 65
+    },
+    {
+      "method": "POST",
+      "path": "/api/oturum/giris",
+      "source": "uygulama/src/server/app.ts",
+      "line": 72
+    },
+    {
+      "method": "POST",
+      "path": "/api/oturum/cikis",
+      "source": "uygulama/src/server/app.ts",
+      "line": 73
+    },
+    {
+      "method": "GET",
+      "path": "/api/kullanicilar",
+      "source": "uygulama/src/server/app.ts",
+      "line": 74
+    },
+    {
+      "method": "POST",
+      "path": "/api/kullanicilar",
+      "source": "uygulama/src/server/app.ts",
+      "line": 75
+    },
+    {
+      "method": "PUT",
+      "path": "/api/kullanicilar/:id",
+      "source": "uygulama/src/server/app.ts",
+      "line": 76
+    },
+    {
+      "method": "GET",
+      "path": "/api/denetim",
+      "source": "uygulama/src/server/app.ts",
+      "line": 77
+    },
+    {
+      "method": "GET",
+      "path": "/api/durum",
+      "source": "uygulama/src/server/app.ts",
+      "line": 80
+    },
+    {
+      "method": "GET",
+      "path": "/api/ayarlar",
+      "source": "uygulama/src/server/app.ts",
+      "line": 85
+    },
+    {
+      "method": "PUT",
+      "path": "/api/ayarlar",
+      "source": "uygulama/src/server/app.ts",
+      "line": 86
+    },
+    {
+      "method": "GET",
+      "path": "/api/yedekler",
+      "source": "uygulama/src/server/app.ts",
+      "line": 88
+    },
+    {
+      "method": "POST",
+      "path": "/api/yedekler",
+      "source": "uygulama/src/server/app.ts",
+      "line": 89
+    },
+    {
+      "method": "POST",
+      "path": "/api/yedekler/:ad/kurtar",
+      "source": "uygulama/src/server/app.ts",
+      "line": 90
+    },
+    {
+      "method": "GET",
+      "path": "/api/yedekler/:ad/indir",
+      "source": "uygulama/src/server/app.ts",
+      "line": 91
+    },
+    {
+      "method": "GET",
+      "path": "/api/kurlar",
+      "source": "uygulama/src/server/app.ts",
+      "line": 98
+    },
+    {
+      "method": "PUT",
+      "path": "/api/kurlar",
+      "source": "uygulama/src/server/app.ts",
+      "line": 99
+    },
+    {
+      "method": "POST",
+      "path": "/api/kurlar/cek",
+      "source": "uygulama/src/server/app.ts",
+      "line": 100
+    },
+    {
+      "method": "POST",
+      "path": "/api/kurlar/dene",
+      "source": "uygulama/src/server/app.ts",
+      "line": 103
+    },
+    {
+      "method": "GET",
+      "path": "/api/kurlar/gecmis/:kod",
+      "source": "uygulama/src/server/app.ts",
+      "line": 108
+    },
+    {
+      "method": "GET",
+      "path": "/api/cariler",
+      "source": "uygulama/src/server/app.ts",
+      "line": 111
+    },
+    {
+      "method": "POST",
+      "path": "/api/cariler",
+      "source": "uygulama/src/server/app.ts",
+      "line": 112
+    },
+    {
+      "method": "GET",
+      "path": "/api/cariler/:id/mutabakat",
+      "source": "uygulama/src/server/app.ts",
+      "line": 113
+    },
+    {
+      "method": "GET",
+      "path": "/api/cariler/:id",
+      "source": "uygulama/src/server/app.ts",
+      "line": 114
+    },
+    {
+      "method": "PUT",
+      "path": "/api/cariler/:id",
+      "source": "uygulama/src/server/app.ts",
+      "line": 115
+    },
+    {
+      "method": "GET",
+      "path": "/api/fis/:id/belge-ekleri",
+      "source": "uygulama/src/server/app.ts",
+      "line": 119
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/:id/belge-ekleri",
+      "source": "uygulama/src/server/app.ts",
+      "line": 120
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/:id/belge-ekleri/:ekId/durum",
+      "source": "uygulama/src/server/app.ts",
+      "line": 121
+    },
+    {
+      "method": "GET",
+      "path": "/api/fis/:id/belge-ekleri/:ekId/indir",
+      "source": "uygulama/src/server/app.ts",
+      "line": 122
+    },
+    {
+      "method": "GET",
+      "path": "/api/sabit-giderler",
+      "source": "uygulama/src/server/app.ts",
+      "line": 126
+    },
+    {
+      "method": "POST",
+      "path": "/api/sabit-giderler",
+      "source": "uygulama/src/server/app.ts",
+      "line": 127
+    },
+    {
+      "method": "PUT",
+      "path": "/api/sabit-giderler/:id",
+      "source": "uygulama/src/server/app.ts",
+      "line": 128
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/sabit-gider",
+      "source": "uygulama/src/server/app.ts",
+      "line": 129
+    },
+    {
+      "method": "GET",
+      "path": "/api/gider-kategorileri",
+      "source": "uygulama/src/server/app.ts",
+      "line": 130
+    },
+    {
+      "method": "POST",
+      "path": "/api/gider-kategorileri",
+      "source": "uygulama/src/server/app.ts",
+      "line": 131
+    },
+    {
+      "method": "PUT",
+      "path": "/api/gider-kategorileri/:id",
+      "source": "uygulama/src/server/app.ts",
+      "line": 132
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/gelir-gider",
+      "source": "uygulama/src/server/app.ts",
+      "line": 133
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/:id/sinifla",
+      "source": "uygulama/src/server/app.ts",
+      "line": 134
+    },
+    {
+      "method": "GET",
+      "path": "/api/kar-raporu",
+      "source": "uygulama/src/server/app.ts",
+      "line": 135
+    },
+    {
+      "method": "GET",
+      "path": "/api/pos/terminaller",
+      "source": "uygulama/src/server/app.ts",
+      "line": 136
+    },
+    {
+      "method": "POST",
+      "path": "/api/pos/terminaller",
+      "source": "uygulama/src/server/app.ts",
+      "line": 137
+    },
+    {
+      "method": "PUT",
+      "path": "/api/pos/terminaller/:id",
+      "source": "uygulama/src/server/app.ts",
+      "line": 138
+    },
+    {
+      "method": "GET",
+      "path": "/api/pos/rapor",
+      "source": "uygulama/src/server/app.ts",
+      "line": 139
+    },
+    {
+      "method": "GET",
+      "path": "/api/pos/taksitler",
+      "source": "uygulama/src/server/app.ts",
+      "line": 140
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/pos-yatis",
+      "source": "uygulama/src/server/app.ts",
+      "line": 141
+    },
+    {
+      "method": "GET",
+      "path": "/api/para-hesaplari",
+      "source": "uygulama/src/server/app.ts",
+      "line": 142
+    },
+    {
+      "method": "POST",
+      "path": "/api/para-hesaplari",
+      "source": "uygulama/src/server/app.ts",
+      "line": 143
+    },
+    {
+      "method": "PUT",
+      "path": "/api/para-hesaplari/:id",
+      "source": "uygulama/src/server/app.ts",
+      "line": 144
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/transfer",
+      "source": "uygulama/src/server/app.ts",
+      "line": 145
+    },
+    {
+      "method": "GET",
+      "path": "/api/urunler",
+      "source": "uygulama/src/server/app.ts",
+      "line": 146
+    },
+    {
+      "method": "POST",
+      "path": "/api/urunler",
+      "source": "uygulama/src/server/app.ts",
+      "line": 150
+    },
+    {
+      "method": "PUT",
+      "path": "/api/urunler/:id",
+      "source": "uygulama/src/server/app.ts",
+      "line": 151
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/urunler/:id",
+      "source": "uygulama/src/server/app.ts",
+      "line": 152
+    },
+    {
+      "method": "GET",
+      "path": "/api/urunler/:id",
+      "source": "uygulama/src/server/app.ts",
+      "line": 153
+    },
+    {
+      "method": "GET",
+      "path": "/api/barkod/yeni",
+      "source": "uygulama/src/server/app.ts",
+      "line": 154
+    },
+    {
+      "method": "GET",
+      "path": "/api/barkod/:kod",
+      "source": "uygulama/src/server/app.ts",
+      "line": 155
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/satis",
+      "source": "uygulama/src/server/app.ts",
+      "line": 158
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/degisim",
+      "source": "uygulama/src/server/app.ts",
+      "line": 159
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/degisim/:id/iptal",
+      "source": "uygulama/src/server/app.ts",
+      "line": 160
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/mahsup",
+      "source": "uygulama/src/server/app.ts",
+      "line": 161
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/mahsup/:id/iptal",
+      "source": "uygulama/src/server/app.ts",
+      "line": 162
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/vade",
+      "source": "uygulama/src/server/app.ts",
+      "line": 163
+    },
+    {
+      "method": "POST",
+      "path": "/api/stok-partileri/hurda",
+      "source": "uygulama/src/server/app.ts",
+      "line": 164
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/iade",
+      "source": "uygulama/src/server/app.ts",
+      "line": 165
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/mal-alis",
+      "source": "uygulama/src/server/app.ts",
+      "line": 166
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/cari",
+      "source": "uygulama/src/server/app.ts",
+      "line": 167
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/cari-acilis",
+      "source": "uygulama/src/server/app.ts",
+      "line": 168
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/kasa",
+      "source": "uygulama/src/server/app.ts",
+      "line": 171
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/stok-duzeltme",
+      "source": "uygulama/src/server/app.ts",
+      "line": 172
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/:id/ters",
+      "source": "uygulama/src/server/app.ts",
+      "line": 173
+    },
+    {
+      "method": "GET",
+      "path": "/api/fis/:id",
+      "source": "uygulama/src/server/app.ts",
+      "line": 174
+    },
+    {
+      "method": "GET",
+      "path": "/api/fisler",
+      "source": "uygulama/src/server/app.ts",
+      "line": 175
+    },
+    {
+      "method": "GET",
+      "path": "/api/tarihli-defter",
+      "source": "uygulama/src/server/app.ts",
+      "line": 181
+    },
+    {
+      "method": "GET",
+      "path": "/api/kapanislar",
+      "source": "uygulama/src/server/app.ts",
+      "line": 182
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/kapanis",
+      "source": "uygulama/src/server/app.ts",
+      "line": 183
+    },
+    {
+      "method": "POST",
+      "path": "/api/fis/kapanis/:id/ac",
+      "source": "uygulama/src/server/app.ts",
+      "line": 184
+    },
+    {
+      "method": "GET",
+      "path": "/api/rapor",
+      "source": "uygulama/src/server/app.ts",
+      "line": 185
+    },
+    {
+      "method": "GET",
+      "path": "/api/maliyet-raporu",
+      "source": "uygulama/src/server/app.ts",
+      "line": 186
+    },
+    {
+      "method": "GET",
+      "path": "/api/gunsonu",
+      "source": "uygulama/src/server/app.ts",
+      "line": 187
+    },
+    {
+      "method": "GET",
+      "path": "/api/sayimlar",
+      "source": "uygulama/src/server/app.ts",
+      "line": 191
+    },
+    {
+      "method": "GET",
+      "path": "/api/sayimlar/:id",
+      "source": "uygulama/src/server/app.ts",
+      "line": 192
+    },
+    {
+      "method": "POST",
+      "path": "/api/sayimlar",
+      "source": "uygulama/src/server/app.ts",
+      "line": 193
+    },
+    {
+      "method": "POST",
+      "path": "/api/sayimlar/:id/okut",
+      "source": "uygulama/src/server/app.ts",
+      "line": 194
+    },
+    {
+      "method": "POST",
+      "path": "/api/sayimlar/:id/miktar",
+      "source": "uygulama/src/server/app.ts",
+      "line": 195
+    },
+    {
+      "method": "POST",
+      "path": "/api/sayimlar/:id/sil",
+      "source": "uygulama/src/server/app.ts",
+      "line": 196
+    },
+    {
+      "method": "POST",
+      "path": "/api/sayimlar/:id/onay",
+      "source": "uygulama/src/server/app.ts",
+      "line": 197
+    },
+    {
+      "method": "POST",
+      "path": "/api/sayimlar/:id/iptal",
+      "source": "uygulama/src/server/app.ts",
+      "line": 198
+    }
+  ],
+  "sourceHashEncoding": "UTF-8, LF line endings"
+}

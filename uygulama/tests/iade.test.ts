@@ -10,7 +10,7 @@ beforeEach(() => {
   m.malAlis({ cariId: tedarikci, birim: 'TRY', kalemler: [{ stokUrunId: id, miktar: '3', ad: 'Çeyrek', grupId: null, ayar: '', gram: '0', bedel: '100', iscilik: '0' }], odeme: '0', odemeYontemi: 'nakit', masrafTL: '0', masrafHesap: 'KASA', belgeNo: '', aciklama: 'Alış' });
 });
 afterEach(() => { m.kapat(); vi.useRealTimers(); });
-const sat = (miktar = '3', cariId: string | null = null, kalanBirimi: 'TRY' | 'HAS' = 'TRY') => m.satis({ cariId, kalemler: [{ urunId: id, miktar }], hurdalar: [], odemeler: cariId ? [] : [{ yontem: 'nakit', birim: 'TRY', miktar: String(Number(miktar) * 100) }], kalanBirimi });
+const sat = (miktar = '3', cariId: string | null = null, kalanBirimi: 'TRY' | 'HAS' = 'TRY') => m.satis({ cariId, kalemler: [{ urunId: id, miktar }], hurdalar: [], odemeler: cariId ? [] : [{ yontem: 'nakit', birim: 'TRY', miktar: String(Number(miktar) * 100) }], kalanBirimi, beklenenHasSatis: kalanBirimi === 'HAS' ? m.kurlar().HAS!.satis : undefined });
 const iade = (satisFisId: string, miktar = '1', hesap: 'KASA' | 'BANKA' | 'CARI' = 'KASA') => m.iade({ satisFisId, kalemler: [{ urunId: id, miktar }], hesap, aciklama: 'Müşteri iadesi' });
 
 describe('kısmi iade ve özgün satış mutabakatı', () => {
@@ -32,7 +32,7 @@ describe('kısmi iade ve özgün satış mutabakatı', () => {
     m.kurKaydet([{kod:'HAS',alis:'5990',satis:'6000'}],'Kur');
     const u=m.urunEkle({ad:'Sabit yüzük',grupId:null,ayar:'22',gram:'1',yontem:'sabit',deger:'100'}).urun;
     const c=m.cariEkle({ad:'Müşteri',tur:'musteri'});
-    const f=m.satis({cariId:c.id,kalemler:[{urunId:id,miktar:'1'},{urunId:u.id}],hurdalar:[],odemeler:[],kalanBirimi:'HAS'});
+    const f=m.satis({cariId:c.id,kalemler:[{urunId:id,miktar:'1'},{urunId:u.id}],hurdalar:[],odemeler:[],kalanBirimi:'HAS',beklenenHasSatis:'6000.00'});
     expect(m.cariEkstre(c.id).bakiye.HAS).toBe('0.033');
     const a=iade(f.id,'1','CARI');
     const b=m.iade({satisFisId:f.id,kalemler:[{urunId:u.id,miktar:'1'}],hesap:'CARI',aciklama:'İade'});

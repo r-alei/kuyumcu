@@ -9,7 +9,10 @@ export default defineConfig({
   server: {
     host: process.env.KUYUMCU_AG === '1',
     port: 5173,
-    proxy: { '/api': 'http://127.0.0.1:8787' },
+    // /api.ts arayüz modülüdür; yalnız gerçek /api/... isteklerini sunucuya gönder.
+    // Kaynak kontrolü tarayıcının Origin ve Host değerlerini karşılaştırır.
+    // Vite'ın string kısayolu Host'u değiştirir; mağaza adresini koru.
+    proxy: { '^/api(?:/|$)': { target: 'http://127.0.0.1:8787', changeOrigin: false } },
   },
   build: {
     outDir: '../../dist',

@@ -1,5 +1,6 @@
 // Tezgâh: barkod okut → güncel kurla fiyat → hurda, karma ödeme → tek tuşla fiş.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { alisTl, hurdaDegeri } from '../../shared/fiyat';
 import { D, SIFIR, sayi, tl } from '../../shared/sayi';
 import { BIRIMLER, PARA_BIRIMLERI, ZIYNET_BIRIMLERI, type BirimKod, type Cari, type Fis, type UrunDurumlu } from '../../shared/tipler';
@@ -7,8 +8,10 @@ import type { FiyatSonucu } from '../../shared/fiyat';
 import { api } from '../api';
 import { PosSecimi } from '../PosSecimi';
 import { HesapSecimi } from '../HesapSecimi';
-import { Alan, Baslik, Bos, bakiyeYaz, gramYaz, hasYaz, miktarYaz, tlYaz, useBildirim, useDurum } from '../ortak';
+import { Alan, Baslik, bakiyeYaz, gramYaz, hasYaz, miktarYaz, tlYaz, useBildirim, useDurum } from '../ortak';
 import { Simge } from '../Simge';
+import { UrunGorseli } from '../UrunGorseli';
+import { NesneGorseli } from '../SayfaGorseli';
 
 interface SepetSatiri {
   urun: UrunDurumlu;
@@ -34,6 +37,16 @@ export function Tezgah() {
   const { durum, yenile } = useDurum();
   const bildir = useBildirim();
   const barkodRef = useRef<HTMLInputElement>(null);
+  const odemeFormu = useRef<HTMLFormElement>(null);
+  const odemePenceresi = useRef<HTMLDialogElement>(null);
+  const [odemeAcik, setOdemeAcik] = useState(false);
+  const kayitKilidi = useRef(false);
+  const okumaKilidi = useRef(false);
+  const [okunuyor, setOkunuyor] = useState(false);
+  const [barkodHatasi, setBarkodHatasi] = useState('');
+  const [satisHatasi, setSatisHatasi] = useState('');
+  const [cariHatasi, setCariHatasi] = useState('');
+  const [temizlemeOnayi, setTemizlemeOnayi] = useState(false);
   const [barkod, setBarkod] = useState('');
   const [sepet, setSepet] = useState<SepetSatiri[]>([]);
   const [hurdalar, setHurdalar] = useState<HurdaSatiri[]>([]);
@@ -46,9 +59,27 @@ export function Tezgah() {
   const [sonFis, setSonFis] = useState<Fis | null>(null);
 
   useEffect(() => {
-    api('/cariler').then(setCariler).catch(() => {});
+    void carileriYenile();
     barkodRef.current?.focus();
   }, []);
+
+  useEffect(() => {
+    if (!gonderiliyor && sonFis) barkodRef.current?.focus();
+  }, [gonderiliyor, sonFis]);
+
+  useEffect(() => {
+    const pencere = odemePenceresi.current;
+    if (!odemeAcik || !pencere) return;
+    pencere.showModal();
+    const oncekiKaydirma = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { if (pencere.open) pencere.close(); document.body.style.overflow = oncekiKaydirma; };
+  }, [odemeAcik]);
+
+  async function carileriYenile() {
+    try { setCariler(await api('/cariler')); setCariHatasi(''); }
+    catch (err) { setCariHatasi((err as Error).message); }
+  }
 
   const ayarlar = durum?.ayarlar;
   const kurlar = durum?.kurlar ?? {};
@@ -88,37 +119,55 @@ export function Tezgah() {
   async function okut(e: React.FormEvent) {
     e.preventDefault();
     const kod = barkod.trim();
-    if (!kod) return;
-    setBarkod('');
+    if (!kod || gonderiliyor || okumaKilidi.current) return;
+    okumaKilidi.current = true;
+    setOkunuyor(true);
+    setBarkodHatasi('');
+    setSatisHatasi('');
     try {
       const r = await api<{ urun: UrunDurumlu; fiyat: FiyatSonucu | null; fiyatHata: string | null }>(`/barkod/${encodeURIComponent(kod)}`);
-      if (!r.fiyat) return bildir(r.fiyatHata ?? 'Fiyat hesaplanamadı.', 'hata');
-      if (D(r.urun.miktar).lte(0)) return bildir(`${r.urun.ad} stokta görünmüyor.`, 'hata');
+      if (!r.fiyat) throw new Error(r.fiyatHata ?? 'Fiyat hesaplanamadı.');
+      if (D(r.urun.miktar).lte(0)) throw new Error(`${r.urun.ad} stokta görünmüyor.`);
+      const mevcut = sepet.find(x => x.urun.id === r.urun.id);
+      if (mevcut && r.urun.tur === 'tekil') {
+        if (!D(mevcut.fiyat.tutar).eq(r.fiyat.tutar)) bildir('Sepetteki parçanın güncel fiyatı alındı. Tutarı kontrol edip satışı tekrar onaylayın.');
+        else bildir('Bu parça zaten sepette; fiyatı güncellendi.');
+      }
       setSepet((s) => {
         const var_ = s.find((x) => x.urun.id === r.urun.id);
         if (var_) {
           if (r.urun.tur === 'tekil') {
-            bildir('Bu parça zaten sepette.', 'hata');
-            return s;
+            return s.map(x => x.urun.id === r.urun.id ? { ...x, urun: r.urun, fiyat: r.fiyat! } : x);
           }
-          return s.map((x) => (x.urun.id === r.urun.id ? { ...x, miktar: x.miktar + 1, fiyat: r.fiyat! } : x));
+          return s.map((x) => (x.urun.id === r.urun.id ? { ...x, miktar: Math.min(Number(r.urun.miktar), x.miktar + 1), urun: r.urun, fiyat: r.fiyat! } : x));
         }
         return [...s, { urun: r.urun, fiyat: r.fiyat!, miktar: 1 }];
       });
+      setBarkod(b => b.trim() === kod ? '' : b);
       setSonFis(null);
     } catch (err) {
+      setBarkodHatasi((err as Error).message);
       bildir((err as Error).message, 'hata');
     } finally {
+      okumaKilidi.current = false;
+      setOkunuyor(false);
       barkodRef.current?.focus();
     }
   }
 
-  function temizle() {
+  function temizle(sonucuKoru = false) {
     setSepet([]);
     setHurdalar([]);
     setOdemeler([]);
     setCariId('');
     setKalanBirimi('TRY');
+    setParaUstuHesapId(undefined);
+    setOdemeAcik(false);
+    setTemizlemeOnayi(false);
+    setBarkodHatasi('');
+    setSatisHatasi('');
+    setBarkod('');
+    if (!sonucuKoru) setSonFis(null);
     barkodRef.current?.focus();
   }
 
@@ -128,221 +177,189 @@ export function Tezgah() {
   }
 
   async function tamamla() {
+    if (kayitKilidi.current || engel || !odemeFormu.current?.reportValidity()) return;
+    kayitKilidi.current = true;
+    setSatisHatasi('');
     setGonderiliyor(true);
     try {
       const fis = await api<Fis>('/fis/satis', {
         govde: {
           cariId: cariId || null,
           kalemler: sepet.map((s) => ({ urunId: s.urun.id, miktar: String(s.miktar), beklenenTutar: s.fiyat.tutar })),
-          hurdalar: hurdalar.filter((h) => h.gram).map((h) => ({ ayar: h.ayar, gram: h.gram, milyem: h.milyem || undefined })),
+          hurdalar: hurdalar.flatMap((h, i) => h.gram ? [{ ayar: h.ayar, gram: h.gram, milyem: h.milyem || undefined, beklenenTutar: ozet.hurdaDetay[i]?.tutar.toFixed(2) }] : []),
           paraUstuHesapId,
-          odemeler: odemeler.filter((o) => o.miktar),
+          odemeler: odemeler.flatMap((o, i) => o.miktar ? [{ ...o, beklenenTutar: ozet.odemeDetay[i]?.toFixed(2) }] : []),
           kalanBirimi,
+          beklenenHasSatis: kalanBirimi === 'HAS' ? kurlar.HAS?.satis : undefined,
         },
       });
       setSonFis(fis);
       bildir(`Fiş #${fis.no} kaydedildi.`);
-      temizle();
-      api('/cariler').then(setCariler).catch(() => {});
+      temizle(true);
+      void carileriYenile();
     } catch (e) {
+      setSatisHatasi((e as Error).message);
       bildir((e as Error).message, 'hata');
       void yenile();
     } finally {
+      kayitKilidi.current = false;
       setGonderiliyor(false);
     }
   }
 
   const seciliCari = cariler.find((c) => c.id === cariId);
   const kalanPozitif = ozet.kalan.gt(0);
-  const engel = !sepet.length || gonderiliyor || ozet.hatalar.length > 0 || (!cariId && kalanPozitif);
+  const engel = !sepet.length || gonderiliyor || okunuyor || ozet.hatalar.length > 0 || (!cariId && kalanPozitif);
+  const odemeEkle = (yontem: OdemeSatiri['yontem']) => kalaniKapat(yontem);
+  const odemeyiDegistir = (i: number, alanlar: Partial<OdemeSatiri>) => setOdemeler(x => x.map((y, j) => j === i ? { ...y, ...alanlar } : y));
 
   return (
     <>
-      <Baslik ust="MAĞAZANIN KALBİ · SATIŞ" baslik="Tezgâh" aciklama="Bir okutmayla başlayın. Ürün, hurda ve ödeme; aynı çalışma alanında." />
-
-      <form onSubmit={okut} className="barkod-formu">
-        <Simge ad="barkod" />
-        <input
-          ref={barkodRef}
-          value={barkod}
-          onChange={(e) => setBarkod(e.target.value)}
-          placeholder="Barkod okutun veya yazıp Enter'a basın"
-          autoComplete="off"
-          aria-label="Barkod"
-        />
-        <button className="birincil">Ürünü getir <Simge ad="ok" /></button>
-      </form>
-
-      {sonFis && (
-        <div className="panel basari-panel">
-          <strong>Fiş #{sonFis.no} kaydedildi.</strong> Toplam {tlYaz(String(sonFis.ozet.toplam))}
-          {D(String(sonFis.ozet.paraUstu ?? '0')).gt(0) && <> · Para üstü <strong>{tlYaz(String(sonFis.ozet.paraUstu))}</strong></>}
-          {sonFis.ozet.kalanYazilan ? (
-            <> · Cariye yazılan: {miktarYaz((sonFis.ozet.kalanYazilan as any).birim, (sonFis.ozet.kalanYazilan as any).miktar)}</>
-          ) : null}
-        </div>
-      )}
-
-      <div className="iki-kolon tezgah-yuzeyi">
-        <section className="panel sepet-bolumu">
-          <div className="islem-baslik"><span>01</span><h2>Ürünler</h2><small>{sepet.length ? `${sepet.length} satır` : 'Yeni satış'}</small></div>
-          {!sepet.length ? (
-            <div className="sepet-bos"><Simge ad="barkod" /><h3>İlk parçayı okutun.</h3><p>Güncel fiyatı burada görün,<br />ödemeyi sağ taraftan tamamlayın.</p><a href="#/urunler">Ürünlere göz at <Simge ad="ok" /></a></div>
-          ) : (
-            <table className="tablo">
-              <thead>
-                <tr>
-                  <th>Ürün</th>
-                  <th>Hesap</th>
-                  <th className="sag">Tutar</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {sepet.map((s) => (
-                  <tr key={s.urun.id}>
-                    <td>
-                      <strong>{s.urun.ad}</strong>
-                      <small>
-                        {s.urun.barkod}
-                        {s.urun.tur === 'tekil' && <> · {gramYaz(s.urun.gram)} · {s.urun.ayar} ayar</>}
-                      </small>
-                    </td>
-                    <td>
-                      <small>{s.fiyat.aciklama}</small>
-                      {s.urun.tur === 'adet' && (
-                        <span className="adet">
-                          <button type="button" onClick={() => setSepet((x) => x.map((y) => (y.urun.id === s.urun.id ? { ...y, miktar: Math.max(1, y.miktar - 1) } : y)))}>−</button>
-                          {s.miktar}
-                          <button type="button" onClick={() => setSepet((x) => x.map((y) => (y.urun.id === s.urun.id ? { ...y, miktar: Math.min(Number(s.urun.miktar), y.miktar + 1) } : y)))}>+</button>
-                        </span>
-                      )}
-                    </td>
-                    <td className="sag tutar">{tlYaz(D(s.fiyat.tutar).times(s.miktar).toFixed(2))}</td>
-                    <td>
-                      <button type="button" className="sil" onClick={() => setSepet((x) => x.filter((y) => y.urun.id !== s.urun.id))} aria-label="Sepetten çıkar">
-                        ×
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
+      <Baslik baslik="Tezgâh" />
+      {sonFis && <div className="basari-panel satis-sonucu" role="status">
+        <Simge ad="tik" />
+        <div><strong>Fiş #{sonFis.no} kaydedildi.</strong><span>Toplam {tlYaz(String(sonFis.ozet.toplam))}
+          {D(String(sonFis.ozet.paraUstu ?? '0')).gt(0) && <> · Para üstü {tlYaz(String(sonFis.ozet.paraUstu))}</>}
+          {Boolean(sonFis.ozet.kalanYazilan) && <> · Cariye yazılan: {miktarYaz((sonFis.ozet.kalanYazilan as { birim: BirimKod; miktar: string }).birim, (sonFis.ozet.kalanYazilan as { birim: BirimKod; miktar: string }).miktar)}</>}
+        </span></div>
+      </div>}
+      <fieldset className="tezgah-islem-alani" disabled={gonderiliyor}>
+        <section className="sepet-bolumu satis-urun-alani" aria-label="Satış ürünleri">
+          <form onSubmit={okut} className="barkod-formu" aria-busy={okunuyor}>
+            <Simge ad="barkod" />
+            <input ref={barkodRef} value={barkod} onChange={e => setBarkod(e.target.value)}
+              placeholder="Barkod okutun veya yazıp Enter'a basın" autoComplete="off" aria-label="Barkod"
+              aria-invalid={!!barkodHatasi} aria-describedby={barkodHatasi ? 'barkod-hatasi' : undefined} />
+            <button className="birincil" disabled={okunuyor}>{okunuyor ? 'Ürün aranıyor…' : 'Satışa ekle'}<Simge ad="arti" /></button>
+          </form>
+          {barkodHatasi && <div className="uyari" id="barkod-hatasi" role="alert">{barkodHatasi}</div>}
+          {!sepet.length ? <div className="sepet-bos satis-bos">
+            <NesneGorseli ad="durum-arama" />
+            <h3>Ürünü okutarak başlayın</h3><p>Ürün ve fiyatı burada görünür.</p>
+            <a href="#/urunler">Ürün listesini aç <Simge ad="ok" /></a>
+          </div> : <div className="satis-liste-yuzeyi">
+            <table className="satis-urun-tablosu">
+              <colgroup><col /><col className="satis-olcu-sutunu" /><col className="satis-adet-sutunu" /><col className="satis-fiyat-sutunu" /><col className="satis-islem-sutunu" /></colgroup>
+              <thead><tr><th>Ürün</th><th>Gram / ayar</th><th>Adet</th><th className="sag">Tutar</th><th><span className="yalniz-okuyucu">İşlem</span></th></tr></thead>
+              <tbody>{sepet.map(s => <tr className="satis-urun-satiri" key={s.urun.id}>
+                <td><div className="satis-urun-kimligi"><UrunGorseli grup={ayarlar?.gruplar.find(g => g.id === s.urun.grupId)?.ad} tur={s.urun.tur} />
+                  <div><strong>{s.urun.ad}</strong><span className="mono">{s.urun.barkod}</span>
+                    <details className="satis-fiyat-hesabi"><summary>Fiyat hesabı</summary><small>{s.fiyat.aciklama}</small>
+                      <small>Okutma anındaki fiyat. Yenilemek için aynı barkodu tekrar okutun.</small>
+                    </details>
+                  </div></div></td>
+                <td className="satis-urun-olcusu">{s.urun.tur === 'tekil' ? <>{gramYaz(s.urun.gram, 3)}<span>{s.urun.ayar} ayar</span></> : s.urun.tur === 'gram' ? '1 g' : '—'}</td>
+                <td>{s.urun.tur === 'adet' ? <div className="adet" aria-label={`${s.urun.ad} adedi`}>
+                  <button type="button" disabled={s.miktar <= 1} aria-label={`${s.urun.ad} adedini azalt`} onClick={() => setSepet(x => x.map(y => y.urun.id === s.urun.id ? { ...y, miktar: Math.max(1, y.miktar - 1) } : y))}>−</button>
+                  <span>{s.miktar}</span>
+                  <button type="button" disabled={s.miktar >= Number(s.urun.miktar)} aria-label={`${s.urun.ad} adedini artır`} onClick={() => setSepet(x => x.map(y => y.urun.id === s.urun.id ? { ...y, miktar: Math.min(Number(s.urun.miktar), y.miktar + 1) } : y))}>+</button>
+                </div> : <span className="satis-tek-adet">{s.miktar}</span>}</td>
+                <td className="sag tutar">{tlYaz(D(s.fiyat.tutar).times(s.miktar).toFixed(2))}</td>
+                <td className="sag"><button type="button" className="simge-dugme" onClick={() => setSepet(x => x.filter(y => y.urun.id !== s.urun.id))} aria-label={`${s.urun.ad} ürününü sepetten çıkar`}><Simge ad="sil" /></button></td>
+              </tr>)}</tbody>
             </table>
-          )}
-
-          <div className="bolum-baslik">
-            <h3>Müşteriden hurda</h3>
-            <button type="button" onClick={() => setHurdalar((h) => [...h, { ayar: '22', gram: '', milyem: '' }])}>+ Hurda ekle</button>
-          </div>
-          {hurdalar.map((h, i) => {
-            const a = ayarlar?.ayarlar.find((x) => x.ayar === h.ayar);
-            const d = ozet.hurdaDetay[i];
-            return (
-              <div className="satir-form" key={i}>
-                <select value={h.ayar} onChange={(e) => setHurdalar((x) => x.map((y, j) => (j === i ? { ...y, ayar: e.target.value, milyem: '' } : y)))}>
-                  {ayarlar?.ayarlar.map((a) => (
-                    <option key={a.ayar} value={a.ayar}>
-                      {a.ayar} ayar
-                    </option>
-                  ))}
-                </select>
-                <input inputMode="decimal" placeholder="Gram" value={h.gram} onChange={(e) => setHurdalar((x) => x.map((y, j) => (j === i ? { ...y, gram: e.target.value } : y)))} />
-                <input inputMode="numeric" placeholder={`Milyem (${a?.hurdaMilyem ?? ''})`} value={h.milyem} onChange={(e) => setHurdalar((x) => x.map((y, j) => (j === i ? { ...y, milyem: e.target.value } : y)))} />
-                <span className="satir-sonuc">{d ? `${hasYaz(d.has.toFixed(3))} = ${tlYaz(d.tutar.toFixed(2))}` : ''}</span>
-                <button type="button" className="sil" onClick={() => setHurdalar((x) => x.filter((_, j) => j !== i))}>×</button>
-              </div>
-            );
-          })}
+          </div>}
         </section>
-
-        <section className="panel odeme-bolumu">
-          <div className="islem-baslik"><span>02</span><h2>Müşteri ve ödeme</h2></div>
-          <Alan etiket="Müşteri (cari)" ipucu={seciliCari ? `Bakiye: ${bakiyeYaz(seciliCari.bakiye as any)}` : 'Perakende: ödeme tam alınmalı.'}>
-            <select value={cariId} onChange={(e) => setCariId(e.target.value)}>
-              <option value="">Perakende müşteri</option>
-              {cariler.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.ad}
-                  {c.telefon ? ` · ${c.telefon}` : ''}
-                </option>
-              ))}
-            </select>
-          </Alan>
-
-          <div className="bolum-baslik">
-            <h3>Ödemeler</h3>
-            <div className="dugmeler">
-              <button type="button" onClick={() => setOdemeler((o) => [...o, { yontem: 'nakit', birim: 'TRY', miktar: '' }])}>+ Ödeme</button>
-              <button type="button" disabled={!kalanPozitif} onClick={() => kalaniKapat('nakit')}>Kalanı nakit</button>
-              <button type="button" disabled={!kalanPozitif} onClick={() => kalaniKapat('pos')}>Kalanı POS</button>
-            </div>
+        <footer className="satis-alt-serit">
+          <div className="satis-sepet-islemleri"><span>{sepet.length} ürün satırı</span>
+            {temizlemeOnayi ? <div className="satis-temizleme-onayi" role="alert"><span>Ürün ve ödeme girişleri temizlensin mi?</span><div className="dugmeler"><button type="button" onClick={() => setTemizlemeOnayi(false)}>Vazgeç</button><button type="button" className="tehlike" onClick={() => temizle()}>Temizlemeyi onayla</button></div></div> : <button type="button" className="metin" disabled={okunuyor || (!sepet.length && !odemeler.length && !hurdalar.length)} onClick={() => setTemizlemeOnayi(true)}>İşlemi temizle</button>}
           </div>
-          <Alan etiket="Para üstü / nakit fark hesabı"><HesapSecimi tur="kasa" birim="TRY" value={paraUstuHesapId} onChange={setParaUstuHesapId}/></Alan>
-          {odemeler.map((o, i) => (
-            <div className="satir-form" key={i}>
-              <select value={o.yontem} onChange={(e) => setOdemeler((x) => x.map((y, j) => (j === i ? { ...y, hesapId:undefined,posTerminalId:undefined,taksit:undefined, yontem: e.target.value as any, birim: 'TRY' } : y)))}>
-                <option value="nakit">Nakit / elden</option>
-                <option value="banka">Banka / havale</option><option value="pos">POS / kart</option>
-              </select>
-              <select value={o.birim} onChange={(e) => setOdemeler((x) => x.map((y, j) => (j === i ? { ...y, hesapId:undefined, birim: e.target.value as BirimKod } : y)))}>
-                {(o.yontem==='pos'?['TRY'] as BirimKod[]:o.yontem === 'banka' ? PARA_BIRIMLERI : ODEME_BIRIMLERI).map((b) => (
-                  <option key={b} value={b}>
-                    {BIRIMLER[b].ad}
-                  </option>
-                ))}
-              </select>
-              {o.yontem==='pos'&&<><PosSecimi value={o.posTerminalId} onChange={posTerminalId=>setOdemeler(x=>x.map((y,j)=>j===i?{...y,posTerminalId}:y))}/><input type="number" aria-label="Taksit sayısı" min={1} max={36} value={o.taksit??1} onChange={e=>setOdemeler(x=>x.map((y,j)=>j===i?{...y,taksit:Number(e.target.value)}:y))}/></>}
-              {o.yontem!=='pos'&&PARA_BIRIMLERI.includes(o.birim as any)&&<HesapSecimi tur={o.yontem==='banka'?'banka':'kasa'} birim={o.birim} value={o.hesapId} onChange={hesapId=>setOdemeler(x=>x.map((y,j)=>j===i?{...y,hesapId}:y))}/>}
-              <input inputMode="decimal" placeholder="Miktar" value={o.miktar} onChange={(e) => setOdemeler((x) => x.map((y, j) => (j === i ? { ...y, miktar: e.target.value } : y)))} />
-              <span className="satir-sonuc">{o.birim !== 'TRY' && ozet.odemeDetay[i] ? `= ${tlYaz(ozet.odemeDetay[i]!.toFixed(2))}` : ''}</span>
-              <button type="button" className="sil" onClick={() => setOdemeler((x) => x.filter((_, j) => j !== i))}>×</button>
-            </div>
-          ))}
+          <div className="satis-sepet-toplami"><span>Toplam</span><strong>{tlYaz(ozet.toplam.toFixed(2))}</strong></div>
+          <button type="button" className="birincil satis-odemeye-gec" disabled={!sepet.length || okunuyor} onClick={() => setOdemeAcik(true)}>Ödemeye geç<Simge ad="ok" /></button>
+        </footer>
+      </fieldset>
+      {odemeAcik && createPortal(
+        <dialog ref={odemePenceresi} className="satis-odeme-penceresi" aria-labelledby="satis-odeme-baslik" onCancel={e => { e.preventDefault(); if (!gonderiliyor) setOdemeAcik(false); }}>
+          <form ref={odemeFormu} className="odeme-bolumu satis-odeme-alani" onSubmit={e => e.preventDefault()}>
+            <fieldset disabled={gonderiliyor}>
+              <div className="satis-pencere-duzeni">
+              <header className="satis-pencere-basligi"><div><h2 id="satis-odeme-baslik">Ödeme</h2><span>{sepet.length} ürün satırı</span></div>
+                <button type="button" className="simge-dugme" aria-label="Ödeme penceresini kapat" onClick={() => setOdemeAcik(false)}>×</button>
+              </header>
+              <div className="satis-pencere-govdesi">
+                <div className="satis-odeme-girisleri">
+                  <div className="satis-hizli-odemeler" aria-label="Kalan tutar için ödeme ekle">
+                    <button type="button" disabled={!sepet.length || !kalanPozitif} autoFocus onClick={() => odemeEkle('nakit')}><Simge ad="kasa" />Nakit</button>
+                    <button type="button" disabled={!sepet.length || !kalanPozitif} onClick={() => odemeEkle('pos')}><Simge ad="kart" />Kart</button>
+                    <button type="button" disabled={!sepet.length || !kalanPozitif} onClick={() => odemeEkle('banka')}><Simge ad="banka" />Havale</button>
+                  </div>
+                  <p className="satis-odeme-ipucu">{sepet.length ? 'Seçtiğiniz ödeme kalan tutarla doldurulur; değiştirebilirsiniz.' : 'Ödeme eklemek için önce ürün okutun.'}</p>
+                  <div className="satis-odeme-listesi">
+                    {odemeler.map((o, i) => <div className="satir-form satis-odeme-karti" key={i}>
+                      <div className="satis-odeme-basligi"><strong>{o.yontem === 'nakit' ? 'Nakit ödeme' : o.yontem === 'pos' ? 'Kart ödemesi' : 'Havale'} · {i + 1}</strong>
+                        <button type="button" className="simge-dugme" aria-label={`${i + 1}. ödemeyi kaldır`} onClick={() => setOdemeler(x => x.filter((_, j) => j !== i))}><Simge ad="sil" /></button>
+                      </div>
+                      <div className="satis-alan-izgarasi">
+                        <Alan etiket="Ödeme yöntemi"><select value={o.yontem} onChange={e => odemeyiDegistir(i, { yontem: e.target.value as OdemeSatiri['yontem'], birim: 'TRY', miktar: o.birim === 'TRY' ? o.miktar : '', hesapId: undefined, posTerminalId: undefined, taksit: undefined })}>
+                          <option value="nakit">Nakit</option><option value="pos">Kart / POS</option><option value="banka">Banka / havale</option>
+                        </select></Alan>
+                        <Alan etiket="Birim"><select value={o.birim} onChange={e => odemeyiDegistir(i, { birim: e.target.value as BirimKod, miktar: '', hesapId: undefined })}>
+                          {(o.yontem === 'pos' ? ['TRY'] as BirimKod[] : o.yontem === 'banka' ? PARA_BIRIMLERI : ODEME_BIRIMLERI).map(b => <option key={b} value={b}>{BIRIMLER[b].ad}</option>)}
+                        </select></Alan>
+                        <Alan etiket={`Alınan tutar (${BIRIMLER[o.birim].kisa})`} genis><input inputMode="decimal" placeholder="Miktar" value={o.miktar} onChange={e => odemeyiDegistir(i, { miktar: e.target.value })} /></Alan>
+                        {o.yontem === 'pos' ? <>
+                          <Alan etiket="POS terminali"><PosSecimi required={!!o.miktar} value={o.posTerminalId} onChange={posTerminalId => odemeyiDegistir(i, { posTerminalId })} /></Alan>
+                          <Alan etiket="Taksit sayısı"><input type="number" aria-label="Taksit sayısı" min={1} max={36} value={o.taksit ?? 1} onChange={e => odemeyiDegistir(i, { taksit: Number(e.target.value) })} /></Alan>
+                        </> : PARA_BIRIMLERI.includes(o.birim as typeof PARA_BIRIMLERI[number]) && <Alan etiket={o.yontem === 'banka' ? 'Banka hesabı' : 'Kasa hesabı'} genis><HesapSecimi required={!!o.miktar} tur={o.yontem === 'banka' ? 'banka' : 'kasa'} birim={o.birim} value={o.hesapId} onChange={hesapId => odemeyiDegistir(i, { hesapId })} /></Alan>}
+                      </div>
+                      {o.birim !== 'TRY' && ozet.odemeDetay[i] && <small className="satis-donusum">TL karşılığı: {tlYaz(ozet.odemeDetay[i]!.toFixed(2))}</small>}
+                    </div>)}
+                  </div>
+                  <button type="button" className="metin satis-parcali-odeme" disabled={!sepet.length} onClick={() => setOdemeler(o => [...o, { yontem: 'nakit', birim: 'TRY', miktar: '' }])}>+ Parçalı / döviz ödeme</button>
 
-          <div className="ozet">
-            <div>
-              <span>Toplam</span>
-              <strong>{tlYaz(ozet.toplam.toFixed(2))}</strong>
-            </div>
-            <div>
-              <span>Alınan (hurda + ödeme)</span>
-              <strong>{tlYaz(ozet.odenen.toFixed(2))}</strong>
-            </div>
-            <div className={`ozet-kalan ${ozet.kalan.lt(0) ? 'eksi' : ''}`}>
-              <span>{ozet.kalan.lt(0) ? (cariId ? 'Müşteri alacağı' : 'Para üstü') : 'Kalan'}</span>
-              <strong>{tlYaz(ozet.kalan.abs().toFixed(2))}</strong>
-            </div>
-          </div>
+                  <details className="satis-ek-islem satis-musteri">
+                    <summary><Simge ad="cariler" /><span>{seciliCari ? seciliCari.ad : 'Müşteri hesabı'}<small>{seciliCari ? 'Seçili müşteri' : 'İsteğe bağlı · veresiye / cari'}</small></span></summary>
+                    {cariHatasi && <div className="uyari" role="alert">{cariHatasi}<button type="button" className="metin" onClick={() => void carileriYenile()}>Tekrar dene</button></div>}
+                    <Alan etiket="Müşteri" ipucu={seciliCari ? `Bakiye: ${bakiyeYaz(seciliCari.bakiye)}` : 'Müşteri seçmeden satışın tamamı tahsil edilir.'}>
+                      <select value={cariId} onChange={e => setCariId(e.target.value)}><option value="">Perakende müşteri</option>{cariler.map(c => <option key={c.id} value={c.id}>{c.ad}{c.telefon ? ` · ${c.telefon}` : ''}</option>)}</select>
+                    </Alan>
+                    {cariId && !ozet.kalan.isZero() && <Alan etiket="Kalanın cari hesabındaki birimi">
+                      <div className="secenekler"><label><input type="radio" checked={kalanBirimi === 'TRY'} onChange={() => setKalanBirimi('TRY')} />TL</label>
+                        <label><input type="radio" checked={kalanBirimi === 'HAS'} onChange={() => setKalanBirimi('HAS')} />Has altın</label></div>
+                    </Alan>}
+                  </details>
 
-          {cariId && !ozet.kalan.isZero() && (
-            <Alan etiket="Kalan cariye nasıl yazılsın?">
-              <div className="secenekler">
-                <label>
-                  <input type="radio" checked={kalanBirimi === 'TRY'} onChange={() => setKalanBirimi('TRY')} /> TL olarak
-                </label>
-                <label>
-                  <input type="radio" checked={kalanBirimi === 'HAS'} onChange={() => setKalanBirimi('HAS')} /> Has altın olarak
-                  {kurlar.HAS && ` (≈ ${hasYaz(ozet.kalan.div(kurlar.HAS.satis).toFixed(3))})`}
-                </label>
+                  <details className="satis-ek-islem satis-hurda">
+                    <summary><Simge ad="urunler" /><span>Hurda takası<small>{hurdalar.length ? `${hurdalar.length} satır · tahsilata dahil` : 'Müşteriden alınan altın'}</small></span></summary>
+                    {hurdalar.map((h, i) => {
+                      const a = ayarlar?.ayarlar.find(x => x.ayar === h.ayar);
+                      const d = ozet.hurdaDetay[i];
+                      return <div className="satis-hurda-karti" key={i}>
+                        <div className="satis-odeme-basligi"><strong>Hurda · {i + 1}</strong><button type="button" className="simge-dugme" aria-label={`${i + 1}. hurdayı kaldır`} onClick={() => setHurdalar(x => x.filter((_, j) => j !== i))}><Simge ad="sil" /></button></div>
+                        <div className="satis-alan-izgarasi">
+                          <Alan etiket="Ayar"><select value={h.ayar} onChange={e => setHurdalar(x => x.map((y, j) => j === i ? { ...y, ayar: e.target.value, milyem: '' } : y))}>{ayarlar?.ayarlar.map(a => <option key={a.ayar} value={a.ayar}>{a.ayar} ayar</option>)}</select></Alan>
+                          <Alan etiket="Gram"><input inputMode="decimal" placeholder="Gram" value={h.gram} onChange={e => setHurdalar(x => x.map((y, j) => j === i ? { ...y, gram: e.target.value } : y))} /></Alan>
+                          <Alan etiket="Milyem" genis><input inputMode="numeric" placeholder={`Milyem (${a?.hurdaMilyem ?? ''})`} value={h.milyem} onChange={e => setHurdalar(x => x.map((y, j) => j === i ? { ...y, milyem: e.target.value } : y))} /></Alan>
+                        </div>
+                        {d && <small className="satis-donusum">{hasYaz(d.has.toFixed(3))} · {tlYaz(d.tutar.toFixed(2))}</small>}
+                      </div>;
+                    })}
+                    <button type="button" className="metin" disabled={!sepet.length} onClick={() => setHurdalar(h => [...h, { ayar: '22', gram: '', milyem: '' }])}>+ Hurda ekle</button>
+                  </details>
+
+                </div>
+                <aside className="satis-odeme-sonucu" aria-label="Tahsilat özeti">
+                  <div className="satis-toplam"><span>Satış toplamı</span><strong>{tlYaz(ozet.toplam.toFixed(2))}</strong></div>
+                  <div className="satis-tahsilat-ozeti" aria-live="polite">
+                    <div><span>Tahsil edilen{hurdalar.some(h => h.gram) ? ' · hurda dahil' : ''}</span><strong>{tlYaz(ozet.odenen.toFixed(2))}</strong></div>
+                    <div className="satis-kalan"><span>{ozet.kalan.lt(0) ? (cariId ? 'Müşteri alacağı' : 'Para üstü') : cariId && kalanPozitif ? 'Müşteri hesabına yazılacak' : 'Kalan tutar'}</span><strong>{tlYaz(ozet.kalan.abs().toFixed(2))}</strong></div>
+                    {cariId && !ozet.kalan.isZero() && <small>{seciliCari?.ad} · {kalanBirimi === 'HAS' ? 'Has altın hesabı' : 'TL hesabı'}</small>}
+                  </div>
+                  {!cariId && ozet.kalan.lt(0) && <Alan etiket="Para üstünün çıkacağı kasa"><HesapSecimi tur="kasa" birim="TRY" value={paraUstuHesapId} onChange={setParaUstuHesapId} /></Alan>}
+                  {ozet.hatalar.map(h => <div className="uyari" key={h} role="alert">{h}</div>)}
+                  {satisHatasi && <div className="uyari" role="alert">{satisHatasi}</div>}
+                  {sepet.length > 0 && !cariId && kalanPozitif && <p className="satis-durum-notu">Ödeme ekleyin veya kalan için müşteri hesabı seçin.</p>}
+                  {sepet.length > 0 && ozet.kalan.isZero() && !ozet.hatalar.length && <p className="satis-durum-notu tamam"><Simge ad="tik" />Ödeme tamam. Satışı kaydedebilirsiniz.</p>}
+                </aside>
               </div>
-            </Alan>
-          )}
-
-          {ozet.hatalar.map((h) => (
-            <div className="uyari" key={h}>
-              {h}
-            </div>
-          ))}
-          {!cariId && kalanPozitif && <div className="uyari">Perakende satışta kalan sıfır olmalı. Ödeme ekleyin veya müşteri seçin.</div>}
-
-          <div className="dugmeler sag">
-            <button type="button" onClick={temizle}>Temizle</button>
-            <button type="button" className="birincil buyuk" disabled={engel} onClick={tamamla}>
-              {gonderiliyor ? 'Kaydediliyor…' : 'Satışı tamamla'}
-            </button>
-          </div>
-        </section>
-      </div>
+              <footer className="satis-pencere-islemleri">
+                <button type="button" onClick={() => setOdemeAcik(false)}>Ürünlere dön</button>
+                <button type="button" className="birincil satis-tamamla" disabled={engel} onClick={() => void tamamla()}>{gonderiliyor ? 'Kaydediliyor…' : 'Satışı tamamla'}<Simge ad="tik" /></button>
+              </footer>
+              </div>
+            </fieldset>
+          </form>
+        </dialog>, document.body)}
     </>
   );
 }

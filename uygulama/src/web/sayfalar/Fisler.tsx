@@ -54,9 +54,7 @@ export function Fisler() {
   return (
     <>
       <Baslik
-        ust="KAYITLAR"
         baslik="Fişler"
-        aciklama="Kesinleşmiş fiş silinmez ve değiştirilmez. Hata varsa iptal edilir; sistem tam tersini kaydeder."
         sag={
           <div className="dugmeler">
             <input type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
@@ -65,7 +63,11 @@ export function Fisler() {
         }
       />
       <section className="panel">
-        {!liste.veri?.length ? (
+        {liste.hata ? (
+          <div className="uyari" role="alert"><p>{liste.hata}</p><button onClick={liste.yenile}>Tekrar dene</button></div>
+        ) : liste.veri === null ? (
+          <p>Fişler yükleniyor…</p>
+        ) : !liste.veri.length ? (
           <Bos>Fiş yok.</Bos>
         ) : (
           <table className="tablo">

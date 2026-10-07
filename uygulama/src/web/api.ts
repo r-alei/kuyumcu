@@ -1,10 +1,20 @@
 // Sunucuyla konuşan ince katman.
 import type { Ayarlar, Kurlar } from '../shared/tipler';
+import { sha256 as sha256Js } from '@noble/hashes/sha2.js';
 
 export class ApiHatasi extends Error {}
 const bekleyen = new Map<string, string>();
 const depo = 'kuyumcu-bekleyen-islemler';
-const sha256 = async (v:string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const sha256 = async (v:string) => {
+  const metin = new TextEncoder().encode(v);
+  // LAN HTTP'de subtle yoktur; aynı SHA-256 kimliğiyle tekrar korumasını sürdür.
+  const sonuc = crypto.subtle ? new Uint8Array(await crypto.subtle.digest('SHA-256', metin)) : sha256Js(metin);
+  return [...sonuc].map(b=>b.toString(16).padStart(2,'0')).join('');
+};
+function yeniAnahtar() {
+  // getRandomValues normal HTTP'de de bulunur; Math.random kullanılmaz.
+  return [...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
 let depoHazir:Promise<void>|undefined;
 function tekrarDeposunuHazirla(){
   // Eski sürümün bütün bekleyen gövdelerini anahtarları kaybetmeden dönüştür.
@@ -21,7 +31,7 @@ function tekrarDeposunuHazirla(){
 
 export async function api<T = any>(yol: string, secenek: { method?: string; govde?: unknown } = {}): Promise<T> {
   const method = secenek.method ?? (secenek.govde !== undefined ? 'POST' : 'GET');
-  const guvenli = method === 'POST' && (yol.startsWith('/fis/') || yol.startsWith('/stok-partileri/') || yol.startsWith('/sayimlar') || yol === '/urunler' || yol === '/cariler' || yol === '/kullanicilar' || yol === '/para-hesaplari' || yol === '/pos/terminaller' || yol === '/gider-kategorileri' || yol === '/sabit-giderler');
+  const guvenli = (method === 'DELETE' && /^\/urunler\/[^/]+$/.test(yol)) || (method === 'POST' && (yol.startsWith('/fis/') || yol.startsWith('/stok-partileri/') || yol.startsWith('/sayimlar') || yol === '/urunler' || yol === '/cariler' || yol === '/kullanicilar' || yol === '/para-hesaplari' || yol === '/pos/terminaller' || yol === '/gider-kategorileri' || yol === '/sabit-giderler'));
   const eskiKimlik = method + ':' + yol + ':' + JSON.stringify(secenek.govde ?? {});
   // Kalıcı tekrar deposunda fiş içeriği veya dosyanın base64 verisi tutulmaz.
   const kimlik = guvenli ? 'sha256:'+await sha256(eskiKimlik) : '';
@@ -30,11 +40,11 @@ export async function api<T = any>(yol: string, secenek: { method?: string; govd
   if (guvenli) {
     try {
       const kayitlar = JSON.parse(sessionStorage.getItem(depo) || '{}');
-      anahtar = kayitlar[kimlik] || kayitlar[eskiKimlik] || bekleyen.get(kimlik) || bekleyen.get(eskiKimlik) || crypto.randomUUID();
+      anahtar = kayitlar[kimlik] || kayitlar[eskiKimlik] || bekleyen.get(kimlik) || bekleyen.get(eskiKimlik) || yeniAnahtar();
       delete kayitlar[eskiKimlik];
       kayitlar[kimlik] = anahtar;
       sessionStorage.setItem(depo, JSON.stringify(kayitlar));
-    } catch { anahtar = bekleyen.get(kimlik) || crypto.randomUUID(); }
+    } catch { anahtar = bekleyen.get(kimlik) || yeniAnahtar(); }
     bekleyen.set(kimlik, anahtar!);
   }
   const r = await fetch(`/api${yol}`, {
@@ -71,6 +81,8 @@ export interface KaynakDurumu {
 export interface Durum {
   ayarlar: Ayarlar;
   kurlar: Kurlar;
+  kurOncekiFiyatlar?: Kurlar;
   kaynak: KaynakDurumu;
+  dovizKaynak?: { kaynak?: 'elle' | 'tcmb' | 'truncgil'; sonDeneme: string | null; sonBasari: string | null; bultenTarihi: string | null; kaynakZamani?: string | null; hata: string | null; guncellenen: string[] };
   sunucuZamani: string;
 }

@@ -4,6 +4,9 @@ import type { Kur } from '../src/shared/tipler';
 
 const kur = (satis: string, zaman = '2026-10-05T09:00:00Z'): Kur => ({ kod: 'HAS', alis: '6400', satis, zaman, kaynak: 'Deneme' });
 describe('kur şeridinin değişim hesabı', () => {
+  it('dövizde dört haneli farkı sıfıra yuvarlamaz', () => {
+    expect(kurDegisimi({ ...kur('49.1801'), kod: 'USD' }, { ...kur('49.1802'), kod: 'USD' })?.fark).toBe('0.0001');
+  });
   it('ilk yükleme ve aynı kaydın tekrar okunması değişim üretmez', () => {
     expect(kurDegisimi(undefined, kur('6500'))).toBeNull();
     expect(kurDegisimi(kur('6500'), kur('6500.00'))).toBeNull();

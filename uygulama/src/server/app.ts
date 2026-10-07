@@ -8,7 +8,8 @@ import { Kimlik, yetkili } from './kimlik';
 import { createReadStream } from 'node:fs';
 import { IsHatasi } from '../shared/sayi';
 import type { Ayarlar } from '../shared/tipler';
-import { kaynakDurumu, kaynakOku, kurCek } from './kurKaynagi';
+import { kaynakDurumu, kaynakOku, otomatikKurlariCek } from './kurKaynagi';
+import { dovizDurumu } from './doviz';
 import type { Magaza } from './magaza';
 import { istekSemalari, sorguSemalari, takvimTarihi } from './istekSemalari';
 import type { Yedekler } from './yedek';
@@ -65,7 +66,7 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
     if(!secenek.kimlik) throw new IsHatasi('Kimlik doğrulama bu ortamda etkin değil.');
     const hostname=new URL(i.protocol+'://'+i.headers.host).hostname;
     if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(i.ip)||!['localhost','127.0.0.1','[::1]'].includes(hostname)) return r.code(403).send({hata:'İlk yönetici kurulumu bu bilgisayardaki localhost adresinden yapılır.'});
-    kimlik.ekle({...i.body as any,rol:'yonetici'},null,true); const g=i.body as any; const oturum=kimlik.giris(g.giris,g.parola,i.ip);
+    const oturum=kimlik.kur(i.body as any,i.ip);
     return r.header('Set-Cookie',cookie(i,oturum.token)).send(oturum.kullanici);
   });
   app.post('/api/oturum/giris', async (i,r) => {if(!secenek.kimlik)throw new IsHatasi('Kimlik doğrulama etkin değil.'); const g=i.body as any;const oturum=kimlik.giris(g.giris,g.parola,i.ip);return r.header('Set-Cookie',cookie(i,oturum.token)).send(oturum.kullanici);});
@@ -76,7 +77,10 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   app.get('/api/denetim',async()=>kimlik.gunluk());
 
   // --- Genel ---------------------------------------------------------------
-  app.get('/api/durum', async () => ({ ayarlar: magaza.ayarlar(), kurlar: magaza.kurlar(), kaynak: kaynakDurumu, sunucuZamani: new Date().toISOString() }));
+  app.get('/api/durum', async () => {
+    const kurlar = magaza.kurlar();
+    return { ayarlar: magaza.ayarlar(), kurlar, kurOncekiFiyatlar: magaza.kurOncekiFiyatlar(kurlar), kaynak: kaynakDurumu, dovizKaynak: dovizDurumu(magaza), sunucuZamani: new Date().toISOString() };
+  });
 
   app.get('/api/ayarlar', async () => magaza.ayarlar());
   app.put('/api/ayarlar', async (i) => denetimli(i,() => magaza.ayarlarKaydet(i.body as Ayarlar)));
@@ -91,11 +95,10 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   });
 
   // --- Kurlar --------------------------------------------------------------
-  app.get('/api/kurlar', async () => ({ kurlar: magaza.kurlar(), kaynak: kaynakDurumu }));
+  app.get('/api/kurlar', async () => ({ kurlar: magaza.kurlar(), kaynak: kaynakDurumu, dovizKaynak: dovizDurumu(magaza) }));
   app.put('/api/kurlar', async (i) => denetimli(i,() => magaza.kurKaydet((i.body as Govde).kurlar, 'Elle giriş')));
   app.post('/api/kurlar/cek', async () => {
-    const d = await kurCek(magaza);
-    return { kurlar: magaza.kurlar(), kaynak: d };
+    return otomatikKurlariCek(magaza);
   });
   app.post('/api/kurlar/dene', async (i) => {
     const b = i.body as Govde;
@@ -146,6 +149,7 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   });
   app.post('/api/urunler', async (i) => yaz(i, () => magaza.urunEkle(i.body as any)));
   app.put('/api/urunler/:id', async (i) => denetimli(i,() => magaza.urunGuncelle((i.params as Govde).id, i.body as Govde)));
+  app.delete('/api/urunler/:id', async i => yaz(i, () => magaza.urunSil((i.params as Govde).id)));
   app.get('/api/urunler/:id', async (i) => magaza.urun((i.params as Govde).id));
   app.get('/api/barkod/yeni', async () => ({ barkod: magaza.yeniBarkod() }));
   app.get('/api/barkod/:kod', async (i) => magaza.barkodSorgu((i.params as Govde).kod));

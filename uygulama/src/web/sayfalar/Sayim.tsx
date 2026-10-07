@@ -20,7 +20,7 @@ export function Sayim() {
   const gosterilen = secili ?? acik?.id ?? null;
   if (gosterilen) return <SayimAyrinti key={gosterilen} id={gosterilen} onListe={() => { setSecili(null); liste.yenile(); }} onDegisti={liste.yenile} geriDonebilir={!!secili && secili !== acik?.id} />;
   return <>
-    <Baslik ust="STOK" baslik="Stok sayımı" aciklama="Vitrin ve kasadaki malı okutun; sistemdeki stokla karşılaştırın. Sayım sürerken stok değişmez, farklar yalnız onayda işlenir." />
+    <Baslik baslik="Stok sayımı" />
     <YeniSayim onAcildi={liste.yenile} />
     <section className="panel">
       <h2>Geçmiş sayımlar</h2>
@@ -73,7 +73,7 @@ function SayimAyrinti({ id, onListe, onDegisti, geriDonebilir }: { id: string; o
   const k = s.karsilastirma;
   const acik = s.durum === 'acik';
   return <>
-    <Baslik ust="STOK · SAYIM" baslik={s.ad} aciklama={<>{zamanYaz(s.acilis)} · {s.acanAd} başlattı{s.aciklama ? ` · ${s.aciklama}` : ''}</>}
+    <Baslik baslik={s.ad}
       sag={<div className="dugmeler"><span className={`rozet ${DURUM[s.durum].sinif}`}>{DURUM[s.durum].ad}</span>{(geriDonebilir || !acik) && <button type="button" className="ikincil" onClick={onListe}>Sayım listesi</button>}</div>} />
     <div className="alis-duzen">
       <div>

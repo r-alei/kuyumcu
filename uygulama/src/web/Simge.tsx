@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 
 const yollar: Record<string, ReactNode> = {
+  kart: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h4" /></>,
+  banka: <><path d="m3 8 9-5 9 5H3ZM4 21h16M6 11v7M12 11v7M18 11v7" /></>,
   tezgah: <><path d="M3 9h18l-2-5H5L3 9Zm1 0v11h16V9M8 20v-6h4v6" /><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" /></>,
   kurlar: <><path d="m4 16 5-5 4 3 7-9M15 5h5v5" /><path d="M4 4v16h16" /></>,
   urunler: <><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 5v9l9 5 9-5V8M12 13v9M7.5 5.5l9 5" /></>,
@@ -14,6 +16,7 @@ const yollar: Record<string, ReactNode> = {
   barkod: <><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8v8M11 8v8M14 8v8M17 8v8" /></>,
   ok: <path d="M5 12h14m-5-5 5 5-5 5" />,
   arti: <path d="M12 5v14M5 12h14" />,
+  ara: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></>,
   sil: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   tik: <path d="m5 12 5 5 9-10" />,
   bilgi: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></>,

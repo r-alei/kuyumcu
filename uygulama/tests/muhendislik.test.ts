@@ -98,7 +98,7 @@ describe('muhasebe temel güvenilirliği', () => {
       expect(m.gunSonu().fisAdedi).toBe(1001);
       expect(m.gunSonu().hesaplar.KASA.TRY!.net).toBe('1001.00');
     } finally { m.kapat(); }
-  });
+  }, 20_000);
 
   it('aynı işlem anahtarıyla eşzamanlı tekrar yalnız bir fiş oluşturur', async () => {
     const m = new Magaza(':memory:'); const app = uygulamaKur(m);

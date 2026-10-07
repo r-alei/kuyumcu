@@ -1,7 +1,8 @@
 // Fiyat ve değerleme kuralları. Saf fonksiyonlar: veritabanına ve ağa dokunmaz.
-import { D, Decimal, hata, has, tl } from './sayi';
+import { D, Decimal, hata, has, tl, negatifOlmayan, sayi } from './sayi';
 import type { Ayarlar, AyarSatiri, BirimKod, FiyatYontemi, Kur, KurKod, Kurlar, Urun, ZiynetBirimi } from './tipler';
 import { BIRIMLER, ziynetMi } from './tipler';
+import { kurSureSiniri } from './kur';
 
 /** Kuru getirir; yoksa veya çok eskiyse satış yapılmasın diye hata verir. */
 export function kurAl(kurlar: Kurlar, kod: KurKod, maxDakika: number, simdi = new Date()): Kur {
@@ -10,8 +11,9 @@ export function kurAl(kurlar: Kurlar, kod: KurKod, maxDakika: number, simdi = ne
   const yas = simdi.getTime() - Date.parse(k.zaman);
   if (!Number.isFinite(yas)) return hata(`${BIRIMLER[kod].ad} kurunun zamanı okunamadı.`);
   if (yas < -60_000) return hata(`${BIRIMLER[kod].ad} kurunun zamanı gelecekte.`);
-  if (yas > maxDakika * 60_000) {
-    return hata(`${BIRIMLER[kod].ad} kuru ${Math.floor(yas / 60_000)} dakika önce güncellenmiş. Kuru güncelleyin (sınır ${maxDakika} dk).`);
+  const sinir = kurSureSiniri(k, maxDakika);
+  if (yas > sinir * 60_000) {
+    return hata(`${BIRIMLER[kod].ad} kuru ${Math.floor(yas / 60_000)} dakika önce güncellenmiş. Kuru güncelleyin (sınır ${sinir} dk).`);
   }
   if (D(k.satis).lte(0) || D(k.alis).lte(0)) return hata(`${BIRIMLER[kod].ad} kuru geçersiz.`);
   return k;
@@ -40,6 +42,12 @@ export interface FiyatSonucu {
   kullanilanKurlar: Kur[];
 }
 
+function satisTutari(tutar: Decimal): string {
+  const sonuc = tl(tutar);
+  if (!sonuc.isFinite() || sonuc.lt('0.01')) hata('Satış fiyatı en az 0,01 TL olmalı.');
+  return sonuc.toFixed(2);
+}
+
 /** Ürünün etkin fiyat yöntemi ve değeri: ürün → grup → ayar tablosu sırasıyla. */
 export function etkinYontem(urun: Urun, ayarlar: Ayarlar): { yontem: FiyatYontemi; deger: string } {
   const grup = ayarlar.gruplar.find((g) => g.id === urun.grupId);
@@ -57,7 +65,7 @@ export function urunFiyati(urun: Urun, ayarlar: Ayarlar, kurlar: Kurlar, simdi =
     if (!urun.birim) return hata('Ziynet ürününün birimi eksik.');
     const k = kurAl(kurlar, urun.birim, max, simdi);
     return {
-      tutar: tl(D(k.satis)).toFixed(2),
+      tutar: satisTutari(D(k.satis)),
       has: D(ayarlar.ziynetHas[urun.birim]).toFixed(3),
       yontem: 'ziynet',
       aciklama: `${BIRIMLER[urun.birim].ad} satış kuru`,
@@ -73,18 +81,18 @@ export function urunFiyati(urun: Urun, ayarlar: Ayarlar, kurlar: Kurlar, simdi =
   const { yontem, deger } = etkinYontem(urun, ayarlar);
 
   if (yontem === 'sabit') {
-    const t = D(deger || 0);
+    const t = sayi(deger || '0', 'Sabit fiyat');
     if (t.lte(0)) return hata('Sabit fiyatlı ürünün fiyatı girilmemiş.');
-    return { tutar: tl(t).toFixed(2), has: has(saf).toFixed(3), yontem, aciklama: 'Sabit fiyat', kullanilanKurlar: [] };
+    return { tutar: satisTutari(t), has: has(saf).toFixed(3), yontem, aciklama: 'Sabit fiyat', kullanilanKurlar: [] };
   }
 
   const hk = kurAl(kurlar, 'HAS', max, simdi);
   if (yontem === 'milyem') {
-    const satisMilyem = D(deger);
+    const satisMilyem = sayi(deger, 'Satış milyemi');
     if (satisMilyem.lte(0)) return hata('Satış milyemi geçersiz.');
     const hasMiktar = gram.times(satisMilyem).div(1000);
     return {
-      tutar: tl(hasMiktar.times(hk.satis)).toFixed(2),
+      tutar: satisTutari(hasMiktar.times(hk.satis)),
       has: has(hasMiktar).toFixed(3),
       yontem,
       aciklama: `${gram.toString()} g × ${satisMilyem.toString()} milyem × ${hk.satis} TL (has satış)`,
@@ -93,10 +101,10 @@ export function urunFiyati(urun: Urun, ayarlar: Ayarlar, kurlar: Kurlar, simdi =
   }
 
   // gramTl
-  const iscilik = D(deger || 0);
+  const iscilik = negatifOlmayan(deger || '0', 'Gram başı işçilik');
   const tutar = saf.times(hk.satis).plus(gram.times(iscilik));
   return {
-    tutar: tl(tutar).toFixed(2),
+    tutar: satisTutari(tutar),
     has: has(saf).toFixed(3),
     yontem,
     aciklama: `${gram.toString()} g × ${milyem.toString()} milyem × ${hk.satis} TL + ${gram.toString()} g × ${iscilik.toString()} TL işçilik`,

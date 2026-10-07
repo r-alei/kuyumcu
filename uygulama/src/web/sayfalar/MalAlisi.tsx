@@ -80,7 +80,7 @@ export function MalAlisi() {
   }
 
   return <>
-    <Baslik ust="TEDARİK" baslik="Mal alışı" aciklama="Toptancıdan gelen malı tek fişte stoğa, tedarikçi defterine ve kasaya işleyin. Maliyet satış anında değil, burada kesinleşir." />
+    <Baslik baslik="Mal alışı" />
 
     {sonuc && <section className="form-bolumu basari-panel" role="status">
       <div className="alis-sonuc"><Simge ad="tik" />

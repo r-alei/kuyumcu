@@ -55,9 +55,7 @@ export function Ayarlar() {
   return (
     <>
       <Baslik
-        ust="YAPILANDIRMA"
         baslik="Ayarlar"
-        aciklama="Başlangıç değerleri örnektir. Dükkânın kendi değerleriyle güncelleyin. Değişiklikler geçmiş fişleri etkilemez."
         sag={
           <button className="birincil" onClick={kaydet}>
             Ayarları kaydet
@@ -180,15 +178,23 @@ export function Ayarlar() {
       <section className="panel">
         <h2>Kur kaynağı</h2>
         <div className="izgara">
-          <Alan etiket="Kaynak">
+          <Alan etiket="Altın / CSV kaynağı">
             <select value={k.tur} onChange={(e) => { setDeneme(null); guncelle((x) => { x.kurKaynagi.tur = e.target.value as typeof k.tur; if (e.target.value === 'bingolder') { x.kurKaynagi.url = BINGOLDER_URL; x.kurKaynagi.yenilemeDakika = 5; } }); }}>
               <option value="elle">Elle giriş</option>
               <option value="csv">Otomatik: yayınlanmış Google E-Tablo (CSV)</option>
               <option value="bingolder">Bingöl Kuyumcular Derneği</option>
             </select>
           </Alan>
+          <Alan etiket="USD / EUR kaynağı" ipucu="Trunçgil: gün içi piyasa alış/satış, 30 saniyede bir kontrol; kaynak verisi en fazla 10 dakika eski olabilir. TCMB: günlük döviz alış/satış; bülten sınırı 7 gün. Her iki kaynak 4 haneyle aktarılır.">
+            <select value={k.doviz ?? 'tcmb'} onChange={e => guncelle(x => { x.kurKaynagi.doviz = e.target.value as typeof k.doviz; })}>
+              <option value="truncgil">Trunçgil · Serbest piyasa USD / EUR</option>
+              <option value="tcmb">TCMB · Günlük gösterge kurları</option>
+              <option value="elle">Elle giriş / seçili CSV</option>
+            </select>
+          </Alan>
           <Alan etiket="Yenileme aralığı (dk)">
             <input type="number" min={1} value={k.yenilemeDakika} onChange={(e) => guncelle((x) => (x.kurKaynagi.yenilemeDakika = Number(e.target.value)))} />
+            <small>Bu aralık altın/CSV içindir. Döviz bağımsız kontrol edilir: Trunçgil 30 saniye, TCMB 1 dakika.</small>
           </Alan>
         </div>
         {k.tur !== 'elle' && <Alan etiket={k.tur === 'bingolder' ? 'Dernek fiyat sayfası' : 'CSV bağlantısı'} ipucu={k.tur === 'bingolder' ? 'Sayfadaki Kur ve ziynet fiyatları alınır. Kur × katsayı hesabı ve 5 TL yuvarlaması uygulanır. Döviz aktarılmaz.' : "Google E-Tablolar → Dosya → Paylaş → Web'de yayınla → CSV. Çıkan bağlantıyı buraya yapıştırın."}>
@@ -245,7 +251,7 @@ export function Ayarlar() {
         )}
 
         <h3>Dükkân makası</h3>
-        <p className="aciklama">Kaynak kurun üstüne eklenecek fark (TL). Örn. dernek satışının 20 TL üstünden satmak için satış: 20. Boş = fark yok.</p>
+        <p className="aciklama">Altın / CSV kaynağına eklenecek fark (TL). Örn. dernek satışının 20 TL üstünden satmak için satış: 20. Boş = fark yok. TCMB ve Trunçgil döviz fiyatları aynen aktarılır.</p>
         <table className="tablo">
           <thead>
             <tr>
@@ -255,7 +261,7 @@ export function Ayarlar() {
             </tr>
           </thead>
           <tbody>
-            {KUR_KODLARI.map((kod) => (
+            {KUR_KODLARI.filter(kod => (k.doviz !== 'tcmb' && k.doviz !== 'truncgil') || (kod !== 'USD' && kod !== 'EUR')).map((kod) => (
               <tr key={kod}>
                 <td>{BIRIMLER[kod].ad}</td>
                 {(['alis', 'satis'] as const).map((yon) => (

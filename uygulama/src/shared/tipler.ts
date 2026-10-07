@@ -89,6 +89,8 @@ export interface UrunGrubu {
 
 export interface KurKaynagiAyari {
   tur: 'elle' | 'csv' | 'bingolder';
+  /** Altın kaynağından bağımsız döviz kaynağı. */
+  doviz?: 'elle' | 'tcmb' | 'truncgil';
   /** Google E-Tablolar "Web'de yayınla → CSV" bağlantısı. */
   url: string;
   /** Kaynak satır adı (küçük harf) → bizim kur kodu. Boşsa adlar otomatik tahmin edilir. */
@@ -141,7 +143,7 @@ export const VARSAYILAN_AYARLAR: Ayarlar = {
   },
   kurMaxDakika: 60,
   etiket: { genislikMm: 40, yukseklikMm: 12 },
-  kurKaynagi: { tur: 'elle', url: '', eslesme: {}, makas: {}, yenilemeDakika: 5 },
+  kurKaynagi: { tur: 'elle', doviz: 'tcmb', url: '', eslesme: {}, makas: {}, yenilemeDakika: 5 },
 };
 
 // ---------------------------------------------------------------------------

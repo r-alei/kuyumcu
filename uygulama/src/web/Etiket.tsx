@@ -33,7 +33,7 @@ export function Etiketler({ urunler, genislikMm, yukseklikMm, dukkan }: { urunle
             <div>
               {u.tur === 'tekil' ? (
                 <>
-                  {Number(u.gram).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} g · {u.ayar}K
+                  {Number(u.gram).toLocaleString('tr-TR', { maximumFractionDigits: 3 })} g · {u.ayar}K
                 </>
               ) : null}
             </div>

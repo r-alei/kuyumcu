@@ -23,7 +23,7 @@ import {
   type SatisGirdisi,
 } from '../shared/fis';
 import { bakiyeHesapla, genelRapor } from '../shared/rapor';
-import { D, SIFIR, hata, pozitif, sayi, hassasiyetKontrol } from '../shared/sayi';
+import { D, SIFIR, hata, pozitif, sayi, hassasiyetKontrol, negatifOlmayan } from '../shared/sayi';
 import {
   BIRIMLER,
   FIYAT_YONTEMLERI,
@@ -177,11 +177,17 @@ export class Magaza {
       if (grupIdleri.has(g.id)) hata(`"${g.ad}" grubu iki kez tanımlı.`);
       grupIdleri.add(g.id);
       if (!(g.yontem in FIYAT_YONTEMLERI)) hata(`${g.ad}: fiyat yöntemi geçersiz.`);
-      if (g.deger !== '' && g.deger !== undefined) g.deger = sayi(g.deger, `${g.ad} değeri`).toString();
+      if (g.deger !== '' && g.deger !== undefined) {
+        const deger = negatifOlmayan(g.deger, `${g.ad} değeri`);
+        if (g.yontem !== 'gramTl' && deger.isZero()) hata(`${g.ad}: fiyat değeri sıfırdan büyük olmalı.`);
+        g.deger = deger.toString();
+      }
     }
     for (const b of ZIYNET_BIRIMLERI) a.ziynetHas[b] = pozitif(a.ziynetHas?.[b], `${BIRIMLER[b].ad} has karşılığı`).toString();
     if (!Number.isFinite(a.kurMaxDakika) || a.kurMaxDakika < 1) hata('Kur geçerlilik süresi en az 1 dakika olmalı.');
     const k = a.kurKaynagi;
+    k.doviz ??= 'tcmb';
+    if (!['elle', 'tcmb', 'truncgil'].includes(k.doviz)) hata('Döviz kaynağı geçersiz.');
     if (!['elle', 'csv', 'bingolder'].includes(k.tur)) hata('Kur kaynağı türü geçersiz.');
     if (k.tur === 'csv' && !/^https:\/\//i.test(k.url ?? '')) hata('Kur kaynağı bağlantısı https:// ile başlamalı.');
     if (!Number.isFinite(k.yenilemeDakika) || k.yenilemeDakika < 1) hata('Yenileme aralığı en az 1 dakika olmalı.');
@@ -202,7 +208,7 @@ export class Magaza {
     return sonuc;
   }
 
-  kurKaydet(liste: { kod: string; alis: unknown; satis: unknown }[], kaynak: string, zaman = simdiIso()): Kurlar {
+  kurKaydet(liste: { kod: string; alis: unknown; satis: unknown }[], kaynak: string, zaman = simdiIso(), secenek: { yalnizFiyatDegisimi?: boolean } = {}): Kurlar {
     if (!Array.isArray(liste) || !liste.length) hata('Kaydedilecek kur yok.');
     if (new Set(liste.map(k => k.kod)).size !== liste.length) hata('Aynı kur kodu birden fazla kez gönderilemez.');
     const hazir: Kur[] = liste.map((k) => {
@@ -211,10 +217,12 @@ export class Magaza {
       const alis = pozitif(k.alis, `${ad} alış`);
       const satis = pozitif(k.satis, `${ad} satış`);
       if (alis.gt(satis)) hata(`${ad}: alış fiyatı satıştan büyük olamaz.`);
-      if (D(alis.toFixed(2)).lte(0) || D(satis.toFixed(2)).lte(0)) hata(`${ad}: fiyat en az 0,01 olmalı.`);
-      return { kod: k.kod as KurKod, alis: alis.toFixed(2), satis: satis.toFixed(2), zaman, kaynak };
+      const hane = k.kod === 'USD' || k.kod === 'EUR' ? 4 : 2;
+      if (D(alis.toFixed(hane)).lte(0) || D(satis.toFixed(hane)).lte(0)) hata(`${ad}: fiyat hassasiyet sınırının altında.`);
+      return { kod: k.kod as KurKod, alis: alis.toFixed(hane), satis: satis.toFixed(hane), zaman, kaynak };
     });
     this.islem(() => {
+      const onceki = secenek.yalnizFiyatDegisimi ? this.kurlar() : {};
       const yaz = this.db.prepare(
         `INSERT INTO kur (kod, alis, satis, zaman, kaynak) VALUES (?, ?, ?, ?, ?)
          ON CONFLICT(kod) DO UPDATE SET alis = excluded.alis, satis = excluded.satis, zaman = excluded.zaman, kaynak = excluded.kaynak`,
@@ -222,7 +230,10 @@ export class Magaza {
       const gecmis = this.db.prepare('INSERT INTO kur_gecmis (kod, alis, satis, zaman, kaynak) VALUES (?, ?, ?, ?, ?)');
       for (const k of hazir) {
         yaz.run(k.kod, k.alis, k.satis, k.zaman, k.kaynak);
-        gecmis.run(k.kod, k.alis, k.satis, k.zaman, k.kaynak);
+        const eski = onceki[k.kod];
+        if (!eski || eski.kaynak !== k.kaynak || !D(eski.alis).eq(k.alis) || !D(eski.satis).eq(k.satis)) {
+          gecmis.run(k.kod, k.alis, k.satis, k.zaman, k.kaynak);
+        }
       }
     });
     return this.kurlar();
@@ -233,6 +244,23 @@ export class Magaza {
     return (this.db.prepare('SELECT kod, alis, satis, zaman, kaynak FROM kur_gecmis WHERE kod = ? ORDER BY id DESC LIMIT ?').all(kod, limit) as Satir[]).map(
       (r) => ({ kod: String(r.kod), alis: String(r.alis), satis: String(r.satis), zaman: String(r.zaman), kaynak: String(r.kaynak) }),
     );
+  }
+
+  /** Aynı kaynağın son farklı satış fiyatı. Aynı fiyatın tekrar okunması yönü silmez. */
+  kurOncekiFiyatlar(kurlar = this.kurlar()): Kurlar {
+    const oncekiler: Kurlar = {};
+    const sorgu = this.db.prepare(`SELECT kod, alis, satis, zaman, kaynak FROM kur_gecmis
+      WHERE kod = ? AND kaynak = ? AND zaman <= ? AND satis <> ? ORDER BY zaman DESC, id DESC`);
+    for (const kur of Object.values(kurlar)) {
+      if (!kur) continue;
+      for (const r of sorgu.iterate(kur.kod, kur.kaynak, kur.zaman, kur.satis) as Iterable<Satir>) {
+        // Eski iki haneli döviz kayıtları, dört haneli aynı fiyatla eşdeğer olabilir.
+        if (D(String(r.satis)).eq(kur.satis)) continue;
+        oncekiler[kur.kod] = { kod: kur.kod, alis: String(r.alis), satis: String(r.satis), zaman: String(r.zaman), kaynak: String(r.kaynak) };
+        break;
+      }
+    }
+    return oncekiler;
   }
 
   // -------------------------------------------------------------------------
@@ -339,7 +367,7 @@ export class Magaza {
 
   urunler(filtre: { q?: string; stokta?: boolean } = {}): UrunDurumlu[] {
     const miktar = this.stokMiktarlari();
-    let liste = (this.db.prepare('SELECT * FROM urun ORDER BY tur DESC, olusturma DESC').all() as Satir[]).map((r) => {
+    let liste = (this.db.prepare('SELECT u.* FROM urun u WHERE NOT EXISTS (SELECT 1 FROM urun_silme s WHERE s.urun_id=u.id) ORDER BY tur DESC, olusturma DESC').all() as Satir[]).map((r) => {
       const u = this.urunSatir(r);
       u.miktar = miktar.get(u.id) ?? '0';
       return u;
@@ -365,6 +393,7 @@ export class Magaza {
   barkodSorgu(barkod: string): { urun: UrunDurumlu; fiyat: FiyatSonucu | null; fiyatHata: string | null } {
     const r = this.db.prepare('SELECT id FROM urun WHERE barkod = ?').get(barkod.trim().toUpperCase()) as Satir | undefined;
     if (!r) return hata(`"${barkod}" barkodlu ürün bulunamadı.`);
+    this.urunAktifKontrol(String(r.id));
     const urun = this.urun(String(r.id));
     try {
       return { urun, fiyat: urunFiyati(urun, this.ayarlar(), this.kurlar()), fiyatHata: null };
@@ -374,9 +403,14 @@ export class Magaza {
   }
 
   yeniBarkod(): string {
-    const r = this.db.prepare(`SELECT barkod FROM urun WHERE barkod GLOB 'KY[0-9]*' ORDER BY barkod DESC LIMIT 1`).get() as Satir | undefined;
-    const n = r ? Number(String(r.barkod).slice(2)) + 1 : 1;
-    return 'KY' + String(n).padStart(6, '0');
+    // Özel KY kodlarını dışla; sayısal sıra metin sırası ve Number hassasiyetine bağlı değil.
+    const r = this.db.prepare(`SELECT barkod FROM urun
+      WHERE barkod GLOB 'KY[0-9]*' AND substr(barkod,3) NOT GLOB '*[^0-9]*'
+      ORDER BY length(ltrim(substr(barkod,3),'0')) DESC, ltrim(substr(barkod,3),'0') DESC LIMIT 1`).get() as Satir | undefined;
+    const n = r ? BigInt(String(r.barkod).slice(2)) + 1n : 1n;
+    const kod = 'KY' + String(n).padStart(6, '0');
+    if (kod.length > 32) hata('Otomatik barkod serisi doldu. Yeni seri belirlenmeli.');
+    return kod;
   }
 
   private urunAlanlariniDogrula(g: Partial<UrunGirdisi>, ayarlar: Ayarlar) {
@@ -386,7 +420,10 @@ export class Magaza {
     hassasiyetKontrol(pozitif(g.gram, 'Gram'), 3, 'Gram');
     if (g.grupId && !ayarlar.gruplar.some((x) => x.id === g.grupId)) hata('Ürün grubu bulunamadı.');
     if (g.yontem && !(g.yontem in FIYAT_YONTEMLERI)) hata('Fiyat yöntemi geçersiz.');
-    if (g.deger !== undefined && g.deger !== null && g.deger !== '') sayi(g.deger, 'Fiyat değeri');
+    if (g.deger !== undefined && g.deger !== null && g.deger !== '') {
+      const deger = negatifOlmayan(g.deger, 'Fiyat değeri');
+      if (g.yontem && g.yontem !== 'gramTl' && deger.isZero()) hata('Fiyat değeri sıfırdan büyük olmalı.');
+    }
     if (g.yontem === 'sabit' && !(g.deger && sayi(g.deger, 'Ürün değeri').gt(0))) hata('Sabit fiyatlı ürün için fiyat girin.');
     return a!;
   }
@@ -412,6 +449,7 @@ export class Magaza {
 
   /** Ürün bilgisi düzeltme. Geçmiş fişler kendi anlık kopyasını sakladığı için etkilenmez. */
   urunGuncelle(id: string, g: Partial<UrunGirdisi>): UrunDurumlu {
+    this.urunAktifKontrol(id);
     const u = this.urun(id);
     if (u.tur !== 'tekil') hata('Yalnız tekil ürünler düzenlenebilir.');
     const ayarlar = this.ayarlar();
@@ -421,6 +459,25 @@ export class Magaza {
       .prepare('UPDATE urun SET ad = ?, grup_id = ?, ayar = ?, milyem = ?, gram = ?, yontem = ?, deger = ? WHERE id = ?')
       .run(birlesik.ad.trim(), birlesik.grupId || null, a.ayar, a.milyem, sayi(birlesik.gram, 'Ürün değeri').toString(), birlesik.yontem || null, birlesik.deger ? sayi(birlesik.deger, 'Ürün değeri').toString() : null, id);
     return this.urun(id);
+  }
+
+  private urunAktifKontrol(id: string) {
+    if (this.db.prepare('SELECT 1 FROM urun_silme WHERE urun_id=?').get(id)) hata('Bu ürün silinmiş. Geçmiş fişleri korunur; yeniden satışa eklenemez.');
+  }
+
+  /** Stoktaki parçayı kayıtlı çıkışla kaldırır; fiş/cari/maliyet geçmişi korunur. */
+  urunSil(id: string): { id: string; silindi: true; fisId: string | null } {
+    return this.islem(() => {
+      const u = this.urun(id);
+      if (u.tur !== 'tekil') hata('Yalnız tekil ürünler silinebilir; ziynet/parti için stok düzeltme kullanın.');
+      const eski = this.db.prepare('SELECT fis_id FROM urun_silme WHERE urun_id=?').get(id);
+      if (eski) return { id, silindi: true, fisId: eski.fis_id ? String(eski.fis_id) : null };
+      if (this.db.prepare("SELECT 1 FROM sayim WHERE durum='acik'").get()) hata('Açık stok sayımı varken ürün silinemez. Önce sayımı tamamlayın veya iptal edin.');
+      const aciklama = `Ürün silme: ${u.ad} (${u.barkod})`;
+      const fis = D(u.miktar).gt(0) ? this.fisYaz('stokDuzeltme', null, stokDuzeltmeTaslagi(id, D(u.miktar).negated().toString(), aciklama), aciklama) : null;
+      this.db.prepare('INSERT INTO urun_silme VALUES (?,?,?)').run(id, fis?.id ?? null, simdiIso());
+      return { id, silindi: true, fisId: fis?.id ?? null };
+    });
   }
 
   /** Taslaktaki "LOT:..." anahtarlarını gerçek ürün kaydına çevirir; hurda partisi yoksa oluşturur. */
@@ -558,6 +615,8 @@ export class Magaza {
       const m = D(u.miktar);
       if (m.lt(0)) hata(`${u.ad} için stok yetersiz (işlem sonrası ${m.toString()} olurdu).`);
       if (u.tur === 'tekil' && m.gt(1)) hata(`${u.ad} (${u.barkod}) zaten stokta; tekil ürün iki kez girilemez.`);
+      // Silme çıkışı iptal edilir veya satış iadesi gelirse parça tekrar görünür.
+      if (m.gt(0)) this.db.prepare('DELETE FROM urun_silme WHERE urun_id=?').run(urunId);
     }
     const paraHesaplari=new Set(t.hareketler.filter(h=>!h.hesap.startsWith('CARI:')).map(h=>h.hesap));
     if(this.paraGrupHesaplar)for(const id of paraHesaplari)this.paraGrupHesaplar.add(id);else this.paraBakiyeKontrol(paraHesaplari);
@@ -567,7 +626,7 @@ export class Magaza {
   satis(g: SatisGirdisi, nakitDegisim = false): Fis {
     if (g.cariId) this.cari(g.cariId);
     return this.islem(() => {
-      const urunler = new Map((g.kalemler ?? []).map((k) => [k.urunId, this.urun(k.urunId)]));
+      const urunler = new Map((g.kalemler ?? []).map((k) => { this.urunAktifKontrol(k.urunId); return [k.urunId, this.urun(k.urunId)]; }));
       g={...g,odemeler:(g.odemeler??[]).map(o=>{
         if(o.yontem==='pos'){const p=this.posTerminal(o.posTerminalId??'');if(!p.aktif||o.birim!=='TRY'||o.hesapId||!Number.isInteger(o.taksit??1)||(o.taksit??1)<1||(o.taksit??1)>36)hata('Etkin POS terminali, TL ve 1–36 taksit seçin.');this.hesapSec(p.bankaId,'banka','TRY');return{...o,hesapId:'POS:'+p.id};}
         if(o.posTerminalId||o.taksit)hata('Terminal/taksit yalnız POS ödemesinde kullanılır.');

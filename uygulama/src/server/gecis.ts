@@ -121,6 +121,8 @@ export function semaGecisi(db: DatabaseSync, yol: string, eski: number) {
       WHEN (SELECT durum FROM sayim WHERE id = OLD.sayim_id) IS NOT 'acik' OR NEW.sayim_id IS NOT OLD.sayim_id OR NEW.urun_id IS NOT OLD.urun_id BEGIN SELECT RAISE(ABORT, 'Kapanmış sayım kalemi değiştirilemez.'); END;
       CREATE TRIGGER IF NOT EXISTS sayim_kalem_sil_kapali BEFORE DELETE ON sayim_kalem
       WHEN (SELECT durum FROM sayim WHERE id = OLD.sayim_id) IS NOT 'acik' BEGIN SELECT RAISE(ABORT, 'Kapanmış sayım kalemi silinemez.'); END;
+      -- Sürüm 15: geçmişi koruyan tekil ürün silme.
+      CREATE TABLE IF NOT EXISTS urun_silme (urun_id TEXT PRIMARY KEY REFERENCES urun(id), fis_id TEXT REFERENCES fis(id), zaman TEXT NOT NULL);
       UPDATE sema SET surum = ${GUNCEL_SEMA_SURUMU};
     `);
     db.exec('COMMIT');

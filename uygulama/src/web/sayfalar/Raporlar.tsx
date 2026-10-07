@@ -23,9 +23,7 @@ export function Raporlar() {
   return (
     <>
       <Baslik
-        ust="RAPOR"
         baslik="Varlık ve satış raporları"
-        aciklama="Dükkânın bütün varlık ve borçları has altın cinsinden. Bu bir varlık ve borç değerlemesidir; gerçekleşmiş kâr/zarar değildir."
         sag={<button onClick={r.yenile}>Yenile</button>}
       />
 

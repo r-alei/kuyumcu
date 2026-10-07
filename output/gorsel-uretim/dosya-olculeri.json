@@ -1,0 +1,164 @@
+[
+  {
+    "id": "kategori-bilezik",
+    "width": 128,
+    "height": 128,
+    "bytes": 6254
+  },
+  {
+    "id": "kategori-kolye",
+    "width": 128,
+    "height": 128,
+    "bytes": 4798
+  },
+  {
+    "id": "sayfa-etiketler",
+    "width": 384,
+    "height": 384,
+    "bytes": 24228
+  },
+  {
+    "id": "kategori-yuzuk",
+    "width": 128,
+    "height": 128,
+    "bytes": 5766
+  },
+  {
+    "id": "kategori-kupe",
+    "width": 128,
+    "height": 128,
+    "bytes": 5474
+  },
+  {
+    "id": "kategori-ziynet",
+    "width": 128,
+    "height": 128,
+    "bytes": 4860
+  },
+  {
+    "id": "kategori-parti",
+    "width": 128,
+    "height": 128,
+    "bytes": 5932
+  },
+  {
+    "id": "kategori-genel",
+    "width": 128,
+    "height": 128,
+    "bytes": 4328
+  },
+  {
+    "id": "sayfa-urunekle",
+    "width": 384,
+    "height": 384,
+    "bytes": 27668
+  },
+  {
+    "id": "sayfa-tezgah",
+    "width": 384,
+    "height": 384,
+    "bytes": 27082
+  },
+  {
+    "id": "sayfa-kurlar",
+    "width": 384,
+    "height": 384,
+    "bytes": 25630
+  },
+  {
+    "id": "sayfa-sayim",
+    "width": 384,
+    "height": 384,
+    "bytes": 27760
+  },
+  {
+    "id": "sayfa-malalisi",
+    "width": 384,
+    "height": 384,
+    "bytes": 28424
+  },
+  {
+    "id": "sayfa-muhasebe",
+    "width": 384,
+    "height": 384,
+    "bytes": 31660
+  },
+  {
+    "id": "sayfa-cariler",
+    "width": 384,
+    "height": 384,
+    "bytes": 25106
+  },
+  {
+    "id": "sayfa-kasa",
+    "width": 384,
+    "height": 384,
+    "bytes": 29030
+  },
+  {
+    "id": "sayfa-hesaplar",
+    "width": 384,
+    "height": 384,
+    "bytes": 22806
+  },
+  {
+    "id": "sayfa-pos",
+    "width": 384,
+    "height": 384,
+    "bytes": 24654
+  },
+  {
+    "id": "sayfa-giderler",
+    "width": 384,
+    "height": 384,
+    "bytes": 28364
+  },
+  {
+    "id": "sayfa-kapanis",
+    "width": 384,
+    "height": 384,
+    "bytes": 24462
+  },
+  {
+    "id": "sayfa-raporlar",
+    "width": 384,
+    "height": 384,
+    "bytes": 39236
+  },
+  {
+    "id": "sayfa-fisler",
+    "width": 384,
+    "height": 384,
+    "bytes": 24076
+  },
+  {
+    "id": "sayfa-ayarlar",
+    "width": 384,
+    "height": 384,
+    "bytes": 34020
+  },
+  {
+    "id": "sayfa-giris",
+    "width": 800,
+    "height": 800,
+    "bytes": 88102
+  },
+  {
+    "id": "durum-arama",
+    "width": 384,
+    "height": 384,
+    "bytes": 22696
+  },
+  {
+    "id": "durum-yedek",
+    "width": 384,
+    "height": 384,
+    "bytes": 24794
+  },
+  {
+    "id": "durum-kullanici",
+    "width": 384,
+    "height": 384,
+    "bytes": 22202
+  }
+]

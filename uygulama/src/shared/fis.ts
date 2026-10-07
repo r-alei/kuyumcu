@@ -1,6 +1,6 @@
 // Fiş oluşturma kuralları. Saf fonksiyonlar: girdiyi doğrular, defter ve stok hareketlerini üretir.
 // Veritabanına yazma işini sunucu yapar; burada hesap mantığı test edilebilir şekilde durur.
-import { alisTl, ayarBul, birimYuvarla, hurdaDegeri, tlBirime, urunFiyati } from './fiyat';
+import { alisTl, ayarBul, birimYuvarla, hurdaDegeri, kurAl, tlBirime, urunFiyati } from './fiyat';
 import { D, Decimal, SIFIR, hata, has, pozitif, sayi, tl, topla, hassasiyetKontrol } from './sayi';
 import type { Ayarlar, BirimKod, Hareket, Kurlar, StokHareketi, UrunDurumlu } from './tipler';
 import { BIRIMLER, HESAP_BANKA, HESAP_KASA, birimMi, cariHesap, paraMi, ziynetMi } from './tipler';
@@ -46,10 +46,12 @@ export interface SatisGirdisi {
   paraUstuHesapId?:string;
   cariId: string | null;
   kalemler: { urunId: string; miktar?: string; beklenenTutar?: string }[];
-  hurdalar: { ayar: string; gram: string; milyem?: string; aciklama?: string }[];
-  odemeler: { posTerminalId?:string; taksit?:number; hesapId?: string; yontem: 'nakit' | 'banka' | 'pos'; birim: BirimKod; miktar: string }[];
+  hurdalar: { ayar: string; gram: string; milyem?: string; aciklama?: string; beklenenTutar?: string }[];
+  odemeler: { posTerminalId?:string; taksit?:number; hesapId?: string; yontem: 'nakit' | 'banka' | 'pos'; birim: BirimKod; miktar: string; beklenenTutar?: string }[];
   /** Ödenmeyen kısım cariye hangi birimde yazılsın? */
   kalanBirimi: 'TRY' | 'HAS';
+  /** Kullanıcının kalan borcu has'a çevirirken gördüğü satış kuru. */
+  beklenenHasSatis?: string;
   aciklama?: string;
 }
 
@@ -67,6 +69,16 @@ export function satisTaslagi(
   if (!kalemler.length) hata('Sepette ürün yok.');
   if (new Set(kalemler.map((k) => k.urunId)).size !== kalemler.length) hata('Aynı ürün sepette birden fazla satırda olamaz.');
   if (!['TRY', 'HAS'].includes(g.kalanBirimi)) hata('Kalan birimi geçersiz.');
+
+  function tutariKontrolEt(beklenen: string | undefined, tutar: Decimal, alan: string, zorunlu: boolean) {
+    if (beklenen === undefined) {
+      if (zorunlu) hata(`${alan}: ekranda kabul edilen TL tutarı gerekli. Güncel tutarı kontrol edip tekrar onaylayın.`);
+      return;
+    }
+    const deger = sayi(beklenen, `${alan} beklenen tutarı`);
+    hassasiyetKontrol(deger, 2, `${alan} beklenen tutarı`);
+    if (!deger.eq(tutar)) hata(`${alan} tutarı değişti (${deger.toFixed(2)} → ${tutar.toFixed(2)} TL). Güncel tutarı kontrol edip tekrar onaylayın.`);
+  }
 
   const hareketler: Hareket[] = [];
   const stokHareketleri: StokHareketi[] = [];
@@ -99,6 +111,7 @@ export function satisTaslagi(
     if (milyem.gt(1000)) hata('Hurda milyemi 1000\'i aşamaz.');
     hassasiyetKontrol(milyem, 3, 'Hurda milyemi');
     const d = hurdaDegeri(gram, milyem, kurlar, max, simdi);
+    tutariKontrolEt(h.beklenenTutar, d.tutar, 'Hurda', true);
     const ad = `Hurda ${a.ayar} ayar ${gram.toString()} g × ${milyem.toString()}`;
     if (cari) hareketler.push(satir(cari, 'TRY', d.tutar.negated(), ad, d.tutar));
     stokHareketleri.push(stok(lotHurda(a.ayar, milyem), gram, h.aciklama?.trim() || 'Müşteriden hurda'));
@@ -111,6 +124,7 @@ export function satisTaslagi(
     const miktar = pozitif(o.miktar, `${BIRIMLER[o.birim].ad} ödemesi`);
     tamsayiKontrol(o.birim, miktar, 'Ödeme');
     const tutar = alisTl(o.birim, miktar, kurlar, max, simdi);
+    tutariKontrolEt(o.beklenenTutar, tutar, BIRIMLER[o.birim].ad + ' ödemesi', o.birim !== 'TRY');
     const ad = `${o.yontem === 'pos' ? 'POS' : o.yontem === 'banka' ? 'Havale' : 'Nakit'} ${miktar.toString()} ${BIRIMLER[o.birim].kisa}`;
     if (o.yontem === 'banka' || o.yontem === 'pos') {
       if(o.yontem==='pos'&&(o.birim!=='TRY'||!o.posTerminalId||o.hesapId!=='POS:'+o.posTerminalId))hata('POS yalnız terminale bağlı TL tahsilatıdır.');
@@ -137,7 +151,11 @@ export function satisTaslagi(
     }
   } else if (!kalan.isZero()) {
     if (g.kalanBirimi === 'HAS') {
+      const hk = kurAl(kurlar, 'HAS', max, simdi);
+      if (g.beklenenHasSatis === undefined) hata('Kalanı has olarak yazmak için ekranda kabul edilen has satış kuru gerekli.');
+      if (!sayi(g.beklenenHasSatis, 'Beklenen has satış kuru').eq(hk.satis)) hata('Kalan borcun has dönüşüm kuru değişti. Güncel kuru kontrol edip tekrar onaylayın.');
       const hasMiktar = tlBirime('HAS', kalan, kurlar, max, simdi);
+      if (hasMiktar.isZero()) hata('Kalan fark has hassasiyetiyle sıfıra yuvarlanıyor. Kalanı TL olarak yazın.');
       hareketler.push(satir(cari, 'TRY', kalan.negated(), 'Kalan has\'a çevrildi', kalan));
       hareketler.push(satir(cari, 'HAS', hasMiktar, 'Kalan has olarak yazıldı', kalan));
       kalanYazilan = { birim: 'HAS', miktar: hasMiktar.toString() };

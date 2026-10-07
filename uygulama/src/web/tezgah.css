@@ -1,0 +1,131 @@
+/* Tezgâh: tek ürün listesi, ayrı ödeme penceresi. */
+.tezgah-islem-alani { border: 0; padding: 0; margin: 0; min-width: 0; }
+.satis-urun-alani { min-width: 0; }
+.satis-urun-alani .barkod-formu { margin: 0 0 20px; border-radius: 8px; align-items: stretch; }
+.satis-urun-alani .barkod-formu input { min-width: 0; font-size: 14px; }
+.satis-urun-alani .barkod-formu button { gap: 8px; white-space: nowrap; padding-inline: 20px; }
+.satis-bos { border-radius: 10px; background: var(--kart); min-height: 340px; padding: 32px 24px; }
+.satis-bos .sayfa-gorseli { width: 148px; height: 148px; margin: 0 0 12px; }
+.satis-bos h3 { font-size: 19px; letter-spacing: -.3px; }
+.satis-bos p { margin: 8px 0 18px; }
+.satis-liste-yuzeyi { background: var(--kart); border-radius: 10px; padding: 8px 18px; overflow-x: auto; }
+.satis-urun-tablosu { width: 100%; table-layout: fixed; border-collapse: collapse; min-width: 720px; }
+.satis-olcu-sutunu { width: 140px; }
+.satis-adet-sutunu { width: 130px; }
+.satis-fiyat-sutunu { width: 170px; }
+.satis-islem-sutunu { width: 50px; }
+.satis-urun-tablosu th { padding: 12px 10px; font-size: 11px; color: var(--soluk); font-weight: 500; text-align: left; }
+.satis-urun-tablosu td { padding: 18px 10px; font-size: 13px; vertical-align: middle; }
+.satis-urun-tablosu .sag { text-align: right; }
+.satis-urun-tablosu tbody tr + tr { border-top: 1px solid var(--gumus); }
+.satis-urun-tablosu .urun-gorseli, .satis-urun-tablosu .urun-gorseli img { width: 48px; height: 48px; }
+.satis-urun-kimligi { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.satis-urun-kimligi > div { min-width: 0; }
+.satis-urun-kimligi strong { display: block; font-size: 14px; font-weight: 650; line-height: 1.5; overflow-wrap: anywhere; }
+.satis-urun-kimligi .mono { display: block; color: var(--soluk); font-size: 11px; margin-top: 4px; overflow-wrap: anywhere; }
+.satis-fiyat-hesabi { margin-top: 7px; }
+.satis-fiyat-hesabi summary { font-size: 11px; color: var(--altin-koyu); cursor: pointer; }
+.satis-fiyat-hesabi small { display: block; margin-top: 8px; font-size: 11px; line-height: 1.6; color: var(--soluk); }
+.satis-urun-olcusu { font-variant-numeric: tabular-nums; }
+.satis-urun-olcusu > span { display: block; margin-top: 5px; font-size: 11px; color: var(--soluk); }
+.satis-urun-tablosu .tutar { font-size: 16px; }
+.satis-urun-tablosu .adet { align-items: center; margin: 0; }
+.satis-urun-tablosu .adet button { min-height: 30px; padding: 0 10px; }
+.satis-tek-adet { padding-left: 12px; }
+.satis-alt-serit { display: flex; align-items: center; gap: 24px; margin-top: 20px; padding: 18px 24px; background: var(--kart); border-radius: 10px; position: sticky; bottom: 16px; z-index: 2; box-shadow: 0 4px 20px #30343b08; }
+.satis-sepet-islemleri { display: grid; gap: 8px; min-width: 0; }
+.satis-sepet-islemleri > span { color: var(--soluk); font-size: 12px; }
+.satis-sepet-islemleri > button { justify-self: start; }
+.satis-sepet-toplami { margin-left: auto; text-align: right; }
+.satis-sepet-toplami > span { display: block; color: var(--soluk); font-size: 11px; margin-bottom: 4px; }
+.satis-sepet-toplami > strong { font-size: 24px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.satis-odemeye-gec { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; padding-inline: 28px; }
+.satis-odemeye-gec .simge-svg { width: 18px; height: 18px; }
+.satis-odeme-penceresi { width: calc(100% - 48px); max-width: 960px; max-height: 88dvh; padding: 0; border: 0; border-radius: 14px; background: var(--kart); color: var(--yazi); box-shadow: 0 20px 80px #20242e40; }
+.satis-odeme-penceresi::backdrop { background: #25293180; backdrop-filter: blur(3px); }
+.satis-odeme-alani { margin: 0; padding: 0; }
+.satis-odeme-alani > fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.satis-pencere-duzeni { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: 88dvh; min-width: 0; }
+.satis-pencere-basligi { display: flex; justify-content: space-between; align-items: center; padding: 20px 28px; }
+.satis-pencere-basligi h2 { margin: 0; font-size: 22px; }
+.satis-pencere-basligi span { display: block; color: var(--soluk); font-size: 12px; margin-top: 5px; }
+.satis-pencere-basligi .simge-dugme { font-size: 26px; min-width: 42px; min-height: 42px; }
+.satis-pencere-govdesi { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; padding: 0 28px 20px; min-height: 0; overflow: hidden; }
+.satis-odeme-girisleri, .satis-odeme-sonucu { min-width: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.satis-odeme-girisleri { padding-right: 6px; }
+.satis-odeme-sonucu { background: var(--gumus); border-radius: 10px; padding: 22px; }
+.satis-toplam { margin-bottom: 20px; }
+.satis-toplam > span { color: var(--soluk); font-size: 12px; }
+.satis-toplam > strong { display: block; font-size: 32px; margin-top: 6px; letter-spacing: -1px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.3; }
+.satis-pencere-islemleri { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 28px; background: var(--gumus); }
+.satis-pencere-islemleri > button { min-height: 48px; padding-inline: 24px; }
+.satis-pencere-islemleri > .satis-tamamla { width: 300px; min-height: 52px; font-size: 14px; }
+.satis-hizli-odemeler { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.satis-hizli-odemeler button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 74px; padding: 10px 6px; background: var(--kart); border-color: transparent; font-size: 12px; }
+.satis-hizli-odemeler button:hover:not(:disabled) { background: var(--altin-acik); border-color: var(--altin); }
+.satis-hizli-odemeler .simge-svg { width: 22px; height: 22px; color: var(--altin-koyu); }
+.satis-odeme-ipucu { font-size: 11px; line-height: 1.6; color: var(--soluk); margin: 10px 0 18px; }
+.satis-odeme-karti.satir-form, .satis-hurda-karti { display: block; padding: 16px; margin: 0 0 12px; background: var(--kart); border-radius: 8px; }
+.satis-odeme-basligi { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+.satis-odeme-basligi > strong { font-size: 12px; font-weight: 650; }
+.satis-odeme-basligi .simge-dugme { width: 28px; height: 28px; min-height: 28px; }
+.satis-alan-izgarasi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.satis-alan-izgarasi .alan { margin: 0; min-width: 0; }
+.satis-alan-izgarasi .alan-genis { grid-column: 1 / -1; }
+.satis-alan-izgarasi .alan-etiket { font-size: 11px; }
+.satis-alan-izgarasi input, .satis-alan-izgarasi select { min-width: 0; font-size: 12px; padding-inline: 10px; }
+.satis-donusum { display: block; color: var(--soluk); font-size: 11px; margin-top: 12px; line-height: 1.6; }
+.satis-parcali-odeme { margin-bottom: 16px; }
+.satis-ek-islem { margin: 0 0 8px; }
+.satis-ek-islem > summary { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 12px 0; list-style: none; font-size: 12px; font-weight: 600; }
+.satis-ek-islem > summary::-webkit-details-marker { display: none; }
+.satis-ek-islem > summary > .simge-svg { width: 20px; height: 20px; flex: 0 0 auto; color: var(--soluk); }
+.satis-ek-islem > summary > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.satis-ek-islem > summary small { display: block; font-size: 10px; font-weight: 400; color: var(--soluk); margin-top: 4px; }
+.satis-ek-islem > summary::after { content: '+'; color: var(--altin-koyu); font-size: 18px; }
+.satis-ek-islem[open] > summary::after { content: '−'; }
+.satis-ek-islem[open] > summary { margin-bottom: 8px; }
+.satis-ek-islem > .alan { margin-bottom: 16px; }
+.satis-musteri .uyari button { display: block; margin-top: 10px; }
+.satis-tahsilat-ozeti { padding: 16px; background: var(--kart); border-radius: 8px; margin: 18px 0 12px; }
+.satis-tahsilat-ozeti > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 12px; }
+.satis-tahsilat-ozeti strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.satis-tahsilat-ozeti .satis-kalan { margin-top: 14px; }
+.satis-kalan > strong { font-size: 21px; letter-spacing: -.4px; }
+.satis-tahsilat-ozeti > small { display: block; font-size: 11px; color: var(--soluk); margin-top: 10px; }
+.satis-durum-notu { font-size: 11px; line-height: 1.6; color: var(--soluk); margin: 12px 0; }
+.satis-durum-notu.tamam { display: flex; align-items: center; gap: 6px; color: var(--yesil); }
+.satis-durum-notu .simge-svg { width: 15px; height: 15px; }
+.satis-islemleri { display: grid; gap: 14px; margin-top: 18px; }
+.satis-islemleri > button.metin { justify-self: start; }
+.satis-tamamla { display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; min-height: 46px; }
+.satis-tamamla .simge-svg { width: 18px; height: 18px; }
+.satis-temizleme-onayi { font-size: 12px; line-height: 1.6; }
+.satis-temizleme-onayi .dugmeler { margin-top: 10px; }
+.satis-sonucu { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; border: 0; border-radius: 8px; font-size: 13px; }
+.satis-sonucu > .simge-svg { width: 24px; height: 24px; flex: 0 0 auto; color: var(--yesil); }
+.satis-sonucu span { display: block; font-size: 12px; margin-top: 5px; }
+
+.satis-odeme-penceresi .satis-hizli-odemeler button { min-height: 96px; font-size: 14px; gap: 12px; }
+.satis-odeme-penceresi .satis-hizli-odemeler .simge-svg { width: 28px; height: 28px; }
+@media (max-width: 760px) {
+  .satis-odeme-penceresi { width: calc(100% - 24px); max-height: 94dvh; }
+  .satis-pencere-duzeni { max-height: 94dvh; }
+  .satis-pencere-govdesi { display: block; overflow-y: auto; padding: 0 18px 18px; }
+  .satis-odeme-girisleri, .satis-odeme-sonucu { overflow: visible; scrollbar-gutter: auto; }
+  .satis-odeme-girisleri { padding: 0; }
+  .satis-odeme-sonucu { margin-top: 16px; padding: 18px; }
+  .satis-pencere-basligi { padding: 16px 18px; }
+  .satis-pencere-islemleri { padding: 14px 18px; gap: 12px; }
+  .satis-pencere-islemleri > button { padding-inline: 12px; }
+  .satis-pencere-islemleri > .satis-tamamla { width: auto; flex: 1; }
+}
+@media (max-width: 600px) {
+  .satis-urun-alani .barkod-formu { flex-wrap: wrap; gap: 6px; }
+  .satis-urun-alani .barkod-formu input { width: 100%; flex-basis: 100%; }
+  .satis-urun-alani .barkod-formu button { width: 100%; justify-content: center; min-height: 40px; }
+  .satis-liste-yuzeyi { padding-inline: 8px; }
+  .satis-alt-serit { flex-wrap: wrap; gap: 14px; padding: 16px; bottom: 8px; }
+  .satis-odemeye-gec { width: 100%; }
+  .satis-tahsilat-ozeti > div { flex-wrap: wrap; }
+}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from './api';
 import { useBildirim, useVeri, zamanYaz } from './ortak';
+import { NesneGorseli } from './SayfaGorseli';
 
 interface Yedek {
   ad: string; tur: string; zaman: string; boyut: number; gecerli: boolean; hata: string | null;
@@ -26,7 +27,7 @@ export function YedekPaneli() {
     finally { setMesgul(false); }
   }
   return <section className="panel">
-    <div className="bolum-baslik"><div><h2>Yedek ve kurtarma</h2><p className="aciklama">Uygulama çalışırken her gün otomatik yedek alınır; son 30 otomatik yedek saklanır. Elle ve sürüm geçişi yedekleri korunur.</p></div>
+    <div className="bolum-baslik"><div><h2 className="gorselli-alt-baslik"><NesneGorseli ad="durum-yedek" />Yedek ve kurtarma</h2><p className="aciklama">Uygulama çalışırken her gün otomatik yedek alınır; son 30 otomatik yedek saklanır. Elle ve sürüm geçişi yedekleri korunur.</p></div>
       <button className="birincil" disabled={mesgul} onClick={olustur}>{mesgul ? 'İşleniyor…' : 'Şimdi yedek al'}</button></div>
     <p className="aciklama">Yedekler bu bilgisayardadır. İndirerek başka bir diskte de saklayın. Kurtarma, seçilen yedeği ayrı bir klasöre açar; mevcut defteri değiştirmez.</p>
     {veri.hata && <p className="kirmizi-yazi">{veri.hata}</p>}

@@ -148,7 +148,7 @@ describe('mal alışı, maliyet ve satış zinciri', () => {
       const c = disk.cariEkle({ ad: 'Toptancı', tur: 'toptanci' }); const f = disk.malAlis(girdi({ cariId: c.id, odeme: '0' }));
       const id = (f.ozet.satirlar as any[])[0].urunId;
       disk.satis({ cariId: null, kalemler: [{ urunId: id }], hurdalar: [], odemeler: [{ yontem: 'nakit', birim: 'TRY', miktar: '1400' }], kalanBirimi: 'TRY' });
-      const yedekler = new Yedekler(disk); const yedek = yedekler.olustur(); expect(yedek.kontrol.surum).toBe(14); expect(yedek.kontrol.ozet.alisMaliyeti).toBe(2);
+      const yedekler = new Yedekler(disk); const yedek = yedekler.olustur(); expect(yedek.kontrol.surum).toBe(15); expect(yedek.kontrol.ozet.alisMaliyeti).toBe(2);
       const kopya = new Magaza(yedekler.kurtar(yedek.ad).dosya);
       try { expect(kopya.maliyetRaporu().bilinenBrutFarkTL).toBe('390.00'); expect(kopya.cariEkstre(c.id).bakiye).toEqual({ TRY: '-3000.00' }); }
       finally { kopya.kapat(); }

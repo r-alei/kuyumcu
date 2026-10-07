@@ -20,6 +20,7 @@ function ozet(db: DatabaseSync) {
     return Object.fromEntries(Object.keys(ara).sort().map(k => [k, ara[k].toString()]));
   };
   const ekTablolar=['stok_maliyet','iade_bag','degisim_bag','cari_tahsis','tahsis_iptal','cari_vade','kullanici','denetim','kapanis','kapanis_olay','para_hesabi','pos_terminal','pos_tahsilat','pos_taksit','pos_yatis','gider_kategori','gider_kaydi','sabit_gider','sabit_gider_donem','belge_eki','belge_eki_olay','sayim','sayim_kalem'];
+  ekTablolar.push('urun_silme');
   const bagliKayitlar=Object.fromEntries(ekTablolar.map(t=>[t,db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t)?say(t):0]));
   return { bagliKayitlar, fis: say('fis'), hareket: say('hareket'), stokHareket: say('stok_hareket'), cari: say('cari'), urun: say('urun'),
     alisMaliyeti: db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'alis_maliyeti'").get() ? say('alis_maliyeti') : 0,

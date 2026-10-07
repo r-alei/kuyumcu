@@ -56,9 +56,7 @@ export function Cariler() {
   return (
     <>
       <Baslik
-        ust="DEFTER"
         baslik="Cariler"
-        aciklama="Her cari için TL, döviz, has ve ziynet bakiyeleri ayrı tutulur ve birbirine kendiliğinden çevrilmez. Alacak: cari bize borçlu. Borç: biz cariye borçluyuz (emanet dahil)."
         sag={
           <button className="birincil" onClick={() => setYeni({ ad: '', telefon: '', tur: 'musteri', notlar: '' })}>
             + Yeni cari
@@ -101,7 +99,11 @@ export function Cariler() {
       <div className="iki-kolon genis-sag">
         <section className="panel">
           <input className="arama tam" placeholder="Ad veya telefon ara…" value={arama} onChange={(e) => setArama(e.target.value)} />
-          {!gorunen.length ? (
+          {liste.hata ? (
+            <div className="uyari" role="alert"><p>{liste.hata}</p><button onClick={liste.yenile}>Tekrar dene</button></div>
+          ) : liste.veri === null ? (
+            <p>Cariler yükleniyor…</p>
+          ) : !gorunen.length ? (
             <Bos>Cari yok.</Bos>
           ) : (
             <ul className="cari-listesi">

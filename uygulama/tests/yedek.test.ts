@@ -15,9 +15,21 @@ afterEach(() => { m.kapat(); rmSync(kok, { recursive: true, force: true }); vi.u
 const kasa = () => m.kasaIslem({ tur: 'acilis', hesap: 'KASA', birim: 'TRY', miktar: '1234.56', aciklama: 'Devir' });
 
 describe('tutarlı yedek ve ayrı ortama kurtarma', () => {
+  it('silinen ürünün stok çıkışını ve silme durumunu yedek/kurtarmada korur', () => {
+    const u = m.urunEkle({ ad: 'Silinen ürün', grupId: null, ayar: '14', gram: '2' }).urun;
+    m.urunSil(u.id);
+    const yedek = y.olustur();
+    expect(yedek.kontrol.surum).toBe(15);
+    expect(yedek.kontrol.ozet.bagliKayitlar.urun_silme).toBe(1);
+    const kopya = new Magaza(y.kurtar(yedek.ad).dosya);
+    try {
+      expect(kopya.urun(u.id).miktar).toBe('0');
+      expect(kopya.urunler().some(x => x.id === u.id)).toBe(false);
+    } finally { kopya.kapat(); }
+  });
   it('belge baytları, fiş bağı, SHA ve durum geçmişi kurtarma kopyasında korunur',()=>{
     kasa();const f=m.fisler()[0].id,e=new BelgeEkleri(m),b=Buffer.from('%PDF-1.4\nTest belge\n%%EOF'),ek=e.kaydet(f,{ad:'Kira.pdf',base64:b.toString('base64'),aciklama:'Belge'});e.durum(f,ek.id,false,'Yanlış işaretleme');e.durum(f,ek.id,true,'Belge kontrol edildi');
-    const yedek=y.olustur();expect(yedek.kontrol.surum).toBe(14);expect(yedek.kontrol.ozet.bagliKayitlar.belge_eki).toBe(1);expect(yedek.kontrol.ozet.bagliKayitlar.belge_eki_olay).toBe(2);const kopya=new Magaza(y.kurtar(yedek.ad).dosya);
+    const yedek=y.olustur();expect(yedek.kontrol.surum).toBe(15);expect(yedek.kontrol.ozet.bagliKayitlar.belge_eki).toBe(1);expect(yedek.kontrol.ozet.bagliKayitlar.belge_eki_olay).toBe(2);const kopya=new Magaza(y.kurtar(yedek.ad).dosya);
     try{const ke=new BelgeEkleri(kopya);expect(ke.liste(f)).toEqual(e.liste(f));expect(ke.indir(f,ek.id).icerik).toEqual(b);expect(kopya.bakiyeler()).toEqual(m.bakiyeler());}finally{kopya.kapat();}
   });
   it('SQLite sağlam olsa bile belge bayt özeti eşleşmeyen yedek reddedilir',()=>{
@@ -27,32 +39,32 @@ describe('tutarlı yedek ve ayrı ortama kurtarma', () => {
   it('sabit gider sürümü, onaylı dönem ve iptal tarihçesi kurtarma kopyasında korunur',()=>{
     kasa();const tarih=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Istanbul'}),donem=tarih.slice(0,7);let p=m.sabitGiderKaydet({ad:'Kira',kategoriId:'KIRA',hesapId:'KASA',birim:'TRY',miktar:'100',baslangic:donem,bitis:null,gun:1,aktif:true});
     const f=m.sabitGiderIsle({planId:p.id,donem,beklenenSurum:1,miktar:'105',belgeNo:'K1',belgeTarihi:tarih,aciklama:'Kira'});m.ters(f.id,'Yanlış belge');m.sabitGiderIsle({planId:p.id,donem,beklenenSurum:1,miktar:'100',belgeNo:'K2',belgeTarihi:tarih,aciklama:'Yeniden'});p=m.sabitGiderKaydet({...p,miktar:'120'},p.id,p.surum);
-    const yedek=y.olustur();expect(yedek.kontrol.surum).toBe(14);expect(yedek.kontrol.ozet.bagliKayitlar.sabit_gider_donem).toBe(2);const kopya=new Magaza(y.kurtar(yedek.ad).dosya);
+    const yedek=y.olustur();expect(yedek.kontrol.surum).toBe(15);expect(yedek.kontrol.ozet.bagliKayitlar.sabit_gider_donem).toBe(2);const kopya=new Magaza(y.kurtar(yedek.ad).dosya);
     try{expect(kopya.sabitGiderDonemleri(donem)).toEqual(m.sabitGiderDonemleri(donem));expect(kopya.karRaporu()).toEqual(m.karRaporu());expect(()=>kopya.sabitGiderIsle({planId:p.id,donem,beklenenSurum:p.surum,miktar:'120',belgeNo:'',belgeTarihi:tarih,aciklama:'Tekrar'})).toThrow(/zaten kayıtlı/);}finally{kopya.kapat();}
   });
   it('gelir/gider koşulu, belge ve kategori kopyası kurtarma ortamında korunur',()=>{
     kasa();const tarih=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Istanbul'});const f=m.gelirGider({kategoriId:'KIRA',hesapId:'KASA',birim:'TRY',miktar:'100',belgeNo:'K-001',belgeTarihi:tarih,aciklama:'Kira'});m.giderKategoriKaydet({ad:'Yeni kira adı',tur:'gider',aktif:false},'KIRA');
-    const yedek=y.olustur();expect(yedek.kontrol.surum).toBe(14);expect(yedek.kontrol.ozet.bagliKayitlar.gider_kaydi).toBe(1);const kopya=new Magaza(y.kurtar(yedek.ad).dosya);
+    const yedek=y.olustur();expect(yedek.kontrol.surum).toBe(15);expect(yedek.kontrol.ozet.bagliKayitlar.gider_kaydi).toBe(1);const kopya=new Magaza(y.kurtar(yedek.ad).dosya);
     try{expect(kopya.karRaporu()).toEqual(m.karRaporu());expect(kopya.fis(f.id).ozet.kategoriAd).toBe('Kira');expect(kopya.giderKategorileri()).toEqual(m.giderKategorileri());kopya.ters(f.id,'İptal');expect(kopya.karRaporu().giderTL).toBe('0.00');expect(m.karRaporu().giderTL).toBe('100.00');}finally{kopya.kapat();}
   });
   it('POS koşulu, taksit, kısmi yatış ve komisyon kurtarma kopyasında korunur',()=>{
     const p=m.posTerminalKaydet({ad:'POS A',bankaId:'BANKA',komisyon:'2',blokeGun:1,aktif:true});const u=m.urunEkle({ad:'Yüzük',grupId:null,ayar:'22',gram:'1',yontem:'sabit',deger:'100'}).urun;
     m.satis({cariId:null,kalemler:[{urunId:u.id}],hurdalar:[],odemeler:[{yontem:'pos',posTerminalId:p.id,taksit:2,birim:'TRY',miktar:'100'}],kalanBirimi:'TRY'});
     m.posYatis({taksitId:m.posTaksitleri()[0].id,bankaId:'BANKA',brut:'20',komisyon:'0.40',aciklama:'Ekstre'});
-    const yedek=y.olustur();expect(yedek.kontrol.surum).toBe(14);expect(yedek.kontrol.ozet.bagliKayitlar.pos_taksit).toBe(2);const kopya=new Magaza(y.kurtar(yedek.ad).dosya);
+    const yedek=y.olustur();expect(yedek.kontrol.surum).toBe(15);expect(yedek.kontrol.ozet.bagliKayitlar.pos_taksit).toBe(2);const kopya=new Magaza(y.kurtar(yedek.ad).dosya);
     try{expect(kopya.posTaksitleri()).toEqual(m.posTaksitleri());expect(kopya.posTerminalleri()).toEqual(m.posTerminalleri());expect(kopya.bakiyeler().BANKA.TRY).toBe('19.60');expect(kopya.rapor().posBekleyenTL).toBe('80.00');}finally{kopya.kapat();}
   });
   it('ek hesap kartı, negatif politika ve transfer bakiyesini kopyada korur',()=>{
     kasa();const hesap=m.paraHesabiEkle({ad:'Banka A',tur:'banka',birimler:['TRY'],negatifIzin:false});
     m.transfer({kaynak:'KASA',hedef:hesap.id,birim:'TRY',miktar:'200',aciklama:'Aktarım'});
-    const yedek=y.olustur();expect(yedek.kontrol.surum).toBe(14);expect(yedek.kontrol.ozet.bagliKayitlar.para_hesabi).toBe(3);
+    const yedek=y.olustur();expect(yedek.kontrol.surum).toBe(15);expect(yedek.kontrol.ozet.bagliKayitlar.para_hesabi).toBe(3);
     const kopya=new Magaza(y.kurtar(yedek.ad).dosya);
     try{expect(kopya.paraHesaplari()).toEqual(m.paraHesaplari());expect(kopya.rapor().banka.TRY).toBe('200.00');expect(()=>kopya.kasaIslem({tur:'gider',hesap:hesap.id,birim:'TRY',miktar:'201',aciklama:'Ödeme'})).toThrow(/yetersiz/);}finally{kopya.kapat();}
   });
   it('kapanış snapshotı ve tarih kilidi kurtarma kopyasında korunur', () => {
     kasa();const tarih=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Istanbul'});
     const kapanis=m.kapanisKaydet({baslangic:tarih,bitis:tarih,sayim:[{hesap:'KASA',birim:'TRY',miktar:'1234.56'}],aciklama:'Kapanış',farkAciklama:''});
-    const yedek=y.olustur();expect(yedek.kontrol.surum).toBe(14);expect(yedek.kontrol.ozet.bagliKayitlar.kapanis).toBe(1);
+    const yedek=y.olustur();expect(yedek.kontrol.surum).toBe(15);expect(yedek.kontrol.ozet.bagliKayitlar.kapanis).toBe(1);
     const kopya=new Magaza(y.kurtar(yedek.ad).dosya);
     try{expect(kopya.kapanis(kapanis.id)).toEqual(kapanis);expect(()=>kopya.kasaIslem({tur:'gelir',hesap:'KASA',birim:'TRY',miktar:'1',aciklama:'Test'})).toThrow(/tarih kapalı/);
       kopya.kapanisAc(kapanis.id,'Kopya düzeltmesi');expect(m.kapanis(kapanis.id).kapali).toBe(true);expect(kopya.kapanis(kapanis.id).kapali).toBe(false);
@@ -63,7 +75,7 @@ describe('tutarlı yedek ve ayrı ortama kurtarma', () => {
     const c=m.cariEkle({ad:'Cari',tur:'musteri'});const a=m.cariAcilis({cariId:c.id,yon:'alacak',birim:'TRY',miktar:'100',aciklama:'Devir'});
     const b=m.cariIslem({cariId:c.id,yon:'al',tur:'para',birim:'TRY',miktar:'40'});
     m.mahsupKaydet({pozitifFisId:a.id,negatifFisId:b.id,birim:'TRY',miktar:'40',aciklama:'Ödeme'});m.vadeKaydet({fisId:a.id,birim:'TRY',tarih:'2100-01-01',aciklama:'Vade'});
-    const yedek=y.olustur();expect(yedek.kontrol.surum).toBe(14);expect(yedek.kontrol.ozet.bagliKayitlar.cari_tahsis).toBe(1);expect(yedek.kontrol.ozet.bagliKayitlar.kullanici).toBe(1);
+    const yedek=y.olustur();expect(yedek.kontrol.surum).toBe(15);expect(yedek.kontrol.ozet.bagliKayitlar.cari_tahsis).toBe(1);expect(yedek.kontrol.ozet.bagliKayitlar.kullanici).toBe(1);
     const kopya=new Magaza(y.kurtar(yedek.ad).dosya);
     try{expect(kopya.cariMutabakat(c.id)).toEqual(m.cariMutabakat(c.id));expect(new Kimlik(kopya.db).liste()).toEqual(kimlik.liste());expect(new Kimlik(kopya.db).gunluk()).toEqual(kimlik.gunluk());}finally{kopya.kapat();}
   });
@@ -122,7 +134,7 @@ describe('tutarlı yedek ve ayrı ortama kurtarma', () => {
     expect(y.liste().filter(x => x.tur === 'otomatik').length).toBe(30);
     expect(y.liste().find(x => x.ad === elle.ad)?.gecerli).toBe(true);
     expect(readdirSync(y.dizin).length).toBe(31);
-  }, 20000); // 32 günlük disk yedeği ve bütün dosyaların tekrar doğrulanması.
+  }, 60_000); // 32 günlük disk yedeği ve tüm dosyaların doğrulanması bu Windows ortamında ~30 sn sürüyor.
 
   it('yedekleme hatasını durum ekranına taşır', () => {
     vi.spyOn(m.db, 'prepare').mockImplementation(() => { throw new Error('Disk dolu'); });

@@ -14,17 +14,26 @@ import { Sayim } from './sayfalar/Sayim';
 import { Simge } from './Simge';
 import markaIsaret from './assets/mizan-isaret.svg';
 import { KurSeridi } from './KurSeridi';
+import { SayfaGorselBaglam } from './SayfaGorseli';
 import { KimlikKapisi } from './KimlikKapisi';
 import { ROLLER, type Kullanici } from '../shared/kimlik';
+import { Muhasebe, MUHASEBE_MENU, Giderler, PosIslemleri, ParaHesaplari, DonemKapanisi } from './sayfalar/Muhasebe';
 
 const SAYFALAR = [
   { id: 'tezgah', ad: 'Tezgâh', simge: '◈', bilesen: Tezgah },
+  { id: 'urunekle', ad: 'Ürün ekle', simge: 'arti', bilesen: Urunler },
+  { id: 'urunler', ad: 'Ürün listesi', simge: 'urunler', bilesen: Urunler },
+  { id: 'etiketler', ad: 'Barkod ve etiket', simge: 'barkod', bilesen: Urunler },
   { id: 'kurlar', ad: 'Kurlar', simge: '◉', bilesen: Kurlar },
-  { id: 'urunler', ad: 'Ürünler ve etiket', simge: '◇', bilesen: Urunler },
   { id: 'sayim', ad: 'Stok sayımı', simge: '☐', bilesen: Sayim },
   { id: 'malalisi', ad: 'Mal alışı', simge: '◇', bilesen: MalAlisi },
+  { id: 'muhasebe', ad: 'Genel görünüm', simge: 'raporlar', bilesen: Muhasebe },
   { id: 'cariler', ad: 'Cariler (defter)', simge: '◎', bilesen: Cariler },
   { id: 'kasa', ad: 'Kasa ve gün sonu', simge: '▤', bilesen: Kasa },
+  { id: 'hesaplar', ad: 'Kasa ve banka hesapları', simge: 'kasa', bilesen: ParaHesaplari },
+  { id: 'pos', ad: 'POS ve taksitler', simge: 'kasa', bilesen: PosIslemleri },
+  { id: 'giderler', ad: 'Gelir ve giderler', simge: 'fisler', bilesen: Giderler },
+  { id: 'kapanis', ad: 'Dönem kapanışı', simge: 'sayim', bilesen: DonemKapanisi },
   { id: 'raporlar', ad: 'Raporlar', simge: '▦', bilesen: Raporlar },
   { id: 'fisler', ad: 'Fişler', simge: '≡', bilesen: Fisler },
   { id: 'ayarlar', ad: 'Ayarlar', simge: '⚙', bilesen: Ayarlar },
@@ -34,7 +43,7 @@ type SayfaId = (typeof SAYFALAR)[number]['id'];
 
 function hashSayfa(): SayfaId {
   const h = location.hash.replace('#/', '').split('/')[0];
-  return (SAYFALAR.find((s) => s.id === h)?.id ?? 'tezgah') as SayfaId;
+  return (SAYFALAR.find((s) => s.id === h)?.id ?? 'urunler') as SayfaId;
 }
 
 export function App() { return <KimlikKapisi>{(k,cikis)=><MagazaArayuzu key={k?.id??"yerel"} kullanici={k} cikis={cikis}/>}</KimlikKapisi>; }
@@ -70,6 +79,17 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
   const gorunen = SAYFALAR.filter(s=>!kullanici || kullanici.rol==='yonetici' || (kullanici.rol==='muhasebe' ? s.id!=='ayarlar' : ['tezgah','kurlar'].includes(s.id)));
   const etkinSayfa=gorunen.some(s=>s.id===sayfa)?sayfa:'tezgah';
   const Aktif = gorunen.find(s => s.id === etkinSayfa)!.bilesen;
+  const muhasebe = etkinSayfa === 'muhasebe' || MUHASEBE_MENU.some(s => s.id === etkinSayfa);
+  const muhasebeYetkisi = !kullanici || kullanici.rol !== 'kasiyer';
+  const menu = gorunen.filter(s => s.id !== 'ayarlar' && (muhasebe
+    ? s.id === 'muhasebe' || MUHASEBE_MENU.some(m => m.id === s.id)
+    : s.id !== 'muhasebe' && !MUHASEBE_MENU.some(m => m.id === s.id)));
+  if (muhasebe) {
+    const sira: readonly string[] = ['muhasebe', ...MUHASEBE_MENU.map(s => s.id)];
+    menu.sort((a, b) => sira.indexOf(a.id) - sira.indexOf(b.id));
+  }
+  const urunGorunumu = etkinSayfa === 'urunekle' ? 'ekle' : etkinSayfa === 'etiketler' ? 'etiket' : 'liste';
+  const urunSayfasi = ['urunekle', 'urunler', 'etiketler'].includes(etkinSayfa);
 
   return (
     <BildirimSaglayici>
@@ -80,25 +100,29 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
               <img className="marka-isaret" src={markaIsaret} alt="" />
               <div>
                 <strong>{durum?.ayarlar.dukkanAdi ?? 'Kuyumcu'}</strong>
-                <small>KUYUMCU YÖNETİMİ</small>
               </div>
             </div>
-            <div className="menu-baslik">MAĞAZA</div>
-            {gorunen.map((s) => (
+            {muhasebeYetkisi && <div className="calisma-secimi" aria-label="Çalışma alanı">
+              <a href="#/urunler" className={!muhasebe ? 'secili' : ''} aria-current={!muhasebe ? 'true' : undefined}>Mağaza</a>
+              <a href="#/muhasebe" className={muhasebe ? 'secili' : ''} aria-current={muhasebe ? 'true' : undefined}>Muhasebe</a>
+            </div>}
+            {menu.map((s) => (
               <div className="menu-ogesi" key={s.id}>
-              {s.id === 'kasa' && <div className="menu-baslik">HESAPLAR & KAYITLAR</div>}
               <a href={`#/${s.id}`} className={s.id === etkinSayfa ? 'aktif' : ''} aria-current={s.id === etkinSayfa ? 'page' : undefined}>
-                <Simge ad={s.id} />
+                <Simge ad={['urunekle','etiketler','muhasebe','hesaplar','pos','giderler','kapanis'].includes(s.id) ? s.simge : s.id} />
                 {s.ad}
               </a>
               </div>
             ))}
+            {gorunen.some(s => s.id === 'ayarlar') && <div className="menu-ogesi menu-ayarlar"><a href="#/ayarlar" className={etkinSayfa === 'ayarlar' ? 'aktif' : ''} aria-current={etkinSayfa === 'ayarlar' ? 'page' : undefined}><Simge ad="ayarlar" />Ayarlar</a></div>}
             <div className="yan-alt"><span className={`nokta ${baglanti ? 'yesil' : 'kirmizi'}`} />{baglanti ? 'Mağazaya bağlı' : 'Bağlantı kesildi'}<small>{kullanici ? `${kullanici.ad} · ${ROLLER[kullanici.rol]}` : 'Yerel çalışma alanı'}</small>{kullanici && <button onClick={()=>void cikis()}>Oturumu kapat</button>}</div>
           </nav>
           <div className="icerik">
             <KurSeridi baglanti={baglanti} />
             <main className={`sayfa sayfa-${etkinSayfa}`}>
-              <Aktif />
+              <SayfaGorselBaglam.Provider value={etkinSayfa}>
+              {urunSayfasi ? <Urunler gorunum={urunGorunumu} /> : <Aktif />}
+              </SayfaGorselBaglam.Provider>
             </main>
           </div>
         </div>

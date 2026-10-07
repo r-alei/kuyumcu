@@ -53,12 +53,13 @@ describe('uçtan uca: bilezik + hurda + nakit + dolar + kalanı has olarak cariy
     const fis = await tamam('POST', '/api/fis/satis', {
       cariId: ayse.id,
       kalemler: [{ urunId: bilezik.id, beklenenTutar: okut.fiyat.tutar }],
-      hurdalar: [{ ayar: '22', gram: '8' }],
+      hurdalar: [{ ayar: '22', gram: '8', beklenenTutar: '28756.00' }],
       odemeler: [
         { yontem: 'nakit', birim: 'TRY', miktar: '5000' },
-        { yontem: 'nakit', birim: 'USD', miktar: '100' },
+        { yontem: 'nakit', birim: 'USD', miktar: '100', beklenenTutar: '4100.00' },
       ],
       kalanBirimi: 'HAS',
+      beklenenHasSatis: '4000.00',
     });
     expect(fis.no).toBe(3);
     expect(fis.ozet.toplam).toBe('38000.00');
@@ -128,7 +129,7 @@ describe('kurallar', () => {
     // 5 × 0.800 × 4000 = 16.000; 1 çeyrek = 6.400, kart 9.600
     await tamam('POST', '/api/fis/satis', {
       cariId: c.id, kalemler: [{ urunId: urun.id }], hurdalar: [],
-      odemeler: [{ yontem: 'nakit', birim: 'CEYREK', miktar: '1' }, { yontem: 'banka', birim: 'TRY', miktar: '9600' }], kalanBirimi: 'TRY',
+      odemeler: [{ yontem: 'nakit', birim: 'CEYREK', miktar: '1', beklenenTutar: '6400.00' }, { yontem: 'banka', birim: 'TRY', miktar: '9600' }], kalanBirimi: 'TRY',
     });
     const r = await tamam('GET', '/api/rapor');
     expect(r.banka).toEqual({ TRY: '9600.00' });

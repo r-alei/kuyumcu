@@ -3,7 +3,7 @@
 // Para/gram değerleri hassasiyet kaybı olmasın diye TEXT olarak saklanır.
 
 export const SEMA_SURUMU = 1;
-export const GUNCEL_SEMA_SURUMU = 14;
+export const GUNCEL_SEMA_SURUMU = 15;
 
 export const SEMA = `
 PRAGMA journal_mode = WAL;

@@ -4,11 +4,7 @@ import { KASA_TURLERI, type KasaGirdisi } from '../../shared/fis';
 import { D, trSayiMetni } from '../../shared/sayi';
 import { BIRIMLER, PARA_BIRIMLERI, type BirimKod } from '../../shared/tipler';
 import { api } from '../api';
-import { GiderPaneli } from '../GiderPaneli';
-import { PosPaneli } from '../PosPaneli';
-import { ParaHesapPaneli } from '../ParaHesapPaneli';
 import type { ParaHesabi } from '../../shared/paraHesabi';
-import { KapanisPaneli } from '../KapanisPaneli';
 import { Alan, Baslik, Bos, Kart, miktarYaz, tlYaz, useBildirim, useVeri } from '../ortak';
 
 interface GunSonu {
@@ -74,7 +70,7 @@ export function Kasa() {
 
   return (
     <>
-      <Baslik ust="PARA" baslik="Kasa ve gün sonu" aciklama="Kasadaki nakit ve bankadaki para birim birim ayrı tutulur. Fiziksel altın kasada değil, stokta izlenir." sag={<input type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />} />
+      <Baslik baslik="Kasa ve gün sonu" sag={<input type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />} />
 
       {g && (
         <div className="kartlar">
@@ -85,10 +81,6 @@ export function Kasa() {
         </div>
       )}
 
-      <GiderPaneli surum={surum} onDegisti={()=>{setSurum(s=>s+1);gs.yenile();}}/>
-      <PosPaneli surum={surum} onDegisti={()=>{setSurum(s=>s+1);gs.yenile();}}/>
-      <ParaHesapPaneli surum={surum} onDegisti={()=>{setSurum(s=>s+1);gs.yenile();}} />
-      <KapanisPaneli tarih={tarih} surum={surum} onDegisti={() => gs.yenile()} />
       <div className="iki-kolon">
         <section className="panel">
           <h2>Gün sonu · {tarih}</h2>
@@ -140,7 +132,7 @@ export function Kasa() {
         </section>
 
         <form className="panel" onSubmit={kaydet}>
-          <h2>Bugüne kasa hareketi · {bugun()}</h2><p className="aciklama">Bu form açılış ve sayım düzeltmesi içindir; gelir/gideri yukarıdaki kategorili formdan kaydedin. Yukarıdaki tarih seçimi rapor ve kapanış içindir.</p>
+          <h2>Bugüne kasa hareketi · {bugun()}</h2><p className="aciklama">Açılış ve sayım düzeltmesini burada kaydedin. İşletme hareketleri için <a href="#/giderler">Gelir ve giderler</a>, defteri kapatmak için <a href="#/kapanis">Dönem kapanışı</a> ekranını kullanın.</p>
           <div className="izgara">
             <Alan etiket="Tür">
               <select value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value as KasaGirdisi['tur'] })}>

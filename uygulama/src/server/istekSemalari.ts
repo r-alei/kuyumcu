@@ -12,6 +12,7 @@ const fiyatYontemi = { enum: ['milyem', 'gramTl', 'sabit'] };
 const kur = { enum: [...KUR_KODLARI] };
 const dakika = { type: 'integer', minimum: 1, maximum: 10080 };
 const kaynakAlanlari = {
+  doviz: { enum: ['elle', 'tcmb', 'truncgil'] },
   tur: { enum: ['elle', 'csv', 'bingolder'] }, url: { type: 'string', maxLength: 2000 }, yenilemeDakika: dakika,
   eslesme: { type: 'object', maxProperties: 100, propertyNames: { type: 'string', minLength: 1, maxLength: 120 }, additionalProperties: kur },
   makas: nesne(Object.fromEntries(KUR_KODLARI.map(k => [k, nesne({ alis: sayi, satis: sayi }, ['alis', 'satis'])])), []),
@@ -25,8 +26,8 @@ export const istekSemalari: Record<string, any> = {
     odeme: sayi, odemeYontemi: yontem, masrafTL: sayi, masrafHesap: { enum: ['KASA', 'BANKA'] }, belgeNo: metin, aciklama: metin,
   }, ['cariId', 'birim', 'kalemler', 'odeme', 'odemeYontemi', 'masrafTL', 'masrafHesap', 'belgeNo', 'aciklama']),
   '/api/fis/satis': nesne({ paraUstuHesapId:id, cariId: { anyOf: [id, { type: 'null' }] }, kalemler: dizi(nesne({ urunId: id, miktar: sayi, beklenenTutar: sayi }, ['urunId']), 1),
-    hurdalar: dizi(nesne({ ayar: id, gram: sayi, milyem: sayi, aciklama: metin }, ['ayar', 'gram'])),
-    odemeler: dizi(nesne({ posTerminalId:id,taksit:{type:'integer',minimum:1,maximum:36},hesapId:id, yontem:{enum:['nakit','banka','pos']}, birim, miktar: sayi }, ['yontem', 'birim', 'miktar'])), kalanBirimi: { enum: ['TRY', 'HAS'] }, aciklama: metin }, ['kalemler', 'kalanBirimi']),
+    hurdalar: dizi(nesne({ ayar: id, gram: sayi, milyem: sayi, aciklama: metin, beklenenTutar: sayi }, ['ayar', 'gram'])),
+    odemeler: dizi(nesne({ posTerminalId:id,taksit:{type:'integer',minimum:1,maximum:36},hesapId:id, yontem:{enum:['nakit','banka','pos']}, birim, miktar: sayi, beklenenTutar: sayi }, ['yontem', 'birim', 'miktar'])), kalanBirimi: { enum: ['TRY', 'HAS'] }, beklenenHasSatis: sayi, aciklama: metin }, ['kalemler', 'kalanBirimi']),
   '/api/fis/cari': nesne({ hesapId:id, tahsisler: dizi(nesne({ fisId: id, miktar: sayi }, ['fisId','miktar'])), cariId: id, yon: { enum: ['al', 'ver'] }, tur: { enum: ['para', 'altin', 'hurda'] }, birim, miktar: sayi, yontem, ayar: id, milyem: sayi, stokUrunId: id, aciklama: metin }, ['cariId', 'yon', 'tur', 'miktar']),
   '/api/fis/kasa': nesne({ tur: { enum: ['gelir', 'gider', 'acilis', 'duzeltme'] }, hesap: id, birim, miktar: sayi, aciklama: metin }, ['tur', 'hesap', 'birim', 'miktar', 'aciklama']),
   '/api/fis/stok-duzeltme': nesne({ urunId: id, miktar: sayi, aciklama: metin }, ['urunId', 'miktar', 'aciklama']),
@@ -37,6 +38,7 @@ export const istekSemalari: Record<string, any> = {
   '/api/kurlar/cek': nesne({}, []),
   'PUT /api/cariler/:id': nesne({ ...cariAlanlari, id, olusturma: metin }, ['ad', 'tur']),
   'PUT /api/urunler/:id': { ...nesne(urunAlanlari, []), minProperties: 1 },
+  'DELETE /api/urunler/:id': nesne({}, []),
   'PUT /api/kurlar': nesne({ kurlar: { ...dizi(nesne({ kod: kur, alis: sayi, satis: sayi }, ['kod', 'alis', 'satis']), 1), maxItems: KUR_KODLARI.length } }, ['kurlar']),
   'PUT /api/ayarlar': nesne({ dukkanAdi: id, kurMaxDakika: dakika,
     ayarlar: dizi(nesne({ ayar: id, milyem: { type: 'integer', minimum: 1, maximum: 1000 }, hurdaMilyem: { type: 'integer', minimum: 1, maximum: 1000 }, satisMilyem: { type: 'integer', minimum: 1, maximum: 1500 } }, ['ayar', 'milyem', 'hurdaMilyem', 'satisMilyem']), 1),

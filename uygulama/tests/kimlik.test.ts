@@ -78,4 +78,18 @@ describe('kimlik ve sunucu yetkileri',()=>{
       expect((await app.inject({url:'/api/oturum'})).json().kurulum).toBe(false);
     }finally{await app.close();bos.kapat();}
   });
+  it('ilk kurulumda oturum yazılamazsa kullanıcı ve denetim de geri alınır; yeniden kurulabilir', async () => {
+    const bos = new Magaza(':memory:'); const app = uygulamaKur(bos, { kimlik: true });
+    const payload = { ad: 'İlk yönetici', giris: 'ilkadmin', parola };
+    bos.db.exec("CREATE TRIGGER kurulum_oturum_hata BEFORE INSERT ON oturum BEGIN SELECT RAISE(ABORT,'Test oturum hatası'); END;");
+    try {
+      expect((await app.inject({ method: 'POST', url: '/api/oturum/kurulum', payload })).statusCode).toBe(500);
+      expect(new Kimlik(bos.db).liste()).toEqual([]); expect(new Kimlik(bos.db).gunluk()).toEqual([]);
+      expect((await app.inject({ url: '/api/oturum' })).json().kurulum).toBe(true);
+      bos.db.exec('DROP TRIGGER kurulum_oturum_hata');
+      const r = await app.inject({ method: 'POST', url: '/api/oturum/kurulum', payload });
+      expect(r.statusCode).toBe(200);
+      expect((await app.inject({ url: '/api/durum', headers: { cookie: String(r.headers['set-cookie']).split(';')[0] } })).statusCode).toBe(200);
+    } finally { await app.close(); bos.kapat(); }
+  });
 });

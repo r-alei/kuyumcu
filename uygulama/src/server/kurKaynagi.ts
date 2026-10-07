@@ -4,6 +4,7 @@ import { BINGOLDER_URL, BINGOLDER_KAYNAK, bingolderCsvCevir } from '../shared/bi
 import { hata } from '../shared/sayi';
 import type { KurKaynagiAyari } from '../shared/tipler';
 import type { Magaza } from './magaza';
+import { dovizCek, dovizDurumu } from './doviz';
 
 export interface KaynakDurumu {
   sonDeneme: string | null;
@@ -46,12 +47,14 @@ async function indir(url: string): Promise<string> {
 }
 
 /** Kaynağı okuyup kurları kaydeder. */
-export async function kurCek(magaza: Magaza): Promise<KaynakDurumu> {
+export async function kurCek(magaza: Magaza, devam = () => true): Promise<KaynakDurumu> {
   const ayar = magaza.ayarlar().kurKaynagi;
   kaynakDurumu.sonDeneme = new Date().toISOString();
   try {
     if (ayar.tur === 'elle') hata('Otomatik kur kaynağı kapalı (elle giriş seçili).');
     const sonuc = await kaynakOku(ayar);
+    if (!devam()) return kaynakDurumu;
+    if (ayar.doviz === 'tcmb' || ayar.doviz === 'truncgil') sonuc.kurlar = sonuc.kurlar.filter(k => k.kod !== 'USD' && k.kod !== 'EUR');
     kaynakDurumu.satirlar = sonuc.satirlar;
     if (!sonuc.kurlar.length) hata('Kaynakta tanınan kur satırı bulunamadı. Ayarlar ekranından satırları eşleştirin.');
     magaza.kurKaydet(sonuc.kurlar, ayar.tur === 'bingolder' ? BINGOLDER_KAYNAK : 'Otomatik (CSV)', sonuc.kurlar[0].zaman);
@@ -64,23 +67,42 @@ export async function kurCek(magaza: Magaza): Promise<KaynakDurumu> {
   return kaynakDurumu;
 }
 
-/** Ayarlardaki aralıkla kurları otomatik yeniler. */
+export async function otomatikKurlariCek(magaza: Magaza, devam = () => true) {
+  const a = magaza.ayarlar().kurKaynagi;
+  await Promise.all([
+    a.tur !== 'elle' ? kurCek(magaza, devam) : Promise.resolve(),
+    a.doviz === 'tcmb' || a.doviz === 'truncgil' ? dovizCek(magaza, devam) : Promise.resolve(),
+  ]);
+  return { kurlar: devam() ? magaza.kurlar() : {}, kaynak: kaynakDurumu, dovizKaynak: dovizDurumu(magaza) };
+}
+
+/** Altın ayarlı aralıkla, döviz bağımsız olarak kontrol edilir (piyasa 30 sn, TCMB 60 sn). */
 export function kurZamanlayici(magaza: Magaza): () => void {
   let zamanlayici: NodeJS.Timeout | undefined;
+  let dovizZamanlayici: NodeJS.Timeout | undefined;
   let durdu = false;
   const planla = () => {
     if (durdu) return;
     const ayar = magaza.ayarlar().kurKaynagi;
     const dk = Math.max(1, ayar.yenilemeDakika || 5);
     zamanlayici = setTimeout(async () => {
-      if (magaza.ayarlar().kurKaynagi.tur !== 'elle') await kurCek(magaza);
+      if (magaza.ayarlar().kurKaynagi.tur !== 'elle') await kurCek(magaza, () => !durdu);
       planla();
     }, dk * 60_000);
   };
-  if (magaza.ayarlar().kurKaynagi.tur !== 'elle') void kurCek(magaza);
+  const dovizPlanla = () => {
+    if (durdu) return;
+    dovizZamanlayici = setTimeout(async () => {
+      await dovizCek(magaza, () => !durdu);
+      dovizPlanla();
+    }, magaza.ayarlar().kurKaynagi.doviz === 'truncgil' ? 30_000 : 60_000);
+  };
+  void otomatikKurlariCek(magaza, () => !durdu);
   planla();
+  dovizPlanla();
   return () => {
     durdu = true;
     if (zamanlayici) clearTimeout(zamanlayici);
+    if (dovizZamanlayici) clearTimeout(dovizZamanlayici);
   };
 }
