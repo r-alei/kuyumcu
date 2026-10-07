@@ -19,7 +19,10 @@ const kaynakAlanlari = {
 };
 const cariAlanlari = { ad: id, tur: { enum: ['musteri', 'toptanci', 'ikisi'] }, telefon: { type: 'string', maxLength: 50 }, notlar: { type: 'string', maxLength: 2000 } };
 const urunAlanlari = { ad: id, barkod: { type: 'string', maxLength: 32 }, grupId: nullable(metin), ayar: id, gram: sayi, yontem: nullable(fiyatYontemi), deger: nullable(metin) };
+const aktarimSatirlari={type:'array',minItems:1,maxItems:500,items:{type:'array',minItems:8,maxItems:8,items:metin}};
 export const istekSemalari: Record<string, any> = {
+  '/api/urunler/aktarim-onizle':nesne({bicim:{enum:['csv','xlsx']},base64:{type:'string',minLength:1,maxLength:1_333_336}},['bicim','base64']),
+  '/api/urunler/toplu-aktar':nesne({satirlar:aktarimSatirlari,beklenenOzet:{type:'string',pattern:'^[a-f0-9]{64}$'},aciklama:metin,acilisOnayi:{const:true}},['satirlar','beklenenOzet','aciklama','acilisOnayi']),
   '/api/fis/iade': nesne({ hesapId:id, satisFisId: id, kalemler: dizi(nesne({ urunId: id, miktar: sayi }, ['urunId', 'miktar']), 1), hesap: { enum: ['KASA', 'BANKA', 'CARI'] }, aciklama: metin }, ['satisFisId', 'kalemler', 'hesap', 'aciklama']),
   '/api/fis/mal-alis': nesne({ odemeHesapId:id,masrafHesapId:id, cariId: id, birim: { enum: ['TRY', 'USD', 'EUR', 'HAS'] },
     kalemler: dizi(nesne({ ...urunAlanlari, stokUrunId: id, miktar: sayi, bedel: sayi, iscilik: sayi }, ['ad', 'grupId', 'ayar', 'gram', 'bedel', 'iscilik']), 1),
@@ -37,14 +40,14 @@ export const istekSemalari: Record<string, any> = {
   '/api/kurlar/dene': nesne(kaynakAlanlari, ['tur', 'url', 'yenilemeDakika', 'eslesme', 'makas']),
   '/api/kurlar/cek': nesne({}, []),
   'PUT /api/cariler/:id': nesne({ ...cariAlanlari, id, olusturma: metin }, ['ad', 'tur']),
-  'PUT /api/urunler/:id': { ...nesne(urunAlanlari, []), minProperties: 1 },
+  'PUT /api/urunler/:id': { ...nesne({ ...urunAlanlari, olcuDuzeltme: nesne({ aciklama: metin, beklenen: nesne({ ayar: id, gram: sayi, milyem: { type: 'integer', minimum: 1, maximum: 1000 } }, ['ayar','gram','milyem']) }, ['aciklama','beklenen']) }, []), minProperties: 1 },
   'DELETE /api/urunler/:id': nesne({}, []),
   'PUT /api/kurlar': nesne({ kurlar: { ...dizi(nesne({ kod: kur, alis: sayi, satis: sayi }, ['kod', 'alis', 'satis']), 1), maxItems: KUR_KODLARI.length } }, ['kurlar']),
   'PUT /api/ayarlar': nesne({ dukkanAdi: id, kurMaxDakika: dakika,
     ayarlar: dizi(nesne({ ayar: id, milyem: { type: 'integer', minimum: 1, maximum: 1000 }, hurdaMilyem: { type: 'integer', minimum: 1, maximum: 1000 }, satisMilyem: { type: 'integer', minimum: 1, maximum: 1500 } }, ['ayar', 'milyem', 'hurdaMilyem', 'satisMilyem']), 1),
     gruplar: dizi(nesne({ id, ad: id, yontem: fiyatYontemi, deger: metin }, ['id', 'ad', 'yontem', 'deger'])),
     ziynetHas: nesne(Object.fromEntries(ZIYNET_BIRIMLERI.map(b => [b, sayi])), [...ZIYNET_BIRIMLERI]),
-    etiket: nesne({ genislikMm: { type: 'number', minimum: 10, maximum: 200 }, yukseklikMm: { type: 'number', minimum: 5, maximum: 200 } }, ['genislikMm', 'yukseklikMm']),
+    etiket: nesne({ genislikMm: { type: 'number', minimum: 10, maximum: 200 }, yukseklikMm: { type: 'number', minimum: 10, maximum: 200 }, dpi: { enum: [203,300,600] } }, ['genislikMm', 'yukseklikMm']),
     kurKaynagi: nesne(kaynakAlanlari, ['tur', 'url', 'yenilemeDakika', 'eslesme', 'makas']),
   }, ['dukkanAdi', 'kurMaxDakika', 'ayarlar', 'gruplar', 'ziynetHas', 'etiket', 'kurKaynagi']),
 };
@@ -77,8 +80,9 @@ istekSemalari['/api/sayimlar/:id/iptal']=nesne({aciklama:metin},['aciklama']);
 istekSemalari['/api/fis/vade'] = nesne({ fisId: id, birim, tarih, aciklama: metin }, ['fisId','birim','tarih','aciklama']);
 istekSemalari['/api/stok-partileri/hurda'] = nesne({ ayar: id, milyem: sayi }, ['ayar','milyem']);
 export const sorguSemalari: Record<string, any> = {
+  '/api/urunler/disa-aktar':nesne({bicim:{enum:['csv','xlsx']},sablon:{enum:['0','1']}},['bicim']),
   '/api/urunler': nesne({ q: { type: 'string', maxLength: 200 }, stokta: { enum: ['0', '1'] } }, []),
-  '/api/fisler': nesne({ tarih, cariId: id, limit: { type: 'string', pattern: '^(?:[1-9][0-9]{0,2}|1000)$' } }, []),
+  '/api/fisler': nesne({ tarih, baslangic: tarih, bitis: tarih, cariId: id, sayfa: { type: 'string', pattern: '^[1-9][0-9]{0,8}$' }, no: { type: 'string', pattern: '^[1-9][0-9]{0,8}$' }, limit: { type: 'string', pattern: '^(?:[1-9][0-9]{0,2}|1000)$' } }, []),
   '/api/gunsonu': nesne({ tarih }, []),
   '/api/tarihli-defter':nesne({tarih},['tarih']),
   '/api/maliyet-raporu': nesne({ baslangic: tarih, bitis: tarih }, []),
@@ -88,6 +92,9 @@ export function takvimTarihi(v: string): boolean {
   const d = new Date(v + 'T00:00:00Z');
   return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === v;
 }
+
+sorguSemalari['/api/cariler/:id'] = nesne({ baslangic: tarih, bitis: tarih }, []);
+sorguSemalari['/api/cariler/:id/ekstre/indir'] = nesne({ baslangic: tarih, bitis: tarih, bicim: { enum: ['csv', 'xlsx'] }, beklenenOzet: { type: 'string', pattern: '^[a-f0-9]{64}$' } }, ['bicim', 'beklenenOzet']);
 
 const posAlanlari={ad:id,bankaId:id,komisyon:sayi,blokeGun:{type:'integer',minimum:0,maximum:365},aktif:{type:'boolean'}};
 istekSemalari['/api/pos/terminaller']=nesne(posAlanlari,['ad','bankaId','komisyon','blokeGun','aktif']);

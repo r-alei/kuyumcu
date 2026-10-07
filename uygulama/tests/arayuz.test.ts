@@ -33,8 +33,9 @@ beforeEach(() => {
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); sessionStorage.clear(); });
 
-async function ac() { await act(async () => { root.render(createElement(App)); }); }
-async function git(yol: string) { await act(async () => { window.location.hash = '#/' + yol; window.dispatchEvent(new Event('hashchange')); }); }
+async function hazir() { await vi.waitFor(async () => { await act(async () => {}); expect(host.querySelector('.sayfa h1')).not.toBeNull(); expect(host.querySelector('.sayfa-yukleniyor')).toBeNull(); }); }
+async function ac() { await act(async () => { root.render(createElement(App)); }); if (host.querySelector(".sayfa")) await hazir(); }
+async function git(yol: string) { await act(async () => { window.location.hash = '#/' + yol; window.dispatchEvent(new Event('hashchange')); }); if (host.querySelector('.sayfa')) await hazir(); }
 async function yaz(input: HTMLInputElement, deger: string) {
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, deger);

@@ -56,6 +56,38 @@ async function kaydedildi() {
   expect(m.urun(urun.id).miktar).toBe('0');
 }
 
+async function git(yol:string){await act(async()=>{window.location.hash='#/'+yol;window.dispatchEvent(new Event('hashchange'));});}
+async function yenidenAc(){await act(async()=>root.unmount());root=createRoot(host);await act(async()=>root.render(createElement(App)));await bekle(()=>expect(host.querySelector('input[aria-label="Barkod"]')).not.toBeNull());}
+
+it('menü geçişinde ürün ve ödeme taslağını korur; dönüşte kontrol etmeden satış göndermez',async()=>{
+  await okut();await tikla('Ödemeye geç');await tikla('Nakit');await yaz('input[placeholder="Miktar"]','120');await tikla('Ürünlere dön');
+  await git('kurlar');await git('tezgah');expect(host.querySelectorAll('.satis-urun-satiri')).toHaveLength(1);
+  await tikla('Ödemeye geç');expect(document.body.querySelector<HTMLInputElement>('input[placeholder="Miktar"]')?.value).toBe('120');await tikla('Satışı tamamla');expect(satisIstekleri).toHaveLength(0);
+  await tikla('Ürünlere dön');await tikla('Taslağı kontrol et');await tikla('Ödemeye geç');await tikla('Satışı tamamla');await kaydedildi();
+  expect(satisIstekleri).toHaveLength(1);expect(sessionStorage.getItem('kuyumcu-satis-taslagi-v1:yerel')).toBeNull();
+});
+it('yenilemede taslağı geri getirir; değişmiş fiyatı kontrol eder, ödeme girişini korur',async()=>{
+  await okut();await tikla('Ödemeye geç');await tikla('Nakit');await yenidenAc();m.urunGuncelle(urun.id,{deger:'200'});
+  expect(host.querySelectorAll('.satis-urun-satiri')).toHaveLength(1);await tikla('Taslağı kontrol et');
+  expect(host.querySelector('.satis-urun-satiri .tutar')?.textContent).toContain('200,00');await tikla('Ödemeye geç');expect(document.body.querySelector<HTMLInputElement>('input[placeholder="Miktar"]')?.value).toBe('100.00');
+  await tikla('Satışı tamamla');expect(satisIstekleri).toHaveLength(0);await tikla('Nakit');await tikla('Satışı tamamla');await kaydedildi();
+});
+it('stok başka işlemde tükenirse geri yüklenen taslağı satmaz ve girişleri silmez',async()=>{
+  await okut();await yenidenAc();m.satis({cariId:null,hurdalar:[],kalemler:[{urunId:urun.id}],odemeler:[{yontem:'nakit',birim:'TRY',miktar:'100'}],kalanBirimi:'TRY'});
+  await tikla('Taslağı kontrol et');expect(host.textContent).toContain('stok veya fiyat uygun değil');expect(host.querySelectorAll('.satis-urun-satiri')).toHaveLength(1);
+  await tikla('Ödemeye geç');await tikla('Nakit');await tikla('Satışı tamamla');expect(satisIstekleri).toHaveLength(0);
+});
+it('sunucuda kaydedilip yanıtı kaybolan satışı yenileme sonrasında aynı anahtarla sonuçlandırır',async()=>{
+  const fetchOnce=fetch;let kaybet=true;const anahtarlar:string[]=[];
+  vi.stubGlobal('fetch',vi.fn(async(url:string,options?:RequestInit)=>{
+    const r=await fetchOnce(url,options);if(url==='/api/fis/satis'){anahtarlar.push((options!.headers as Record<string,string>)['Idempotency-Key']);if(kaybet){kaybet=false;throw new TypeError('Yanıt alınamadan bağlantı kesildi');}}return r;
+  }));
+  await okut();await tikla('Ödemeye geç');await tikla('Nakit');await tikla('Satışı tamamla');await bekle(()=>expect(host.textContent).toContain('Önceki satışın sonucu'));
+  expect(m.urun(urun.id).miktar).toBe('0');await yenidenAc();await tikla('Önceki satış sonucunu kontrol et');await kaydedildi();
+  expect(anahtarlar).toHaveLength(2);expect(anahtarlar[1]).toBe(anahtarlar[0]);expect(m.fisler().filter(f=>f.tur==='satis')).toHaveLength(1);
+  expect(sessionStorage.getItem('kuyumcu-satis-taslagi-v1:yerel')).toBeNull();
+});
+
 it('boş ekranda ayrıntıları kapalı tutar; nakit/para üstünü kaydeder ve çift tıklamayı tek satışa indirir', async () => {
   expect(document.body.querySelector('dialog')).toBeNull();
   expect((document.body.querySelector('.satis-odemeye-gec') as HTMLButtonElement).disabled).toBe(true);

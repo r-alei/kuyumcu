@@ -1,6 +1,6 @@
 # Proje haritası ve sohbet devri
 
-Durum tarihi: **7 Ekim 2026**. Bu belge yeni bir AI'ın projeyi tekrar baştan keşfetmeden devam etmesi için hazırlanmıştır. Kullanıcı kararları ile kaynakta/testte doğrulanan mevcut durum ayrıdır. Etkin uygulama tek mağazaya yönelik yerel alfadır; saha için tamamlanmış veya AltınBarkod'un birebir eşdeğeri olduğu iddia edilmez.
+Durum tarihi: **8 Ekim 2026**. Bu belge yeni bir AI'ın projeyi tekrar baştan keşfetmeden devam etmesi için hazırlanmıştır. Kullanıcı kararları ile kaynakta/testte doğrulanan mevcut durum ayrıdır. Etkin uygulama tek mağazaya yönelik yerel alfadır; saha için tamamlanmış veya AltınBarkod'un birebir eşdeğeri olduğu iddia edilmez.
 
 ## İlk beş bilgi
 
@@ -8,9 +8,11 @@ Durum tarihi: **7 Ekim 2026**. Bu belge yeni bir AI'ın projeyi tekrar baştan k
 2. Ana amaç ürün kaydı, ürün listeleme, barkod ve etiket. Satış, cari ve ön muhasebe modülleri kodda mevcut.
 3. **Tezgâh ilk menü öğesi**; ardından Ürün ekle → Ürün listesi → Barkod ve etiket → Kurlar → Stok sayımı. Muhasebe kendi çalışma alanındadır. İlk açılışın varsayılan rotası hâlâ `#/urunler`.
 4. Son satış düzeni: tek ürün tablosu, altta toplam ve Ödemeye geç; ödeme geniş modal pencerede. Uzun sağ ödeme paneline veya ayrı ürün kartlarına dönülmez.
-5. Son doğrulama: **31 test dosyası / 270 başarılı test**, `npm run build` başarılı. Fiziksel baskı ve gerçek tarayıcı görsel kontrolü açık.
+5. Son doğrulama: **43 test dosyası / 318 başarılı test**, `npm run build` başarılı. Mantık düzeltmeleri [30](30-mantik-duzeltmeleri-ve-dogrulama.md), etiket kuyruğu [31](31-etiket-adetleri-ve-baski-kuyrugu.md), filtre/seçim [32](32-urun-filtreleri-sayfalama-ve-secim-devami.md), tekil ürün Excel/CSV aktarımı [33 numaralı kayıtta](33-urun-excel-csv-aktarimi.md). Cari dönem/Excel/CSV ekstresi [34 numaralı kayıtta](34-cari-tarih-filtresi-ve-ekstre-ciktisi.md). Fiziksel baskı ve gerçek tarayıcı/Excel kontrolü açık.
 
 Bu devrin teslim commit'ini bulmak için `git log -1 --oneline -- belgeler/28-proje-haritasi-ve-sohbet-devri.md` kullan. Gelecekte dosya güncellenirse bu komut en son devir kaydını gösterir; tarih ve test kanıtını da birlikte değerlendir.
+
+Kullanıcı 8 Ekim 2026'da yapılan bütün işlerin commit edilmesini kalıcı olarak istedi. Bundan sonraki tamamlanan görevleri doğrulama ve devir güncellemesiyle commit et; push için ayrıca açık talep gerekir. 29–35 numaralı kayıtların birikmiş kod/test/belge değişiklikleri bu talep üzerine birlikte commit'e alınır; canlı veri dahil edilmez.
 
 ## Çalıştırma ve veriler
 
@@ -28,13 +30,15 @@ Komutlar `uygulama/` içinde çalıştırılır. Bu bilgisayarda kontrol edilen 
 | `npm run typecheck` | Yalnız tür kontrolü |
 | `npm run demo:doldur` | Kullanıcı onayıyla çalıştırılacak veri yazma komutu; yeni sohbette otomatik çalıştırılmaz |
 
-`src/server/index.ts` sunucu başlangıcıdır. Varsayılan veri `uygulama/veri/kuyumcu.db`; `KUYUMCU_VERI` başka veri dizini seçebilir. `PORT` varsayılan 8787. `KUYUMCU_AG=1` LAN erişimini açar; varsayılan yalnız 127.0.0.1. LAN ihtiyacı olmadan bunu açma. Gerçek başlangıçta kimlik denetimi etkindir; test sunucusu seçenekleri ayrıca belirlenir.
+`src/server/index.ts` sunucu başlangıcıdır. Varsayılan veri `uygulama/veri/kuyumcu.db`; `KUYUMCU_VERI` başka veri dizini seçebilir. `PORT` varsayılan 8787. Varsayılan yalnız 127.0.0.1 HTTP. `KUYUMCU_AG=1` artık `KUYUMCU_TLS_SERTIFIKA` ve `KUYUMCU_TLS_ANAHTAR` ile geçerli HTTPS yapılandırması gerektirir; yoksa DB açılmadan reddedilir. LAN ihtiyacı olmadan bunu açma. Gerçek başlangıçta kimlik denetimi etkindir; test sunucusu seçenekleri ayrıca belirlenir.
+
+Sunucu çalışırken otomatik yedek kontrolü başlangıçta ve saatte birdir; son 48 saat noktaları + son 30 yedek gününün en yeni noktası korunur. İkinci kopya varsayılanı kullanıcı ana klasöründeki `Kuyumcu Yedekleri/magaza-<kimlik>`; `KUYUMCU_YEDEK_HEDEF` harici hedef seçebilir. Proje dışındaki aynı bilgisayar kopyası fiziksel bağımsız yedek değildir. Hedef/başarı/hata Ayarlar → Yedekler'dedir. Canlı veriyi bu görevde dışarı kopyalama veya kurtarma provası yapılmadı.
 
 Şema **15** (`server/sema.ts`, `server/gecis.ts`). Yedek, kurtarma ve belge ekleri yaşayan veri alanıyla ilişkilidir. DB, WAL/SHM ve `veri/` Git dışında; commit mağaza verisini, kullanıcı parolasını veya eski yedeklerin içeriğini taşımaz. `node_modules/` ve `dist/` yeniden üretilir, Git dışında.
 
 ## 17 sayfanın yolu
 
-Rotalar hash tabanlıdır. Geliştirmede URL `http://localhost:5173/#/<id>`; üretimde aynı hash 8787 adresine eklenir. Menü, roller ve sayfa bağlama **`uygulama/src/web/App.tsx`** içindedir. Muhasebe sırası `sayfalar/Muhasebe.tsx` içindeki `MUHASEBE_MENU` listesinden gelir. Ayarlar her iki çalışma alanında ayrı bağlantıdır.
+Rotalar hash tabanlıdır. Geliştirmede URL `http://localhost:5173/#/<id>`; üretimde aynı hash 8787 adresine eklenir. Ekranlar `SayfaYukleyici.tsx` ile açılırken yüklenir; menü bilgisi `muhasebeMenu.ts` içindedir. Menü, roller ve sayfa bağlama **`uygulama/src/web/App.tsx`** içindedir. Muhasebe sırası `muhasebeMenu.ts` içindeki `MUHASEBE_MENU` listesinden gelir. Ayarlar her iki çalışma alanında ayrı bağlantıdır.
 
 Aşağıdaki kod yolları `uygulama/src/web/` altındadır.
 
@@ -42,8 +46,8 @@ Aşağıdaki kod yolları `uygulama/src/web/` altındadır.
 | --- | --- | --- | --- |
 | `#/tezgah` | Mağaza | `sayfalar/Tezgah.tsx`, `tezgah.css`, `HesapSecimi.tsx`, `PosSecimi.tsx` | Barkod, tek tablo, satış taslağı, ödeme dialog'u, nakit/kart/havale, döviz, hurda, cari kalan, para üstü |
 | `#/urunekle` | Mağaza | `sayfalar/Urunler.tsx`, görünüm `ekle`, `calisma.css` | Ürün/grup/barkod, ayar/gram/fiyat yöntemi, stok kaynağı, temsili görsel ve fiyat özeti, kaydet/sil |
-| `#/urunler` | Mağaza | `sayfalar/Urunler.tsx`, görünüm `liste` | Tekil/parti sekmeleri, metin/stok filtresi, etiket seçimi, düzenleme, yöneticinin silmesi, parti stok düzeltme |
-| `#/etiketler` | Mağaza | `sayfalar/Urunler.tsx`, görünüm `etiket`; `Etiket.tsx` | Ürün seçimi, Code 128, mm ölçülü önizleme, toplu tarayıcı baskısı |
+| `#/urunler` | Mağaza | `sayfalar/Urunler.tsx`, görünüm `liste`; `UrunAktarimPaneli.tsx` | Tekil/parti, grup/ayar/gram filtreleri ve 50'lik sayfalar, etiket seçimi, düzenleme/silme, parti stok düzeltme; tekil ürün Excel/CSV açılış aktarımı/çıktı |
+| `#/etiketler` | Mağaza | `sayfalar/Urunler.tsx`, görünüm `etiket`; `Etiket.tsx`, `EtiketKuyrugu.tsx` | Ürün seçimi, ürün başına adet/kuyruk, Code 128, mm ölçülü kopya önizlemesi, toplu tarayıcı baskısı |
 | `#/kurlar` | Mağaza | `sayfalar/Kurlar.tsx`, `kurlar.css`, `KurSeridi.tsx`, `kurDegisimi.ts` | Altın/döviz alış-satış tablosu, gerçek geçmiş grafikleri, kaynak/zaman/hata, yenileme, elle satır düzenleme |
 | `#/sayim` | Mağaza | `sayfalar/Sayim.tsx` | Sayım açma, barkod/miktar, karşılaştırma, onay/iptal |
 | `#/muhasebe` | Muhasebe | `sayfalar/Muhasebe.tsx` | Diğer muhasebe bölümlerine görselli bağlantılar |
@@ -79,7 +83,8 @@ flowchart LR
 | Web giriş / CSS sırası | `src/web/main.tsx` | Hata sınırı, React başlangıcı; stil import sırası önemlidir |
 | Menü / rota / genel durum | `src/web/App.tsx` | 17 rota, çalışma alanları, `/durum` için 10 saniye yenileme |
 | Ortak UI | `src/web/ortak.tsx` | Başlık, alan, uyarı/bildirim, sayı biçimi ve veri hook'ları |
-| HTTP istemcisi | `src/web/api.ts` | Hata/401, SHA-256, işlem tekrar anahtarı; LAN HTTP fallback |
+| HTTP istemcisi / satış taslağı | `src/web/api.ts`, `SatisTaslagi.tsx` | Hata/401, SHA-256, tekrar anahtarı; kullanıcıya bağlı aynı sekme taslağı, belirsiz satışın aynı gövdeyle kontrolü |
+| Ertelenen ekran / menü | `src/web/SayfaYukleyici.tsx`, `muhasebeMenu.ts` | Ekran bazlı dinamik yükleme, durum/hata/tekrar deneme; menü ve taslak sağlayıcıları açık kalır |
 | Ekran hata sınırı | `src/web/HataSiniri.tsx` | Render hatasında boş beyaz ekran yerine görünür hata |
 | API | `src/server/app.ts`, `istekSemalari.ts` | Endpoint, kaynak denetimi, roller, istek doğrulaması ve tekrar işlemleri |
 | Kalıcılık / servis | `src/server/magaza.ts` | Transaction, fiş, stok, kur, maliyet, rapor ve SQL bağlantısı |
@@ -87,11 +92,12 @@ flowchart LR
 | Sayı / fiyat / satış | `src/shared/sayi.ts`, `fiyat.ts`, `fis.ts`, `tipler.ts` | Decimal.js, birimler, fiyat ve mutabakat kuralları |
 | Diğer saf iş kuralları | `src/shared/` | Alış, FIFO/rapor, iade, cari mahsup, kapanış, hesap, POS, gider, sayım |
 | Sayım / maliyet / cari / belge | `src/server/sayim.ts`, `partiMaliyeti.ts`, `cariMutabakat.ts`, `belgeEkleri.ts` | Özel kalıcılık bileşenleri |
+| Cari dönem / çıktı | `src/shared/cariEkstre.ts`, `src/server/cariEkstreDosyasi.ts`, `src/web/CariEkstrePaneli.tsx` | İstanbul fiş tarihi, devir/dönem/kapanış; ekran özeti doğrulanmış CSV/XLSX |
 | Kur akışı | `src/server/kurKaynagi.ts`, `doviz.ts`, `tcmb.ts`, `truncgil.ts`; `src/shared/bingolder.ts`, `kurCsv.ts`, `kur.ts` | Kaynak adaptörleri, periyot, doğrulama ve geçerlilik |
-| Yedek | `src/server/yedek.ts`, `src/web/YedekPaneli.tsx` | Tutarlı kopya, saklama ve ayrı kurtarma kopyası |
+| Yedek / ağ güvenliği | `src/server/yedek.ts`, `agGuvenligi.ts`, `src/web/YedekPaneli.tsx` | Saatlik tutarlı kopya, ikinci hedef, saklama/kurtarma; LAN için TLS zorunluluğu |
 | Demo | `src/server/ornekVeri.ts`, `ornekDoldur.ts` | Tek transaction, tekrar çoğaltmayan `[ÖRNEK]` paketi |
 
-API yolları kaynak dosyadan çıkarıldı: [87 endpoint'in tam listesi](api-yol-haritasi.json). Her öğe HTTP yöntemi, yol ve `app.ts` satırını içerir; UTF-8/LF satır sonlarıyla hesaplanan kaynak SHA-256 da kayıtlıdır. API dosyası değişirse bu envanteri güncelle. JSON'daki satır numaraları yalnız o kaynak sürümü içindir.
+API yolları kaynak dosyadan çıkarıldı: [91 endpoint'in tam listesi](api-yol-haritasi.json). Her öğe HTTP yöntemi, yol ve `app.ts` satırını içerir; UTF-8/LF satır sonlarıyla hesaplanan kaynak SHA-256 da kayıtlıdır. API dosyası değişirse bu envanteri güncelle. JSON'daki satır numaraları yalnız o kaynak sürümü içindir.
 
 Temel uç grupları: `/api/oturum*`, `/kullanicilar`, `/denetim`, `/durum`, `/ayarlar`, `/urunler*`, `/barkod*`, `/kurlar*`, `/cariler*`, `/fis/*`, `/fisler`, `/sayimlar*`, `/para-hesaplari*`, `/pos/*`, `/gider-kategorileri*`, `/sabit-giderler*`, `/rapor`, `/maliyet-raporu`, `/kar-raporu`, `/gunsonu`, `/kapanislar`, `/tarihli-defter`, `/yedekler*`. Bu kısa listede yollar `/api` öneki altında değerlendirilir; tam imzalar JSON'dadır.
 
@@ -126,6 +132,9 @@ CSS giriş sırası `main.tsx`: `stil.css` → `tasarim.css` → `piyasa.css` �
 5. Yazma transaction'dır; hatada kısmi fiş, stok, borç veya maliyet bırakılmaz. İstemci tekrar anahtarı ve sunucu tekrar koruması birlikte korunur.
 6. Modalı kapatmak girişleri silmez. Enter otomatik satış kaydetmez. Kart terminali ve uygun para hesabı dolu ödeme satırlarında doğrulanır. Döviz birimi değiştirilince önceki miktar temizlenir.
 7. Başarılı satış taslağı temizler, ana ekranda sonucu gösterir; barkod alanına döner. İşlemi temizleme, kullanıcı onayını almadan taslağı silmez.
+8. Gram/ayar/milyem değişimi stoktaki tekil üründe gerekçeli, beklenen eski ölçülü `urunOlcu` fişi oluşturur. Eski/yeni ölçü ve has farkı saklanır; adet/alış maliyeti değişmez. Açık sayım/kapalı gün/satılmış ürün engelleri ve kontrollü ters fiş korunur.
+9. Satış taslağı menüde ve aynı sekmede yenilemede korunur; geri dönüş stok/fiyat kontrolü ister. Normal taslak 8 saat; sonucu belirsiz satış zaman aşımıyla silinmez ve aynı gövde/anahtarla sonuç kontrolü gerektirir. Açık çıkış temizler; belirsiz satışta çıkış engellenir. Ürün/etiket seçimi de ayrı kullanıcı/sekme kaydında 8 saat korunur; yalnız id/adet saklanır ve ürün kartları güncel API'den okunur.
+10. Etiket önizleme/baskı `border-box`; gerçek Code 128 modülleri, iki taraf boşluğu ve tam yazıcı noktasıyla genişlik kontrolü yapılır. Sığmayan barkod sıkıştırılmaz. 203 dpi varsayılanı fiziksel yazıcı doğrulaması değildir.
 
 ## Kurlar ve geçmişte tamamlanan istekler
 
@@ -137,10 +146,15 @@ Kullanıcı isteğiyle önceden beş `[ÖRNEK]` ürün (dört stokta, biri satı
 
 ## Doğrulama kaydı ve ilgili testler
 
-7 Ekim 2026, Node v24.18.1:
+8 Ekim 2026, Node v24.18.1:
 
-- `npm run build` başarılı; son üretim JS **525,56 kB**, gzip **148,11 kB**. 500 kB uyarısı devam ediyor.
-- `npm test`: **31 dosya, 270 test başarılı**. `vitest.config.ts` varsayılan işçi 2. Bazı eski belgelerdeki 242/262/263 sayıları geçmiş paketlerdir.
+- `npm run build` başarılı. Giriş JS 293,41 kB; giriş + varsayılan ürün ekranı 392,19 kB; bütün JS 558,27 kB. 500 kB tek parça uyarısı kalktı; gerçek cihaz açılış süresi ölçülmedi. Yöntem ve gzip ayrımı [35 numaralı kayıtta](35-js-bolumleme-ve-yukleme-dayanikliligi.md).
+- `npm test`: **43 dosya, 318 test başarılı**. `vitest.config.ts` varsayılan işçi 2. Önceki 37/299, 37/295, 36/291, 31/270 ve eski belgelerdeki 242/262/263 sayıları geçmiş paketlerdir.
+- `sayfa-yukleme.test.ts` / `arayuz-sunum.test.ts`: dört yeni test; bekleyen/hatalı/yeniden açılan modül, dış durum, gerçek JS MIME ve eksik parça 404. Gerçek dist içindeki 15 JS dosyasının bellek içi API sunumu da doğrulandı.
+- `cari-ekstre.test.ts` ve `cari-ekstre-arayuz.test.ts`: altı yeni test; tarih sınırları, devir/dönem/kapanış, ters fiş, dosya eşleşmesi/stale indirme, rol ve filtre hata ekranı.
+- `urun-aktarim.test.ts`, `urun-aktarim-arayuz.test.ts`: dokuz test; CSV/gerçek XLSX worker, önizleme/şablon/çıktı, KY ve arşiv/mükerrer kontrolü, atomik geri alma, stale onay/sayım, yetki/audit, onay/çift tıklama, kaybolan cevabın yenilemede aynı anahtarla sonucu. `npm audit --omit=dev`: 0 bilinen açık. ExcelJS 4.4.0 sunucuda; transitif uuid 11.1.1 override'ı kilitli.
+- `tests/etiket-kuyrugu.test.ts`: sekiz senaryo; gerçek API/bellek içi DB ile kopya adedi/sırası, birleşik filtre/gram sıralama, 53 ürünün sayfa seçimi, menü/yenileme devamı, kullanıcı ayrılığı/çıkış/bozuk kayıt/depo hatası, çift tıklama, hatalı adet/500 sınırı, değişen/silinen ürün, baskı hatasında kuyruk koruma. 31 numaralı görevde 8787/5173 ana sayfalarına ulaşılamadı; bu görevde çalışan süreçte etkinlik ayrıca doğrulanmadı, sunucu elle başlatılmadı/durdurulmadı.
+- `tests/urun-olcu.test.ts`, `fis-sayfalama.test.ts`, `etiket-olcu.test.ts`, `ag-guvenligi.test.ts`, `taslak-kimlik.test.ts`: fiziksel ölçü/ters fiş, bütün fişlere erişim, barkod profil sınırları, gerçek HTTPS/Secure cookie, kullanıcı taslağı ve güvenli temizleme. Yedek/Tezgâh/ürün akışı testleri de genişletildi; ayrıntı [30 numaralı kayıtta](30-mantik-duzeltmeleri-ve-dogrulama.md).
 - `tests/tezgah-akisi.test.ts`: gerçek Fastify API ve bellek içi SQLite; nakit/para üstü, çift tıklama, POS/3 taksit, havale/nakit, döviz/nakit, fiyat değişikliği/toparlanma, temizleme ve modal Escape/Enter davranışı.
 - `tests/urun-akisi.test.ts`, `urunSilme.test.ts`: oluşturma, düzenleme, etiket, silme/onay ve geçmiş koruma.
 - `tests/arayuz.test.ts`: filtre/sütun/etiket seçimi, kur/kimlik/hata ekranları; hurda/döviz/cari HAS isteğinin doğru satırlara eşlenmesi.
@@ -155,13 +169,13 @@ Bu kayıt test edilen sürümün kanıtıdır. Yeni kod değişikliğinde uygun 
 
 | Öncelik / durum | İş | Kapanış ölçütü |
 | --- | --- | --- |
-| Ana ürün akışı | Etiket kopya adedi / baskı kuyruğu | Ürün başına adet; önizleme/baskı toplamının eşleşmesi |
-| Ana ürün akışı | Grup/ayar/gram filtreleri, sıralama/sayfalama | Birleşik filtre ve sayfalar arasında seçim korunması |
-| Ana ürün akışı | Ürün CSV/Excel içe-dışa aktarımı | Önizleme, hata/mükerrer barkod kontrolü, atomik kayıt |
-| Ana ürün akışı | Yenileme sonrası taslak/seçim | Kalıcı devam, doğru temizleme, mükerrer işlem oluşturmama |
-| Muhasebe | Fiş sayfalaması, cari tarih filtresi/çıktı | Tüm sonuçlara erişim ve ekran/çıktı mutabakatı |
-| İşletme | Ayrı ortam yedeği / yönetici erişim kurtarma | Yetkili kurtarma provası ve stok/fiş/bakiye eşleşmesi |
-| Performans | JS bölümleme ve gerçek cihaz ölçümü | Uyarıdan bağımsız, ölçülmüş açılış/hedef süre |
+| Tamamlandı — kod/DOM/API | Etiket kopya adedi / baskı kuyruğu | Ürün başına 1–99, iş başına 500; sıralı önizleme/baskı eşleşmesi. Fiziksel baskı açık; [31 numaralı kayıt](31-etiket-adetleri-ve-baski-kuyrugu.md) |
+| Tamamlandı — kod/DOM/API | Grup/ayar/gram filtreleri, sıralama/sayfalama | Birleşik ondalık filtre, 50 satırlık istemci sayfaları; sayfa/filtre seçimi korunur. Büyük veri performansı ayrı açık iş; [32](32-urun-filtreleri-sayfalama-ve-secim-devami.md) |
+| Tamamlandı — dosya/kod/DOM/API | Tekil ürün CSV/Excel içe-dışa aktarımı | Şablon, hata/mükerrer/has önizlemesi ve atomik yeni ürün açılışı; gerçek Excel/indirme ve büyük veri kontrolü açık. Ziynet/parti ve mevcut ürün güncellemesi ayrı kapsam; [33](33-urun-excel-csv-aktarimi.md) |
+| Tamamlandı — kod/DOM/API | Ürün listesindeki seçimin yenileme sonrası devamı | Kullanıcı/sekme kapsamında sıra/adet, 8 saat, açık çıkış temizliği; filtre/sıralama ayarları yenilemede varsayılana döner |
+| Tamamlandı — kod/DOM/API/dosya | Cari tarih filtresi ve Excel/CSV ekstre | Devir + dönem = kapanış, birimler ayrı; değişen ekstre indirmesi engellenir. Gerçek Excel/tarayıcı/saha kontrolü açık; [34](34-cari-tarih-filtresi-ve-ekstre-ciktisi.md) |
+| İşletme | Fiziksel dış ortam yedeği / yönetici erişim kurtarma | İkinci hedef kodu hazır; harici cihaz/hedef ve yetkili canlı kurtarma provası açık |
+| Kod/derleme tamamlandı; cihaz ölçümü açık | JS bölümleme / açılış performansı | Varsayılan ürün ekranı JS toplamı ~%28,9 azaldı; hata/yeniden deneme ve üretim parça sunumu testli. Gerçek cihaz süreleri açık; [35](35-js-bolumleme-ve-yukleme-dayanikliligi.md) |
 | Görsel doğrulama | Gerçek tarayıcı, mobil klavye, modal scroll/fokus | Gerçek ekran ve cihaz kontrolü; otomasyon önceki yönetici politikasıyla engellendi |
 | Fiziksel doğrulama | Etiket yazıcısı / barkod okuyucu | Yazıcı henüz seçilmedi; ölçülü baskı ve tekrar okutma |
 | Saha doğrulama | Gerçek defter ve büyük veri | Satış/alış/iade/kapanış mutabakatı, ölçülen süreler |
@@ -171,9 +185,24 @@ Bu kayıt test edilen sürümün kanıtıdır. Yeni kod değişikliğinde uygun 
 
 AltınBarkod'un tüm güncel kapalı ekranları görülmedi; benzerlik yüzdesi veya eksik listesinin mutlak tamlığı ileri sürülmez. Kullanıcı gerçek hesabıyla başarılı giriş teyidi ile test hesabının başarılı girişini de birbirinden ayır.
 
+## 7 Ekim 2026 hedefli mantık incelemesi
+
+Kullanıcının araştırma isteğiyle [29 numaralı mantık ve işletme riskleri incelemesi](29-mantik-ve-isletme-riskleri-incelemesi.md) eklendi. Araştırma aşamasında ürün kodu ve canlı veri değiştirilmedi. Bellek içi deneyde 22 ayar ürünün gramı 10 → 20 düzeltilince stok hası 9,160 → 18,320 g oldu, yeni stok fişi oluşmadı. Genel HTTP denetim kaydı vardır; bu bulgu “hiç denetim yok” anlamına gelmez. Sonraki düzeltmede gerekçeli ölçü fişi ve kontrollü geri alma eklendi.
+
+Geçici React DOM + gerçek Fastify API deneyi Tezgâh → Kurlar → Tezgâh geçişinin kaydedilmemiş sepeti kaybettirdiğini doğruladı. Taslak devamı işi yalnız yenilemeyi değil, menü geçişini de kapsamalı. Geçici inceleme senaryosu ve mevcut ürün/satış akışı testleri birlikte 3 dosyada 9 başarılı test verdi (1 geçici, 8 mevcut); geçici dosya kaldırıldı. Bu kayıt yeni bütün paket/build doğrulaması değildir.
+
+Araştırma anında etiket önizleme/baskı hesabı farklıydı ve uzun barkod genişliği kontrol edilmiyordu; fişlerin 302/300 sınırı bellek içinde doğrulandı. Günlük yerel yedek ve HTTP LAN da kaydedildi. Kullanıcının sonraki “önce sorunları incele ve çöz” isteğiyle bu altı kod bulgusu düzeltildi: [30 numaralı teslim ve doğrulama](30-mantik-duzeltmeleri-ve-dogrulama.md). Fiziksel baskı/tarayıcı/saha ve bağımsız harici cihaz kanıtı hâlâ açık. Çalışan süreçte yeni sürümün etkin olduğu doğrulanmadı; elle sunucu yeniden başlatılmadı.
+
 ## Belgeleri hangi sırada oku?
 
 - **Bu belge + kök `AGENTS.md`:** mevcut durum, kararlar ve dosya haritası.
+- **29:** hedefli mantık araştırması, yeni deney kanıtları ve öncelik önerisi; düzeltme teslimi değildir.
+- **30:** bu bulguların kod düzeltmeleri, 291 testlik kanıt, yedek hedefi kararı ve kalan işletme/cihaz sınırları.
+- **31:** ürün başına etiket adedi, menüler arasında kuyruk devamı, önizleme/baskı eşleşmesi ve fiziksel sınırlar.
+- **32:** ürün filtre/sıralama/sayfalama ve aynı kullanıcı/sekmede seçim/adet yenileme devamı; 299 testlik güncel kanıt.
+- **33:** tekil ürün Excel/CSV şablon/önizleme/açılış aktarımı/çıktı; 308 test, 90 endpoint; maliyet ve cihaz/Excel sınırları.
+- **34:** cari tarih filtresi ve CSV/Excel çıktısı; devir/dönem/kapanış, değişen kayıt kontrolü, 314 test ve 91 endpoint.
+- **35:** JS bölümleme, yükleme hatası/yeniden deneme, dosya ölçümü ve üretim sunumu; 318 test, gerçek cihaz süresi açık.
 - **27:** son Tezgâh tasarımının ve modal davranışının ayrıntısı.
 - **26 + görsel manifesti:** üretim planı, kaynaklar ve yerleşim.
 - **25:** mühendislik sorunlarının kanıtları ve kapanış koşulları; renk/test sayısı gibi tarihsel bölümler için bu devri esas al.

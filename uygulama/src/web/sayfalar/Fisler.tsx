@@ -6,6 +6,8 @@ import { Baslik, Bos, miktarYaz, tlYaz, useBildirim, useVeri, zamanYaz } from '.
 import { IadeFormu } from '../IadeFormu';
 import { BelgeEkleri } from '../BelgeEkleri';
 import { DegisimFormu } from '../DegisimFormu';
+import type { OlcuDuzeltmesi } from '../../shared/urunOlcu';
+import { gramYaz, hasYaz } from '../ortak';
 
 interface FisOzeti {
   degisimId?: string | null;
@@ -25,7 +27,10 @@ const hesapAdi = (h: string) => (h === 'KASA' ? 'Kasa' : h === 'BANKA' ? 'Banka/
 export function Fisler() {
   const bildir = useBildirim();
   const [tarih, setTarih] = useState('');
-  const liste = useVeri(() => api<FisOzeti[]>(`/fisler?limit=300${tarih ? `&tarih=${tarih}` : ''}`), [tarih]);
+  const [bitis,setBitis]=useState('');
+  const [fisNo,setFisNo]=useState('');
+  const [sayfa,setSayfa]=useState(1);
+  const liste = useVeri(() => api<{kayitlar:FisOzeti[];toplam:number;sayfa:number;sayfaAdedi:number}>(`/fisler?limit=50&sayfa=${sayfa}${tarih ? `&baslangic=${tarih}` : ''}${bitis ? `&bitis=${bitis}` : ''}${fisNo ? `&no=${fisNo}` : ''}`), [tarih,bitis,fisNo,sayfa]);
   const [acik, setAcik] = useState<string | null>(null);
   const detay = useVeri(() => (acik ? api<Fis>(`/fis/${acik}`) : Promise.resolve(null)), [acik]);
 
@@ -44,6 +49,7 @@ export function Fisler() {
 
   const tutar = (f: FisOzeti) => {
     if (f.tur === 'satis') return tlYaz(f.ozet.toplam);
+    if (f.ozet.olcuDuzeltme) return `${hasYaz((f.ozet.olcuDuzeltme as OlcuDuzeltmesi).hasFark)} fark`;
     if(f.tur==='gelirGider')return miktarYaz(f.ozet.birim,f.ozet.miktar);
     if (f.tur === 'malAlis') return miktarYaz(f.ozet.birim, f.ozet.toplam);
     if (f.ozet.birim && f.ozet.miktar) return miktarYaz(f.ozet.birim, f.ozet.miktar);
@@ -57,8 +63,10 @@ export function Fisler() {
         baslik="Fişler"
         sag={
           <div className="dugmeler">
-            <input type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
-            {tarih && <button onClick={() => setTarih('')}>Tümü</button>}
+            <label>Başlangıç <input aria-label="Fiş başlangıç tarihi" type="date" value={tarih} onChange={(e) => {setTarih(e.target.value);setSayfa(1);}} /></label>
+            <label>Bitiş <input aria-label="Fiş bitiş tarihi" type="date" value={bitis} onChange={(e) => {setBitis(e.target.value);setSayfa(1);}} /></label>
+            <label>Fiş no <input aria-label="Fiş numarası" inputMode="numeric" value={fisNo} onChange={e=>{if(/^\d{0,9}$/.test(e.target.value)){setFisNo(e.target.value.replace(/^0+/,''));setSayfa(1);}}} /></label>
+            {(tarih||bitis||fisNo) && <button onClick={() => {setTarih('');setBitis('');setFisNo('');setSayfa(1);}}>Filtreleri temizle</button>}
           </div>
         }
       />
@@ -67,7 +75,7 @@ export function Fisler() {
           <div className="uyari" role="alert"><p>{liste.hata}</p><button onClick={liste.yenile}>Tekrar dene</button></div>
         ) : liste.veri === null ? (
           <p>Fişler yükleniyor…</p>
-        ) : !liste.veri.length ? (
+        ) : !liste.veri.kayitlar.length ? (
           <Bos>Fiş yok.</Bos>
         ) : (
           <table className="tablo">
@@ -81,7 +89,7 @@ export function Fisler() {
               </tr>
             </thead>
             <tbody>
-              {liste.veri.map((f) => (
+              {liste.veri.kayitlar.map((f) => (
                 <Fragment key={f.id}>
                   <tr key={f.id} className={`tiklanir ${f.tersFisId ? 'soluk' : ''}`} onClick={() => setAcik(acik === f.id ? null : f.id)}>
                     <td>
@@ -111,7 +119,7 @@ export function Fisler() {
                       )}
                     </td>
                   </tr>
-                  {acik === f.id && detay.veri && (
+                  {acik === f.id && detay.veri?.id === f.id && (
                     <tr key={f.id + '-d'} className="detay-satir">
                       <td colSpan={5}>
                         <div className="iki-kolon">
@@ -132,6 +140,7 @@ export function Fisler() {
                           </div>
                           <div>
                             <h3>Stok hareketleri</h3>
+                            {!!detay.veri.ozet.olcuDuzeltme && (()=>{const d=detay.veri.ozet.olcuDuzeltme as OlcuDuzeltmesi;return <div><h3>Ölçü düzeltmesi</h3><p>{d.ad} · {d.barkod}</p><p>{gramYaz(d.once.gram,3)} / {d.once.ayar} ayar / {d.once.milyem} milyem → {gramYaz(d.sonra.gram,3)} / {d.sonra.ayar} ayar / {d.sonra.milyem} milyem</p><p>Stok has farkı: {hasYaz(d.hasFark)}. Adet ve alış maliyeti değişmedi.</p></div>;})()}
                             {detay.veri.stokHareketleri.length ? (
                               detay.veri.stokHareketleri.map((s, i) => (
                                 <div className="liste-satir" key={i}>
@@ -166,6 +175,7 @@ export function Fisler() {
             </tbody>
           </table>
         )}
+        {liste.veri && <div className="dugmeler" aria-label="Fiş sayfaları"><span>{liste.veri.toplam} fiş · Sayfa {liste.veri.sayfa} / {liste.veri.sayfaAdedi}</span><button disabled={liste.veri.sayfa<=1} onClick={()=>{setSayfa(liste.veri!.sayfa-1);setAcik(null);}}>Önceki</button><button disabled={liste.veri.sayfa>=liste.veri.sayfaAdedi} onClick={()=>{setSayfa(liste.veri!.sayfa+1);setAcik(null);}}>Sonraki</button></div>}
       </section>
     </>
   );

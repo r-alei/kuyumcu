@@ -1,6 +1,6 @@
 import {BelgeEkleri} from '../src/server/belgeEkleri';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mkdtempSync, rmSync, readdirSync, writeFileSync, copyFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, readdirSync, writeFileSync, copyFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -8,13 +8,29 @@ import { Magaza } from '../src/server/magaza';
 import { Yedekler, yedekDogrula } from '../src/server/yedek';
 import { uygulamaKur } from '../src/server/app';
 import { Kimlik } from '../src/server/kimlik';
+import { urunOlcusu } from '../src/shared/urunOlcu';
 
 let kok: string; let m: Magaza; let y: Yedekler;
-beforeEach(() => { kok = mkdtempSync(join(tmpdir(), 'kuyumcu-yedek-')); m = new Magaza(join(kok, 'kuyumcu.db')); y = new Yedekler(m); });
+beforeEach(() => { kok = mkdtempSync(join(tmpdir(), 'kuyumcu-yedek-')); mkdirSync(join(kok,'canli')); m = new Magaza(join(kok, 'canli','kuyumcu.db')); y = new Yedekler(m); });
 afterEach(() => { m.kapat(); rmSync(kok, { recursive: true, force: true }); vi.useRealTimers(); });
 const kasa = () => m.kasaIslem({ tur: 'acilis', hesap: 'KASA', birim: 'TRY', miktar: '1234.56', aciklama: 'Devir' });
 
 describe('tutarlı yedek ve ayrı ortama kurtarma', () => {
+  it('aynı gün saatlik yeni kurtarma noktası alır; ikinci kopyayı açıp ölçü ve bakiye mutabakatı yapar',()=>{
+    vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date('2026-10-07T07:00:00Z'));
+    y=new Yedekler(m,{disDizin:join(kok,'ikinci')});kasa();
+    const u=m.urunEkle({ad:'Ölçülü ürün',grupId:null,ayar:'22',gram:'10'}).urun;
+    y.gunlukKontrol();y.gunlukKontrol();expect(y.liste()).toHaveLength(1);
+    vi.setSystemTime(new Date('2026-10-07T08:00:00Z'));m.urunGuncelle(u.id,{gram:'20',olcuDuzeltme:{aciklama:'Terazi kontrolü',beklenen:urunOlcusu(u)}});y.gunlukKontrol();
+    expect(y.liste()).toHaveLength(2);expect(y.disDurumu()).toMatchObject({sonHata:null,ayniSurucu:true});
+    const son=y.liste()[0],yol=join(y.disDizin!,son.ad);expect(yedekDogrula(yol).sha256).toBe(son.kontrol!.sha256);
+    const kopya=new Magaza(yol);try{expect(kopya.urun(u.id).gram).toBe('20');expect(kopya.bakiyeler()).toEqual(m.bakiyeler());expect(kopya.fisler()).toEqual(m.fisler());kopya.ters(kopya.fisler()[0].id,'Kopya kontrolü');expect(kopya.urun(u.id).gram).toBe('10');expect(m.urun(u.id).gram).toBe('20');}finally{kopya.kapat();}
+  });
+  it('ikinci hedef çalışmazsa yerel yedeği kaybetmez ve başarısızlığı görünür tutar',()=>{
+    const hedef=join(kok,'dosya');writeFileSync(hedef,'klasör değil');y=new Yedekler(m,{disDizin:hedef});const s=y.olustur();
+    expect(y.disDurumu().sonHata).not.toBeNull();expect(y.disDurumu().sonBasari).toBeNull();expect(yedekDogrula(y.dosyaYolu(s.ad)).sha256).toBe(s.kontrol.sha256);
+    for(const yol of [join(kok,'canli'),join(kok,'canli','yedekler'),join(kok,'canli','..yedek')])expect(()=>new Yedekler(m,{disDizin:yol})).toThrow(/dışında/);
+  });
   it('silinen ürünün stok çıkışını ve silme durumunu yedek/kurtarmada korur', () => {
     const u = m.urunEkle({ ad: 'Silinen ürün', grupId: null, ayar: '14', gram: '2' }).urun;
     m.urunSil(u.id);

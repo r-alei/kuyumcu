@@ -2,11 +2,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { etkinYontem, urunFiyati } from '../../shared/fiyat';
-import { D } from '../../shared/sayi';
+import { ayniOlcu, urunOlcusu, type UrunOlcusu } from '../../shared/urunOlcu';
+import { D, sayi } from '../../shared/sayi';
 import { BIRIMLER, BIRIM_KODLARI, FIYAT_YONTEMLERI, type BirimKod, type Cari, type FiyatYontemi, type UrunDurumlu } from '../../shared/tipler';
 import { api } from '../api';
 import { useKimlik } from '../KimlikKapisi';
 import { Etiketler } from '../Etiket';
+import { etiketOlculeri } from '../../shared/etiket';
+import { etiketKuyrugunuHazirla, useEtiketKuyrugu } from '../EtiketKuyrugu';
+import { urunListesiniHazirla, type UrunSirasi } from '../urunListesi';
+import { UrunAktarimPaneli } from '../UrunAktarimPaneli';
 import { UrunGorseli } from '../UrunGorseli';
 import { Simge } from '../Simge';
 import { Alan, Baslik, Bos, gramYaz, hasYaz, tlYaz, useBildirim, useDurum, useVeri } from '../ortak';
@@ -24,6 +29,8 @@ interface Form {
   borcCari: string;
   borcBirim: BirimKod;
   borcMiktar: string;
+  oncekiOlcu?: UrunOlcusu;
+  olcuGerekcesi?: string;
 }
 
 const bosForm = (): Form => ({ barkod: '', ad: '', grupId: 'bilezik', ayar: '22', gram: '', yontem: '', deger: '', kaynak: 'acilis', borcCari: '', borcBirim: 'HAS', borcMiktar: '' });
@@ -36,13 +43,21 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
   const [sekme, setSekme] = useState<'tekil' | 'diger'>('tekil');
   const [arama, setArama] = useState('');
   const [sadeceStok, setSadeceStok] = useState(true);
+  const [grupFiltre,setGrupFiltre]=useState('');
+  const [ayarFiltre,setAyarFiltre]=useState('');
+  const [gramMin,setGramMin]=useState('');
+  const [gramMax,setGramMax]=useState('');
+  const [sira,setSira]=useState<UrunSirasi>('kayit');
+  const [sayfa,setSayfa]=useState(1);
   const urunler = useVeri(() => api<UrunDurumlu[]>('/urunler'), []);
   const cariler = useVeri(() => api<Cari[]>('/cariler'), []);
   const [form, setForm] = useState<Form | null>(() => gorunum === 'ekle' ? bosForm() : null);
   const [mesgul, setMesgul] = useState(false);
   const [sonUrun, setSonUrun] = useState<UrunDurumlu | null>(null);
-  const [secili, setSecili] = useState<Set<string>>(new Set());
-  const [yazdir, setYazdir] = useState<UrunDurumlu[] | null>(null);
+  const {secili,setSecili,adetler,setAdetler,depoHatasi}=useEtiketKuyrugu();
+  const [baskiHazirlaniyor,setBaskiHazirlaniyor]=useState(false);
+  const baskiKilidi=useRef(false);
+  const [yazdir, setYazdir] = useState<{urunler:UrunDurumlu[];genislikMm:number;yukseklikMm:number;dukkan:string;dpi:number} | null>(null);
   const [duzeltme, setDuzeltme] = useState<{ urun: UrunDurumlu; miktar: string; aciklama: string } | null>(null);
   const [silinecek, setSilinecek] = useState<UrunDurumlu | null>(null);
   const silmeOnayi = useRef<HTMLElement>(null);
@@ -55,22 +70,21 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
   useEffect(() => {
     if (!yazdir) return;
     const t = setTimeout(() => {
-      window.print();
-      setYazdir(null);
+      try {window.print();}
+      catch {bildir('Baskı penceresi açılamadı. Kuyruk korundu; tekrar deneyin.','hata');}
+      finally {setYazdir(null);}
     }, 300);
     return () => clearTimeout(t);
   }, [yazdir]);
 
-  const liste = useMemo(() => {
-    const q = arama.toLocaleLowerCase('tr-TR');
-    return (urunler.veri ?? []).filter(
-      (u) =>
-        (gorunum === 'etiket' || sekme === 'tekil' ? u.tur === 'tekil' : u.tur !== 'tekil') &&
-        (!sadeceStok || (gorunum !== 'etiket' && sekme !== 'tekil') || D(u.miktar).gt(0)) &&
-        (!q || u.ad.toLocaleLowerCase('tr-TR').includes(q) || u.barkod.toLocaleLowerCase('tr-TR').includes(q)),
-    );
-  }, [urunler.veri, arama, sekme, sadeceStok, gorunum]);
   const tekilListe = gorunum === 'etiket' || sekme === 'tekil';
+  const sonuc=useMemo(()=>urunListesiniHazirla(urunler.veri??[],{tekil:tekilListe,arama,sadeceStok,grup:grupFiltre,ayar:ayarFiltre,gramMin,gramMax,sira}),[urunler.veri,tekilListe,arama,sadeceStok,grupFiltre,ayarFiltre,gramMin,gramMax,sira]);
+  const liste=sonuc.liste;
+  const sayfaAdedi=Math.max(1,Math.ceil(liste.length/50));
+  const etkinSayfa=Math.min(sayfa,sayfaAdedi);
+  const sayfadakiUrunler=liste.slice((etkinSayfa-1)*50,etkinSayfa*50);
+  useEffect(()=>setSayfa(1),[arama,sekme,sadeceStok,gorunum,grupFiltre,ayarFiltre,gramMin,gramMax,sira]);
+  useEffect(()=>setSayfa(s=>Math.min(s,sayfaAdedi)),[sayfaAdedi]);
 
   if (!durum) return null;
   const { ayarlar, kurlar } = durum;
@@ -115,7 +129,7 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
     try {
       if (form.id) {
         const { barkod: _barkod, ...alanlar } = govde;
-        await api(`/urunler/${form.id}`, { method: 'PUT', govde: alanlar });
+        await api(`/urunler/${form.id}`, { method: 'PUT', govde: { ...alanlar, ...(form.oncekiOlcu ? { olcuDuzeltme: { aciklama: form.olcuGerekcesi ?? '', beklenen: form.oncekiOlcu } } : {}) } });
         bildir('Ürün güncellendi.');
         setForm(null);
       } else {
@@ -164,7 +178,25 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
     finally { setMesgul(false); }
   }
 
-  const seciliUrunler = (urunler.veri ?? []).filter((u) => u.tur === 'tekil' && secili.has(u.id));
+  const kuyruk=etiketKuyrugunuHazirla(secili,adetler,urunler.veri??[]);
+  const seciliUrunler=kuyruk.satirlar.flatMap(s=>s.urun?[s.urun]:[]);
+  const etiketHatalari=[...kuyruk.hatalar,...seciliUrunler.flatMap(u=>{try{etiketOlculeri(u.barkod,ayarlar.etiket.genislikMm,ayarlar.etiket.yukseklikMm,ayarlar.etiket.dpi??203);return [];}catch(e){return [(e as Error).message];}})];
+  const kuyruguTemizle=()=>{setSecili(new Set());setAdetler({});};
+  const kuyruktanCikar=(id:string)=>{setSecili(s=>{const n=new Set(s);n.delete(id);return n;});setAdetler(a=>{const n={...a};delete n[id];return n;});};
+  async function etiketYazdir() {
+    if(baskiKilidi.current||yazdir||!kuyruk.toplam||etiketHatalari.length||urunler.hata||!urunler.veri)return;
+    baskiKilidi.current=true;setBaskiHazirlaniyor(true);
+    const is=structuredClone({urunler:kuyruk.etiketler,genislikMm:ayarlar.etiket.genislikMm,yukseklikMm:ayarlar.etiket.yukseklikMm,dukkan:ayarlar.dukkanAdi,dpi:ayarlar.etiket.dpi??203});
+    try {
+      const guncel=await api<UrunDurumlu[]>('/urunler');
+      const ayniEtiket=(u:UrunDurumlu)=>[u.tur,u.barkod,u.ad,u.gram,u.ayar];
+      if(is.urunler.some(u=>{const yeni=guncel.find(x=>x.id===u.id);return !yeni||JSON.stringify(ayniEtiket(yeni))!==JSON.stringify(ayniEtiket(u));})) {
+        await urunler.yenile();bildir('Kuyruktaki ürün bilgisi değişmiş. Güncel önizlemeyi kontrol edip tekrar yazdırın.','hata');return;
+      }
+      setYazdir(is);
+    } catch(e) {bildir((e as Error).message,'hata');}
+    finally {baskiKilidi.current=false;setBaskiHazirlaniyor(false);}
+  }
   const f = (alan: keyof Form) => ({
     value: (form?.[alan] as string) ?? '',
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((x) => (x ? { ...x, [alan]: e.target.value } : x)),
@@ -173,6 +205,8 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
   return (
     <div className="urun-sayfasi">
       <Baslik baslik={gorunum === 'ekle' ? 'Ürün ekle' : gorunum === 'etiket' ? 'Barkod ve etiket' : 'Ürün listesi'} />
+      {gorunum==='liste'&&(!kullanici||kullanici.rol!=='kasiyer')&&<UrunAktarimPaneli yenile={urunler.yenile} />}
+      {depoHatasi && <p className="uyari" role="alert">Etiket seçimi bu oturumda korunuyor; tarayıcı deposu kullanılamadığı için yenilemede kaybolabilir.</p>}
 
       {form && (gorunum === 'ekle' || (gorunum === 'liste' && form.id)) && (
         <form className="panel urun-kayit-formu" onSubmit={kaydet}>
@@ -202,6 +236,9 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
           </section>
           <section className="urun-form-bolumu" aria-labelledby="urun-olcu-baslik">
           <h2 id="urun-olcu-baslik">Ölçü ve satış</h2>
+          {form.id && form.oncekiOlcu && <Alan etiket="Gram/ayar düzeltme gerekçesi" ipucu="Ölçü değişirse eski/yeni ölçü ve has farkı ayrı bir fişle kaydedilir.">
+            <input {...f('olcuGerekcesi')} maxLength={500} required={(() => { try { return !ayniOlcu(form.oncekiOlcu!, { ayar: form.ayar, gram: sayi(form.gram,'Gram').toString(), milyem: ayarlar.ayarlar.find(a=>a.ayar===form.ayar)?.milyem ?? 0 }); } catch { return true; } })()} />
+          </Alan>}
           <div className="izgara">
             <Alan etiket="Ayar">
               <select {...f('ayar')}>
@@ -361,9 +398,20 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
             </label>
           )}
         </div>
-        <div className="liste-ozeti"><span>{liste.length} {tekilListe ? `ürün · ${seciliUrunler.length} etiket seçili` : 'stok kalemi'}</span>{tekilListe && seciliUrunler.length > 0 && <button type="button" className="metin" onClick={() => setSecili(new Set())}>Seçimi temizle</button>}</div>
+        <div className="urun-filtreleri">
+          {tekilListe && <>
+            <label>Grup<select aria-label="Ürün grubu filtresi" value={grupFiltre} onChange={e=>setGrupFiltre(e.target.value)}><option value="">Tüm gruplar</option><option value="grupsuz">Grupsuz</option>{ayarlar.gruplar.map(g=><option key={g.id} value={g.id}>{g.ad}</option>)}</select></label>
+            <label>Ayar<select aria-label="Ürün ayarı filtresi" value={ayarFiltre} onChange={e=>setAyarFiltre(e.target.value)}><option value="">Tüm ayarlar</option>{ayarlar.ayarlar.map(a=><option key={a.ayar} value={a.ayar}>{a.ayar} ayar</option>)}</select></label>
+            <label>En az gram<input aria-label="En az gram" inputMode="decimal" value={gramMin} onChange={e=>setGramMin(e.target.value)} placeholder="0,000" /></label>
+            <label>En çok gram<input aria-label="En çok gram" inputMode="decimal" value={gramMax} onChange={e=>setGramMax(e.target.value)} placeholder="Sınırsız" /></label>
+          </>}
+          <label>Sıralama<select aria-label="Ürün sıralaması" value={!tekilListe&&sira.startsWith('gram')?'kayit':sira} onChange={e=>setSira(e.target.value as UrunSirasi)}><option value="kayit">Kayıt sırası</option><option value="ad">Ad A–Z</option><option value="barkod">Barkod A–Z</option>{tekilListe&&<><option value="gramArtan">Gram artan</option><option value="gramAzalan">Gram azalan</option></>}</select></label>
+          {(arama||grupFiltre||ayarFiltre||gramMin||gramMax||sira!=='kayit')&&<button onClick={()=>{setArama('');setGrupFiltre('');setAyarFiltre('');setGramMin('');setGramMax('');setSira('kayit');}}>Filtreleri temizle</button>}
+        </div>
+        <div className="liste-ozeti"><span>{liste.length} {tekilListe ? `ürün · ${secili.size} ürün kuyrukta` : 'stok kalemi'}</span>{tekilListe && secili.size > 0 && <button type="button" className="metin" disabled={baskiHazirlaniyor||!!yazdir} onClick={kuyruguTemizle}>Seçimi temizle</button>}</div>
 
         {urunler.hata && <div className="uyari">{urunler.hata}</div>}
+        {sonuc.hata && <div className="uyari" role="alert">{sonuc.hata}</div>}
         {!liste.length ? (
           <Bos gorsel="durum-arama">{tekilListe ? <>Ürün bulunamadı. <a href="#/urunekle">Ürün ekle</a> ile ilk barkodunuzu oluşturun veya filtreleri değiştirin.</> : 'Kayıt yok.'}</Bos>
         ) : (
@@ -376,8 +424,10 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
                     <input
                       type="checkbox"
                       aria-label="Tümünü seç"
-                      checked={liste.length > 0 && liste.every((u) => secili.has(u.id))}
-                      onChange={(e) => { const checked = e.target.checked; setSecili(s => { const n = new Set(s); for (const u of liste) { if (checked) n.add(u.id); else n.delete(u.id); } return n; }); }}
+                      title="Bu sayfadaki ürünleri seç"
+                      disabled={baskiHazirlaniyor||!!yazdir}
+                      checked={sayfadakiUrunler.length > 0 && sayfadakiUrunler.every((u) => secili.has(u.id))}
+                      onChange={(e) => { const checked = e.target.checked; setSecili(s => { const n = new Set(s); for (const u of sayfadakiUrunler) { if (checked) n.add(u.id); else n.delete(u.id); } return n; }); }}
                     />}
                   </th>
                 <th>Ürün</th>
@@ -387,7 +437,7 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
               </tr>
             </thead>
             <tbody>
-              {liste.map((u) => {
+              {sayfadakiUrunler.map((u) => {
                 const fy = u.tur !== 'gram' ? fiyatDene(u) : null;
                 const stokta = D(u.miktar).gt(0);
                 const grup = u.tur === 'tekil' ? (ayarlar.gruplar.find(g => g.id === u.grupId)?.ad ?? '') : u.tur === 'adet' ? 'Ziynet' : 'Has / hurda';
@@ -399,6 +449,7 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
                         <input
                           type="checkbox"
                           aria-label={`${u.ad} etiketini seç`}
+                          disabled={baskiHazirlaniyor||!!yazdir}
                           checked={secili.has(u.id)}
                           onChange={(e) =>
                             setSecili((s) => {
@@ -422,7 +473,7 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
                       {gorunum === 'etiket' ? <span className="mono">{secili.has(u.id) ? 'Seçili' : '—'}</span> : u.tur === 'tekil' ? (
                         <button
                           onClick={() =>
-                            setForm({ ...bosForm(), id: u.id, barkod: u.barkod, ad: u.ad, grupId: u.grupId ?? '', ayar: u.ayar ?? '22', gram: u.gram ?? '', yontem: u.yontem ?? '', deger: u.deger ?? '' })
+                            setForm({ ...bosForm(), id: u.id, barkod: u.barkod, ad: u.ad, grupId: u.grupId ?? '', ayar: u.ayar ?? '22', gram: u.gram ?? '', yontem: u.yontem ?? '', deger: u.deger ?? '', oncekiOlcu: urunOlcusu(u), olcuGerekcesi: '' })
                           }
                         >
                           Düzenle
@@ -438,17 +489,28 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
             </tbody>
           </table>
         )}
+        {liste.length>0&&<div className="urun-sayfalama" aria-label="Ürün sayfaları"><span>{(etkinSayfa-1)*50+1}–{Math.min(etkinSayfa*50,liste.length)} / {liste.length} · Sayfa {etkinSayfa} / {sayfaAdedi}</span><div className="dugmeler"><button disabled={etkinSayfa<=1} onClick={()=>setSayfa(etkinSayfa-1)}>Önceki</button><button disabled={etkinSayfa>=sayfaAdedi} onClick={()=>setSayfa(etkinSayfa+1)}>Sonraki</button></div></div>}
       </section>
       {gorunum === 'etiket' && <aside className="etiket-hazirlik">
-        <h2>Etiket önizlemesi</h2>
+        <h2>Baskı kuyruğu</h2>
         <p>{ayarlar.etiket.genislikMm} × {ayarlar.etiket.yukseklikMm} mm · Code 128</p>
-        {seciliUrunler.length ? <div className="etiket-onizleme"><Etiketler urunler={seciliUrunler} genislikMm={ayarlar.etiket.genislikMm} yukseklikMm={ayarlar.etiket.yukseklikMm} dukkan={ayarlar.dukkanAdi} /></div> : <div className="etiket-bos">Listeden ürün seçin.<br />Barkodları burada göreceksiniz.</div>}
-        <button className="birincil" disabled={!seciliUrunler.length} onClick={() => setYazdir(seciliUrunler)}>Seçilen {seciliUrunler.length} etiketi yazdır</button>
+        {secili.size>0 && <>
+          <div className="etiket-kuyruk-satirlari" aria-label="Etiket baskı kuyruğu">{kuyruk.satirlar.map(s=><div className="etiket-kuyruk-satiri" key={s.id}>
+            <span><strong>{s.urun?.ad??'Listede olmayan ürün'}</strong><small className="mono">{s.urun?.barkod??s.id}</small></span>
+            <label>Adet<input aria-label={`${s.urun?.ad??s.id} etiket adedi`} type="number" min={1} max={99} step={1} value={s.adet} disabled={baskiHazirlaniyor||!!yazdir} onChange={e=>{const adet=e.target.value;setAdetler(a=>({...a,[s.id]:adet}));}} /></label>
+            <button className="simge-dugme" aria-label={`${s.urun?.ad??s.id} etiketini kuyruktan çıkar`} disabled={baskiHazirlaniyor||!!yazdir} onClick={()=>kuyruktanCikar(s.id)}><Simge ad="sil" /></button>
+          </div>)}</div>
+          <p className="etiket-kuyruk-toplami" role="status">{secili.size} ürün · {kuyruk.hatalar.length?'Adetleri kontrol edin':`${kuyruk.toplam} etiket`}</p>
+        </>}
+        {etiketHatalari.length>0 && <div className="uyari" role="alert">{etiketHatalari.map((h,i)=><p key={i}>{h}</p>)}</div>}
+        {secili.size ? (!etiketHatalari.length && <div className="etiket-onizleme" aria-label="Baskıya gidecek etiketler"><Etiketler urunler={kuyruk.etiketler} genislikMm={ayarlar.etiket.genislikMm} yukseklikMm={ayarlar.etiket.yukseklikMm} dukkan={ayarlar.dukkanAdi} dpi={ayarlar.etiket.dpi??203} /></div>) : <div className="etiket-bos">Listeden ürün seçin.<br />Barkodları burada göreceksiniz.</div>}
+        <button className="birincil" disabled={!kuyruk.toplam||etiketHatalari.length>0||!!urunler.hata||!urunler.veri||baskiHazirlaniyor||!!yazdir} onClick={()=>void etiketYazdir()}>{baskiHazirlaniyor?'Ürünler kontrol ediliyor…':yazdir?'Baskı hazırlanıyor…':`${kuyruk.toplam} etiketi yazdır`}</button>
         <small>Tekrar baskı aynı barkodu kullanır. Etiket ölçüsünü <a href="#/ayarlar">Ayarlar</a> ekranından değiştirebilirsiniz.</small>
+        <small>Baskı penceresini kapatmak kuyruğu silmez. Seçim aynı kullanıcı ve sekmede yenilemeden sonra 8 saat korunur; çıkışta temizlenir.</small>
       </aside>}
       </div>}
 
-      {yazdir && createPortal(<Etiketler urunler={yazdir} genislikMm={ayarlar.etiket.genislikMm} yukseklikMm={ayarlar.etiket.yukseklikMm} dukkan={ayarlar.dukkanAdi} />, document.body)}
+      {yazdir && createPortal(<Etiketler {...yazdir} />, document.body)}
     </div>
   );
 }

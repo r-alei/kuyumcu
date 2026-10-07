@@ -109,7 +109,7 @@ export interface Ayarlar {
   ziynetHas: Record<ZiynetBirimi, string>;
   /** Satışta kabul edilen en eski kur (dakika). */
   kurMaxDakika: number;
-  etiket: { genislikMm: number; yukseklikMm: number };
+  etiket: { genislikMm: number; yukseklikMm: number; dpi?: number };
   kurKaynagi: KurKaynagiAyari;
 }
 
@@ -197,9 +197,10 @@ export const HESAP_KASA = 'KASA';
 export const HESAP_BANKA = 'BANKA';
 export const cariHesap = (cariId: string) => `CARI:${cariId}`;
 
-export type FisTur = 'gelirGider' | 'posYatis' | 'transfer' | 'satis' | 'iade' | 'malAlis' | 'cari' | 'cariAcilis' | 'kasa' | 'stokGiris' | 'stokDuzeltme' | 'ters';
+export type FisTur = 'urunOlcu' | 'gelirGider' | 'posYatis' | 'transfer' | 'satis' | 'iade' | 'malAlis' | 'cari' | 'cariAcilis' | 'kasa' | 'stokGiris' | 'stokDuzeltme' | 'ters';
 
 export const FIS_TURLERI: Record<FisTur, string> = {
+  urunOlcu: 'Ürün ölçü düzeltmesi',
   gelirGider: 'Kategorili gelir / gider',
   posYatis: 'POS banka yatışı',
   transfer: 'Hesaplar arası transfer',

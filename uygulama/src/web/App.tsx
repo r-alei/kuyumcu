@@ -1,23 +1,32 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, type Durum } from './api';
 import { BildirimSaglayici, DurumBaglam } from './ortak';
-import { Ayarlar } from './sayfalar/Ayarlar';
-import { Cariler } from './sayfalar/Cariler';
-import { Fisler } from './sayfalar/Fisler';
-import { Kasa } from './sayfalar/Kasa';
-import { Kurlar } from './sayfalar/Kurlar';
-import { Raporlar } from './sayfalar/Raporlar';
-import { Tezgah } from './sayfalar/Tezgah';
-import { Urunler } from './sayfalar/Urunler';
-import { MalAlisi } from './sayfalar/MalAlisi';
-import { Sayim } from './sayfalar/Sayim';
 import { Simge } from './Simge';
 import markaIsaret from './assets/mizan-isaret.svg';
 import { KurSeridi } from './KurSeridi';
 import { SayfaGorselBaglam } from './SayfaGorseli';
 import { KimlikKapisi } from './KimlikKapisi';
+import { SatisTaslagiSaglayici, useSatisTaslagi } from './SatisTaslagi';
+import { EtiketKuyruguSaglayici } from './EtiketKuyrugu';
 import { ROLLER, type Kullanici } from '../shared/kimlik';
-import { Muhasebe, MUHASEBE_MENU, Giderler, PosIslemleri, ParaHesaplari, DonemKapanisi } from './sayfalar/Muhasebe';
+import { MUHASEBE_MENU } from './muhasebeMenu';
+import { ertelenenSayfa } from './SayfaYukleyici';
+
+const Ayarlar = ertelenenSayfa<object>(() => import('./sayfalar/Ayarlar').then(m => ({ default: m.Ayarlar })));
+const Cariler = ertelenenSayfa<object>(() => import('./sayfalar/Cariler').then(m => ({ default: m.Cariler })));
+const Fisler = ertelenenSayfa<object>(() => import('./sayfalar/Fisler').then(m => ({ default: m.Fisler })));
+const Kasa = ertelenenSayfa<object>(() => import('./sayfalar/Kasa').then(m => ({ default: m.Kasa })));
+const Kurlar = ertelenenSayfa<object>(() => import('./sayfalar/Kurlar').then(m => ({ default: m.Kurlar })));
+const Raporlar = ertelenenSayfa<object>(() => import('./sayfalar/Raporlar').then(m => ({ default: m.Raporlar })));
+const Tezgah = ertelenenSayfa<object>(() => import('./sayfalar/Tezgah').then(m => ({ default: m.Tezgah })));
+const Urunler = ertelenenSayfa<{ gorunum?: 'ekle' | 'liste' | 'etiket' }>(() => import('./sayfalar/Urunler').then(m => ({ default: m.Urunler })));
+const MalAlisi = ertelenenSayfa<object>(() => import('./sayfalar/MalAlisi').then(m => ({ default: m.MalAlisi })));
+const Sayim = ertelenenSayfa<object>(() => import('./sayfalar/Sayim').then(m => ({ default: m.Sayim })));
+const Muhasebe = ertelenenSayfa<object>(() => import('./sayfalar/Muhasebe').then(m => ({ default: m.Muhasebe })));
+const Giderler = ertelenenSayfa<object>(() => import('./sayfalar/Muhasebe').then(m => ({ default: m.Giderler })));
+const PosIslemleri = ertelenenSayfa<object>(() => import('./sayfalar/Muhasebe').then(m => ({ default: m.PosIslemleri })));
+const ParaHesaplari = ertelenenSayfa<object>(() => import('./sayfalar/Muhasebe').then(m => ({ default: m.ParaHesaplari })));
+const DonemKapanisi = ertelenenSayfa<object>(() => import('./sayfalar/Muhasebe').then(m => ({ default: m.DonemKapanisi })));
 
 const SAYFALAR = [
   { id: 'tezgah', ad: 'Tezgâh', simge: '◈', bilesen: Tezgah },
@@ -46,9 +55,10 @@ function hashSayfa(): SayfaId {
   return (SAYFALAR.find((s) => s.id === h)?.id ?? 'urunler') as SayfaId;
 }
 
-export function App() { return <KimlikKapisi>{(k,cikis)=><MagazaArayuzu key={k?.id??"yerel"} kullanici={k} cikis={cikis}/>}</KimlikKapisi>; }
+export function App() { return <KimlikKapisi>{(k,cikis)=><SatisTaslagiSaglayici key={k?.id??'yerel'} kullaniciId={k?.id??'yerel'}><EtiketKuyruguSaglayici kullaniciId={k?.id??'yerel'}><MagazaArayuzu kullanici={k} cikis={cikis}/></EtiketKuyruguSaglayici></SatisTaslagiSaglayici>}</KimlikKapisi>; }
 
 function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Promise<void>}) {
+  const satisTaslagi=useSatisTaslagi();
   const [sayfa, setSayfa] = useState<SayfaId>(hashSayfa());
   const [durum, setDurum] = useState<Durum | null>(null);
   const [baglanti, setBaglanti] = useState(true);
@@ -115,7 +125,7 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
               </div>
             ))}
             {gorunen.some(s => s.id === 'ayarlar') && <div className="menu-ogesi menu-ayarlar"><a href="#/ayarlar" className={etkinSayfa === 'ayarlar' ? 'aktif' : ''} aria-current={etkinSayfa === 'ayarlar' ? 'page' : undefined}><Simge ad="ayarlar" />Ayarlar</a></div>}
-            <div className="yan-alt"><span className={`nokta ${baglanti ? 'yesil' : 'kirmizi'}`} />{baglanti ? 'Mağazaya bağlı' : 'Bağlantı kesildi'}<small>{kullanici ? `${kullanici.ad} · ${ROLLER[kullanici.rol]}` : 'Yerel çalışma alanı'}</small>{kullanici && <button onClick={()=>void cikis()}>Oturumu kapat</button>}</div>
+            <div className="yan-alt"><span className={`nokta ${baglanti ? 'yesil' : 'kirmizi'}`} />{baglanti ? 'Mağazaya bağlı' : 'Bağlantı kesildi'}<small>{kullanici ? `${kullanici.ad} · ${ROLLER[kullanici.rol]}` : 'Yerel çalışma alanı'}</small>{kullanici && <button disabled={satisTaslagi.isleniyor||!!satisTaslagi.taslak.bekleyenSatis} title={satisTaslagi.taslak.bekleyenSatis?'Önce Tezgâh ekranında satış sonucunu kontrol edin.':undefined} onClick={()=>void cikis()}>Oturumu kapat</button>}</div>
           </nav>
           <div className="icerik">
             <KurSeridi baglanti={baglanti} />

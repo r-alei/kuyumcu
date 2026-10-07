@@ -5,31 +5,15 @@ import { alisTl, hurdaDegeri } from '../../shared/fiyat';
 import { D, SIFIR, sayi, tl } from '../../shared/sayi';
 import { BIRIMLER, PARA_BIRIMLERI, ZIYNET_BIRIMLERI, type BirimKod, type Cari, type Fis, type UrunDurumlu } from '../../shared/tipler';
 import type { FiyatSonucu } from '../../shared/fiyat';
-import { api } from '../api';
+import { api, ApiHatasi } from '../api';
+import type { SatisGirdisi } from '../../shared/fis';
 import { PosSecimi } from '../PosSecimi';
 import { HesapSecimi } from '../HesapSecimi';
 import { Alan, Baslik, bakiyeYaz, gramYaz, hasYaz, miktarYaz, tlYaz, useBildirim, useDurum } from '../ortak';
 import { Simge } from '../Simge';
 import { UrunGorseli } from '../UrunGorseli';
 import { NesneGorseli } from '../SayfaGorseli';
-
-interface SepetSatiri {
-  urun: UrunDurumlu;
-  fiyat: FiyatSonucu;
-  miktar: number;
-}
-interface HurdaSatiri {
-  ayar: string;
-  gram: string;
-  milyem: string;
-}
-interface OdemeSatiri {
-  posTerminalId?:string; taksit?:number;
-  hesapId?:string;
-  yontem: 'nakit' | 'banka' | 'pos';
-  birim: BirimKod;
-  miktar: string;
-}
+import { useSatisTaslagi, type OdemeSatiri } from '../SatisTaslagi';
 
 const ODEME_BIRIMLERI: BirimKod[] = [...PARA_BIRIMLERI, ...ZIYNET_BIRIMLERI];
 
@@ -48,15 +32,34 @@ export function Tezgah() {
   const [cariHatasi, setCariHatasi] = useState('');
   const [temizlemeOnayi, setTemizlemeOnayi] = useState(false);
   const [barkod, setBarkod] = useState('');
-  const [sepet, setSepet] = useState<SepetSatiri[]>([]);
-  const [hurdalar, setHurdalar] = useState<HurdaSatiri[]>([]);
-  const [paraUstuHesapId,setParaUstuHesapId]=useState<string|undefined>();
-  const [odemeler, setOdemeler] = useState<OdemeSatiri[]>([]);
+  const taslak = useSatisTaslagi();
+  const [sepet, setSepet] = taslak.alan('sepet');
+  const [hurdalar, setHurdalar] = taslak.alan('hurdalar');
+  const [paraUstuHesapId,setParaUstuHesapId]=taslak.alan('paraUstuHesapId');
+  const [odemeler, setOdemeler] = taslak.alan('odemeler');
   const [cariler, setCariler] = useState<(Cari & { bakiye: Record<string, string> })[]>([]);
-  const [cariId, setCariId] = useState('');
-  const [kalanBirimi, setKalanBirimi] = useState<'TRY' | 'HAS'>('TRY');
-  const [gonderiliyor, setGonderiliyor] = useState(false);
-  const [sonFis, setSonFis] = useState<Fis | null>(null);
+  const [cariId, setCariId] = taslak.alan('cariId');
+  const [kalanBirimi, setKalanBirimi] = taslak.alan('kalanBirimi');
+  const [bekleyenSatis,setBekleyenSatis]=taslak.alan('bekleyenSatis');
+  const [taslakKontrolGerekli,setTaslakKontrolGerekli] = useState(()=>sepet.length>0);
+  const [taslakKontrolMesaji,setTaslakKontrolMesaji] = useState('');
+  const gonderiliyor=taslak.isleniyor, setGonderiliyor=taslak.setIsleniyor;
+  const sonFis=taslak.sonFis, setSonFis=taslak.setSonFis;
+
+  async function taslagiKontrolEt() {
+    if (okumaKilidi.current || taslak.isleniyor) return;
+    okumaKilidi.current=true;setOkunuyor(true);setTaslakKontrolMesaji('');
+    try {
+      const kontrol=await Promise.all(sepet.map(async s=>{
+        const r=await api<{urun:UrunDurumlu;fiyat:FiyatSonucu|null;fiyatHata:string|null}>(`/barkod/${encodeURIComponent(s.urun.barkod)}`);
+        if(r.urun.id!==s.urun.id||!r.fiyat||D(r.urun.miktar).lt(s.miktar))throw new Error(`${s.urun.ad}: stok veya fiyat uygun değil. Ürünü çıkarın ya da tekrar okutun.`);
+        return {...s,urun:r.urun,fiyat:r.fiyat};
+      }));
+      setSepet(kontrol);await yenile();await carileriYenile();setTaslakKontrolGerekli(false);
+      setTaslakKontrolMesaji('Taslak güncel stok ve fiyatlarla kontrol edildi. Tutarları inceleyip ödemeyi onaylayın.');
+    } catch(e) {setTaslakKontrolMesaji((e as Error).message);}
+    finally {okumaKilidi.current=false;setOkunuyor(false);}
+  }
 
   useEffect(() => {
     void carileriYenile();
@@ -167,6 +170,8 @@ export function Tezgah() {
     setBarkodHatasi('');
     setSatisHatasi('');
     setBarkod('');
+    setBekleyenSatis(undefined);
+    setTaslakKontrolGerekli(false);setTaslakKontrolMesaji('');
     if (!sonucuKoru) setSonFis(null);
     barkodRef.current?.focus();
   }
@@ -178,26 +183,29 @@ export function Tezgah() {
 
   async function tamamla() {
     if (kayitKilidi.current || engel || !odemeFormu.current?.reportValidity()) return;
+    await satisGonder({
+      cariId: cariId || null,
+      kalemler: sepet.map(s=>({urunId:s.urun.id,miktar:String(s.miktar),beklenenTutar:s.fiyat.tutar})),
+      hurdalar: hurdalar.flatMap((h,i)=>h.gram?[{ayar:h.ayar,gram:h.gram,milyem:h.milyem||undefined,beklenenTutar:ozet.hurdaDetay[i]?.tutar.toFixed(2)}]:[]),
+      paraUstuHesapId,odemeler:odemeler.flatMap((o,i)=>o.miktar?[{...o,beklenenTutar:ozet.odemeDetay[i]?.toFixed(2)}]:[]),
+      kalanBirimi,beklenenHasSatis:kalanBirimi==='HAS'?kurlar.HAS?.satis:undefined,
+    });
+  }
+
+  async function satisGonder(govde:SatisGirdisi) {
+    if(kayitKilidi.current||taslak.isleniyor)return;
     kayitKilidi.current = true;
     setSatisHatasi('');
     setGonderiliyor(true);
+    setBekleyenSatis(govde);
     try {
-      const fis = await api<Fis>('/fis/satis', {
-        govde: {
-          cariId: cariId || null,
-          kalemler: sepet.map((s) => ({ urunId: s.urun.id, miktar: String(s.miktar), beklenenTutar: s.fiyat.tutar })),
-          hurdalar: hurdalar.flatMap((h, i) => h.gram ? [{ ayar: h.ayar, gram: h.gram, milyem: h.milyem || undefined, beklenenTutar: ozet.hurdaDetay[i]?.tutar.toFixed(2) }] : []),
-          paraUstuHesapId,
-          odemeler: odemeler.flatMap((o, i) => o.miktar ? [{ ...o, beklenenTutar: ozet.odemeDetay[i]?.toFixed(2) }] : []),
-          kalanBirimi,
-          beklenenHasSatis: kalanBirimi === 'HAS' ? kurlar.HAS?.satis : undefined,
-        },
-      });
+      const fis = await api<Fis>('/fis/satis', {govde});
       setSonFis(fis);
       bildir(`Fiş #${fis.no} kaydedildi.`);
       temizle(true);
       void carileriYenile();
     } catch (e) {
+      if(e instanceof ApiHatasi && e.status && e.status<500 && ![401,403].includes(e.status))setBekleyenSatis(undefined);
       setSatisHatasi((e as Error).message);
       bildir((e as Error).message, 'hata');
       void yenile();
@@ -209,13 +217,17 @@ export function Tezgah() {
 
   const seciliCari = cariler.find((c) => c.id === cariId);
   const kalanPozitif = ozet.kalan.gt(0);
-  const engel = !sepet.length || gonderiliyor || okunuyor || ozet.hatalar.length > 0 || (!cariId && kalanPozitif);
+  const engel = !sepet.length || !!bekleyenSatis || gonderiliyor || taslak.isleniyor || taslakKontrolGerekli || okunuyor || ozet.hatalar.length > 0 || (!cariId && kalanPozitif);
   const odemeEkle = (yontem: OdemeSatiri['yontem']) => kalaniKapat(yontem);
   const odemeyiDegistir = (i: number, alanlar: Partial<OdemeSatiri>) => setOdemeler(x => x.map((y, j) => j === i ? { ...y, ...alanlar } : y));
 
   return (
     <>
       <Baslik baslik="Tezgâh" />
+      {taslak.depoHatasi && <p className="uyari" role="alert">Taslak bu oturumda korunuyor; tarayıcı deposu kullanılamadığı için sayfa yenilenirse kaybolabilir.</p>}
+      {bekleyenSatis && <div className="uyari" role="alert">Önceki satışın sonucu henüz doğrulanamadı. Yeni işlem başlatmadan aynı satışın sonucunu kontrol edin. <button disabled={gonderiliyor} onClick={()=>void satisGonder(bekleyenSatis)}>Önceki satış sonucunu kontrol et</button></div>}
+      {taslakKontrolGerekli && !bekleyenSatis && <div className="uyari" role="status">Satış taslağı korundu. Devam etmeden stok ve güncel fiyatları kontrol edin. <button disabled={okunuyor||taslak.isleniyor} onClick={()=>void taslagiKontrolEt()}>Taslağı kontrol et</button></div>}
+      {taslakKontrolMesaji && <p role="status">{taslakKontrolMesaji}</p>}
       {sonFis && <div className="basari-panel satis-sonucu" role="status">
         <Simge ad="tik" />
         <div><strong>Fiş #{sonFis.no} kaydedildi.</strong><span>Toplam {tlYaz(String(sonFis.ozet.toplam))}
@@ -223,7 +235,7 @@ export function Tezgah() {
           {Boolean(sonFis.ozet.kalanYazilan) && <> · Cariye yazılan: {miktarYaz((sonFis.ozet.kalanYazilan as { birim: BirimKod; miktar: string }).birim, (sonFis.ozet.kalanYazilan as { birim: BirimKod; miktar: string }).miktar)}</>}
         </span></div>
       </div>}
-      <fieldset className="tezgah-islem-alani" disabled={gonderiliyor}>
+      <fieldset className="tezgah-islem-alani" disabled={gonderiliyor||!!bekleyenSatis}>
         <section className="sepet-bolumu satis-urun-alani" aria-label="Satış ürünleri">
           <form onSubmit={okut} className="barkod-formu" aria-busy={okunuyor}>
             <Simge ad="barkod" />
@@ -271,7 +283,7 @@ export function Tezgah() {
       {odemeAcik && createPortal(
         <dialog ref={odemePenceresi} className="satis-odeme-penceresi" aria-labelledby="satis-odeme-baslik" onCancel={e => { e.preventDefault(); if (!gonderiliyor) setOdemeAcik(false); }}>
           <form ref={odemeFormu} className="odeme-bolumu satis-odeme-alani" onSubmit={e => e.preventDefault()}>
-            <fieldset disabled={gonderiliyor}>
+            <fieldset disabled={gonderiliyor||!!bekleyenSatis}>
               <div className="satis-pencere-duzeni">
               <header className="satis-pencere-basligi"><div><h2 id="satis-odeme-baslik">Ödeme</h2><span>{sepet.length} ürün satırı</span></div>
                 <button type="button" className="simge-dugme" aria-label="Ödeme penceresini kapat" onClick={() => setOdemeAcik(false)}>×</button>

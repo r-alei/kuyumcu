@@ -78,8 +78,9 @@ export function Ayarlar() {
             <input type="number" min={10} value={a.etiket.genislikMm} onChange={(e) => guncelle((x) => (x.etiket.genislikMm = Number(e.target.value)))} />
           </Alan>
           <Alan etiket="Etiket yüksekliği (mm)">
-            <input type="number" min={5} value={a.etiket.yukseklikMm} onChange={(e) => guncelle((x) => (x.etiket.yukseklikMm = Number(e.target.value)))} />
+            <input type="number" min={10} value={a.etiket.yukseklikMm} onChange={(e) => guncelle((x) => (x.etiket.yukseklikMm = Number(e.target.value)))} />
           </Alan>
+          <Alan etiket="Etiket yazıcı çözünürlüğü" ipucu="Yazıcının dpi değeriyle eşleştirin; fiziksel baskı provası gerekir."><select value={a.etiket.dpi??203} onChange={e=>guncelle(x=>(x.etiket.dpi=Number(e.target.value)))}>{[203,300,600].map(d=><option key={d} value={d}>{d} dpi</option>)}</select></Alan>
         </div>
       </section>
 

@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
-import { constants, copyFileSync, mkdirSync, readdirSync, lstatSync, unlinkSync, openSync, readSync, closeSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { constants, copyFileSync, mkdirSync, readdirSync, lstatSync, unlinkSync, openSync, readSync, closeSync, renameSync, realpathSync, existsSync, fsyncSync } from 'node:fs';
+import { dirname, join, resolve, relative, isAbsolute, parse, sep } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { D, hata, IsHatasi } from '../shared/sayi';
 import type { Magaza } from './magaza';
@@ -8,6 +8,8 @@ import { GUNCEL_SEMA_SURUMU } from './sema';
 
 const gun = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
 const AD = /^(?:auto|elle|surum-\d{1,3})-[a-zA-Z0-9-]+\.db$/;
+const kopyaZamani=(ad:string,mtime:Date)=>{const m=/^(?:auto|elle)-\d{4}-\d{2}-\d{2}-(\d{10,16})-/.exec(ad);return m&&Number.isFinite(Number(m[1]))?new Date(Number(m[1])).toISOString():mtime.toISOString();};
+const disarida=(kok:string,hedef:string)=>{const r=relative(kok,hedef);return r==='..'||r.startsWith('..'+sep)||isAbsolute(r);};
 type Satir = Record<string, unknown>;
 
 function ozet(db: DatabaseSync) {
@@ -69,12 +71,72 @@ export class Yedekler {
   readonly dizin: string;
   readonly kurtarmaDizini: string;
   sonHata: string | null = null;
-  constructor(private magaza: Magaza) {
+  private disSonHata: string | null = null;
+  private disSonBasari: string | null = null;
+  private kontrolOnbellegi = new Map<string,{kimlik:string;kontrol:ReturnType<typeof yedekDogrula>}>();
+  readonly disDizin: string | null;
+  constructor(private magaza: Magaza, secenek: { disDizin?: string } = {}) {
     if (magaza.yol === ':memory:') hata('Bellek içi mağaza için disk yedeği kullanılamaz.');
     const kok = dirname(resolve(magaza.yol));
     this.dizin = join(kok, 'yedekler'); this.kurtarmaDizini = join(kok, 'kurtarma');
     mkdirSync(this.dizin, { recursive: true });
     if (lstatSync(this.dizin).isSymbolicLink()) hata('Yedek dizini bir bağlantı olamaz.');
+    // Ayrı defterlerin kopya ve saklama politikaları aynı kullanıcı klasöründe karışmaz.
+    this.disDizin=secenek.disDizin?join(resolve(secenek.disDizin),'magaza-'+createHash('sha256').update(resolve(magaza.yol)).digest('hex').slice(0,16)):null;
+    if(this.disDizin) {
+      if(!disarida(kok,this.disDizin))hata('İkinci yedek hedefi canlı veri klasörünün dışında olmalı.');
+    }
+  }
+
+  disDurumu() { return { hedef:this.disDizin, sonBasari:this.disSonBasari, sonHata:this.disSonHata,
+    ayniSurucu:this.disDizin?parse(resolve(this.magaza.yol)).root.toLowerCase()===parse(this.disDizin).root.toLowerCase():null }; }
+
+  private kontrol(yol:string) {
+    const st=lstatSync(yol),kimlik=[st.size,st.mtimeMs,st.ctimeMs,st.ino].join(':');
+    const eski=this.kontrolOnbellegi.get(yol);if(eski?.kimlik===kimlik)return eski.kontrol;
+    const kontrol=yedekDogrula(yol);this.kontrolOnbellegi.set(yol,{kimlik,kontrol});return kontrol;
+  }
+
+  private sakla(dizin:string,kopyalar:{ad:string;zaman:string}[]) {
+    const gunler=new Set<string>();
+    for(const y of [...kopyalar].sort((a,b)=>b.zaman.localeCompare(a.zaman))) {
+      const tarih=y.ad.slice(5,15),yakin=Date.now()-Date.parse(y.zaman)<48*3600_000;
+      const gunluk=!gunler.has(tarih)&&gunler.size<30;
+      if(gunluk)gunler.add(tarih);
+      if(!yakin&&!gunluk){const yol=join(dizin,y.ad);unlinkSync(yol);this.kontrolOnbellegi.delete(yol);}
+    }
+  }
+
+  private disKopyala(ad:string) {
+    if(!this.disDizin)return;
+    let gecici:string|undefined;
+    try {
+      mkdirSync(this.disDizin,{recursive:true});
+      const kok=realpathSync(dirname(resolve(this.magaza.yol))),hedefKok=realpathSync(this.disDizin);
+      if(!disarida(kok,hedefKok))hata('İkinci yedek hedefi canlı veri klasörüne yönleniyor.');
+      if(lstatSync(this.disDizin).isSymbolicLink())hata('İkinci yedek klasörü bağlantı olamaz.');
+      const kaynak=this.dosyaYolu(ad),ilk=this.kontrol(kaynak),hedef=join(this.disDizin,ad);
+      if(existsSync(hedef)) {
+        if(!lstatSync(hedef).isFile()||lstatSync(hedef).isSymbolicLink()||this.kontrol(hedef).sha256!==ilk.sha256)hata('İkinci yedek kopyası kaynakla eşleşmiyor.');
+      } else {
+        gecici=join(this.disDizin,ad+'.'+randomUUID()+'.pending');
+        copyFileSync(kaynak,gecici,constants.COPYFILE_EXCL);
+        const fd=openSync(gecici,'r+');try{fsyncSync(fd);}finally{closeSync(fd);}
+        if(yedekDogrula(gecici).sha256!==ilk.sha256)hata('İkinci yedek kopyası doğrulanamadı.');
+        renameSync(gecici,hedef);gecici=undefined;
+      }
+      this.disSonBasari=new Date().toISOString();this.disSonHata=null;
+      const kopyalar=readdirSync(this.disDizin).filter(ad=>AD.test(ad)&&ad.startsWith('auto-')).flatMap(ad=>{
+        const yol=join(this.disDizin!,ad),st=lstatSync(yol);
+        if(!st.isFile()||st.isSymbolicLink())return [];
+        try{this.kontrol(yol);return [{ad,zaman:kopyaZamani(ad,st.mtime)}];}catch{return [];}
+      });
+      this.sakla(this.disDizin,kopyalar);
+    } catch(e) {this.disSonHata=(e as Error).message;}
+    finally {
+      try {if(gecici&&existsSync(gecici))unlinkSync(gecici);}
+      catch(e) {this.disSonHata=[this.disSonHata,'Geçici ikinci kopya temizlenemedi: '+(e as Error).message].filter(Boolean).join(' ');}
+    }
   }
 
   dosyaYolu(ad: string) {
@@ -91,8 +153,8 @@ export class Yedekler {
     return readdirSync(this.dizin).filter(ad => AD.test(ad)).map(ad => {
       const tur = ad.startsWith('auto-') ? 'otomatik' : ad.startsWith('elle-') ? 'elle' : 'gecis';
       try {
-        const yol = this.dosyaYolu(ad); const st = lstatSync(yol); const kontrol = yedekDogrula(yol);
-        return { ad, tur, zaman: st.mtime.toISOString(), boyut: st.size, gecerli: true, kontrol, hata: null };
+        const yol = this.dosyaYolu(ad); const st = lstatSync(yol); const kontrol = this.kontrol(yol);
+        return { ad, tur, zaman: kopyaZamani(ad,st.mtime), boyut: st.size, gecerli: true, kontrol, hata: null };
       } catch { return { ad, tur, zaman: '', boyut: 0, gecerli: false, kontrol: null, hata: 'Yedek doğrulanamadı. Kurtarma için kullanılamaz.' }; }
     }).sort((a, b) => b.zaman.localeCompare(a.zaman));
   }
@@ -106,6 +168,7 @@ export class Yedekler {
       const kontrol = yedekDogrula(yol);
       if (JSON.stringify(once) !== JSON.stringify(kontrol.ozet)) hata('Yedek ile mağaza bakiyeleri eşleşmiyor.');
       this.sonHata = null;
+      this.disKopyala(ad);
       return { ad, tur: tur === 'auto' ? 'otomatik' : 'elle', zaman: new Date().toISOString(), boyut: lstatSync(yol).size, gecerli: true, kontrol, hata: null };
     } catch (e) { unlinkSync(yol); throw e; }
   }
@@ -126,14 +189,15 @@ export class Yedekler {
     } catch (e) { unlinkSync(hedef); throw e; }
   }
 
-  /** Başlangıçta ve saatte bir kontrol; Türkiye takvim günü başına bir yedek. */
+  /** Başlangıçta ve saatte bir: son başarılı kopya bir saatten eskiyse yeni nokta. */
   gunlukKontrol() {
     try {
-      const bugun = this.liste().some(y => y.ad.startsWith(`auto-${gun()}-`) && y.gecerli);
-      if (!bugun) this.olustur('auto');
+      const son=this.liste().find(y=>y.tur==='otomatik'&&y.gecerli);
+      if(!son||Date.now()-Date.parse(son.zaman)>=60*60_000||!son.ad.startsWith(`auto-${gun()}-`))this.olustur('auto');
+      else this.disKopyala(son.ad);
       const otomatik = this.liste().filter(y => y.tur === 'otomatik' && y.gecerli);
-      // Yalnız doğrulanmış otomatik yedekleri temizle; elle/geçiş/bozuk dosyaları koru.
-      for (const y of otomatik.slice(30)) unlinkSync(this.dosyaYolu(y.ad));
+      // Son 48 saat + son 30 takvim gününün en yeni noktası. Elle/geçiş/bozuk korunur.
+      this.sakla(this.dizin,otomatik);
       this.sonHata = null;
     } catch (e) { this.sonHata = (e as Error).message; }
   }

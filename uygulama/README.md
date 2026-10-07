@@ -2,7 +2,7 @@
 
 Kuyumcu için **has (saf altın) tabanlı** yönetim programı: tezgâh satışı, çok birimli cari defter, kasa, stok, barkod etiketi, has raporu ve altın pozisyonu.
 
-**Güncel durum — 7 Ekim 2026:** Yeni sohbette önce kökteki [AGENTS.md](../AGENTS.md) ve [proje haritası / sohbet devri](../belgeler/28-proje-haritasi-ve-sohbet-devri.md) okunur. 17 sayfanın dosyaları, 87 API yolu, veri/görsel konumları, kullanıcı kararları ve açık işler orada eşleştirilmiştir. Son kod doğrulaması **31 dosyada 270 başarılı test ve başarılı üretim derlemesidir**.
+**Güncel durum — 8 Ekim 2026:** Yeni sohbette önce kökteki [AGENTS.md](../AGENTS.md) ve [proje haritası / sohbet devri](../belgeler/28-proje-haritasi-ve-sohbet-devri.md) okunur. 17 sayfanın dosyaları, 91 API yolu, veri/görsel konumları, kullanıcı kararları ve açık işler orada eşleştirilmiştir. Son kod doğrulaması **43 dosyada 318 başarılı test ve başarılı üretim derlemesidir**. [Mantık düzeltmeleri ve sınırları](../belgeler/30-mantik-duzeltmeleri-ve-dogrulama.md): gerekçeli ölçü fişi, kullanıcıya bağlı satış taslağı/sonuç kontrolü, ölçülü barkod, fiş sayfalaması, saatlik yedek ve HTTPS ağ erişimi. [Etiket adedi ve kuyruk](../belgeler/31-etiket-adetleri-ve-baski-kuyrugu.md) ile [ürün filtreleri/sayfalama ve seçim devamı](../belgeler/32-urun-filtreleri-sayfalama-ve-secim-devami.md) da uygulanmıştır.
 
 Tezgâh sol menüde ilk sıradadır; ürün ekle, ürün listesi ve barkod/etiket ardından gelir. Ana ekranın varsayılan rotası ürün listesidir. Üstte tekrarlanan üçlü adım navigasyonu kaldırıldı. Satış tek ürün tablosundadır; **Ödemeye geç** geniş ödeme penceresini açar. Ayrıntılar: [son satış arayüzü](../belgeler/27-tezgah-kullanilabilirligi.md). Mağaza ve Muhasebe ayrı çalışma alanlarıdır.
 
@@ -47,9 +47,9 @@ Geliştirme sırasında (kod değişince kendiliğinden yenilenir): `npm run dev
 | `npm test` | Otomatik testler |
 | `npm run build` | Tür kontrolü + arayüz derleme |
 
-**Veriler:** `veri/kuyumcu.db` dosyasında (SQLite). Günlük otomatik ve elle tutarlı yedekleme vardır; Ayarlar → Yedekler ekranından indirme ve ayrı kurtarma kopyası oluşturulur. Varsayılan yedek dizini aynı bilgisayardadır; cihaz dışında kopya tutun.
+**Veriler:** `veri/kuyumcu.db` dosyasında (SQLite). Sunucu çalışırken başlangıçta ve saatlik kontrolde otomatik tutarlı yedek alınır; son 48 saat noktaları ve son 30 yedek gününün en yeni noktası korunur. Elle yedekler bu politikayla silinmez. Ayarlar → Yedekler ekranından indirme ve ayrı kurtarma kopyası oluşturulur. İkinci kopya varsayılanı kullanıcı ana klasöründeki `Kuyumcu Yedekleri/magaza-<kimlik>` dizinidir. Harici disk/ağ klasörü için `KUYUMCU_YEDEK_HEDEF` tam hedef yoluna ayarlanır. Yerel kopya ikinci hedef hatasında korunur; hedef/son başarı/hata ekranda görünür. Aynı bilgisayardaki ikinci klasör cihaz arızasına karşı bağımsız yedek sayılmaz.
 
-**Diğer cihazlar:** Varsayılan olarak yalnız bu bilgisayardan erişilir. Aynı ağdaki tablet/telefon için `$env:KUYUMCU_AG='1'; npm start`. Yönetici, muhasebe ve kasiyer rolleriyle kullanıcı girişi vardır. İlk yönetici kurulumu sunucu bilgisayarında localhost üzerinden yapılır.
+**Diğer cihazlar:** Varsayılan olarak yalnız bu bilgisayardan erişilir. LAN için `KUYUMCU_AG=1` yanında `KUYUMCU_TLS_SERTIFIKA` (PEM sertifika/zincir dosyası) ve `KUYUMCU_TLS_ANAHTAR` (PEM özel anahtar dosyası) gerekir. Sertifika kullanılacak adresi kapsamalı ve cihazlarca güvenilir olmalı; sunucu HTTPS ile açılır. Eksik/geçersiz TLS yapılandırması DB açılmadan reddedilir. `tests/fixtures/` anahtar/sertifikası üretimde kullanılmaz. Yönetici, muhasebe ve kasiyer rolleriyle kullanıcı girişi vardır. İlk yönetici kurulumu sunucu bilgisayarında localhost üzerinden yapılır.
 
 ## İlk kurulum adımları
 
@@ -79,6 +79,9 @@ Güncel doğrulama: 28 dosyada 242 otomatik test ve tür kontrolü/derleme başa
 - **Okutulan fiyat ile kesinleşen fiyat aynı olmalı.** Arada kur değişirse satış durur, ürün yeniden okutulur.
 - **Bakiyeler hareketlerden hesaplanır**, ayrıca saklanmaz. TL, döviz, has ve ziynet birbirine kendiliğinden çevrilmez.
 - **Fiş silinmez, değiştirilmez.** Hata → Fişler → İptal et (ters fiş). Veritabanı tetikleyicileri de bunu zorlar.
+- **Fiziksel ölçü gerekçeyle düzeltilir.** Stoktaki tekil ürünün gram/ayar değişimi eski/yeni ölçü ve has farkını ayrı fişte tutar; adet ve alış maliyeti değişmez. Açık sayım, kapalı gün ve satılmış ürün engelleri vardır.
+- **Satış taslağı aynı kullanıcı/sekmede korunur.** Menü geçişi ve yenileme girişleri korur; dönüşte stok/fiyat kontrolü gerekir. Normal taslak 8 saat geçerlidir; belirsiz satış sonucu aynı işlem anahtarıyla kontrol edilir. Başarı/açık çıkış temizler. Sekme/cihazlar arasında paylaşılmaz.
+- **Barkod dar etikete sıkıştırılmaz.** Ayarlar'da ölçü ve 203/300/600 dpi profili seçilir. Gerçek modül/boşluk genişliği sığmıyorsa baskı engellenir. Fiziksel yazıcı/okuyucu provası ayrıca gerekir.
 - **Fiziksel altın stokta, para kasada.** Müşteriden alınan hurda/ziynet stoka girer; kasa yalnız TL/USD/EUR tutar.
 - **Has raporu** = stok + cari altın + (kasa, banka ve para alacak/borçları güncel kurla has'a çevrilmiş).
 - **Altın pozisyonu** = stoktaki altın + carilerdeki net altın (kur gerektirmez). Negatifse altın yükselince zarar edilir.
@@ -100,4 +103,8 @@ tests/        Otomatik testler
 
 ## Kalan kapsam
 
-Etiket kopya adedi/kuyruğu, ürün toplu aktarımı ve gelişmiş filtreler, kalıcı taslak, ürün fotoğrafı/konumu, ekstre çıktıları ve eksiksiz fiş sayfalaması. Bulut/çoklu şube, e-fatura, tamir/sipariş, TV fiyat panosu, kamera/terazi bağlantısı ayrıca kapsam gerektirir. Mevcut stok sayımı, maliyet, POS, gider, dönem kapanışı, kullanıcı/rol ve yedek işlevleri kodda vardır. Başlangıç milyem ve ziynet değerleri örnektir; mağazanın kendi değerleriyle doğrulanmalıdır.
+Tekil ürün Excel/CSV açılış aktarımı, önizleme, şablon ve çıktı uygulanmıştır; ayrıntılar [33 numaralı kayıtta](../belgeler/33-urun-excel-csv-aktarimi.md). Toptancı maliyeti/borcu Mal alışı ekranından kaydedilir. Gerçek Excel/indirme kontrolü açık; cari dönem ve ekstre çıktısı uygulanmıştır. Grup/ayar/gram filtreleri, sıralama ve 50 satırlık istemci sayfalaması uygulanmıştır. Ürün/etiket seçimi aynı kullanıcı/sekmede 8 saat yenileme sonrası korunur; açık çıkış temizler. Filtre ayarları yenilemede varsayılana döner. Satış taslağı ve fiş sayfalaması/tarih/no filtresi uygulanmıştır. [Etiket adedi ve baskı kuyruğu](../belgeler/31-etiket-adetleri-ve-baski-kuyrugu.md) ürün başına 1–99 kopyayı ve iş başına en çok 500 etiketi aynı sıralı önizleme/baskıyla sunar. Fiziksel dış ortam yedeği ve canlı kurtarma provası, yazıcı/okuyucu, gerçek tarayıcı/mobil ve saha mutabakatı açık. Ürün fotoğrafı/konumu kullanıcı tercihine bağlıdır. Bulut/çoklu şube, e-fatura, tamir/sipariş, TV fiyat panosu, kamera/terazi bağlantısı ayrıca kapsam gerektirir. Mevcut stok sayımı, maliyet, POS, gider, dönem kapanışı, kullanıcı/rol ve yedek işlevleri kodda vardır. Başlangıç milyem ve ziynet değerleri örnektir; mağazanın kendi değerleriyle doğrulanmalıdır.
+
+Cari kart → Ekstre: başlangıç/bitiş tarihleri; devir, dönem net hareketi ve dönem sonu bakiyesi. Excel/CSV indirmesi yönetici/muhasebede; hesap değişirse yenileme istenir. [34 numaralı kayıt](../belgeler/34-cari-tarih-filtresi-ve-ekstre-ciktisi.md). Gerçek tarayıcı/Excel/saha kontrolü açık.
+
+Ekranlar açılırken yüklenir; yükleme hatasında menü açık kalır ve tekrar deneme vardır. Üretim JS giriş + ürün ekranı toplamı 392,19 kB (önce 551,53 kB); bu dosya ölçümü gerçek açılış süresi değildir. `npm run build` ardından `npm run build:rapor` ile ölçüm tekrarlanır. [35 numaralı kayıt](../belgeler/35-js-bolumleme-ve-yukleme-dayanikliligi.md).

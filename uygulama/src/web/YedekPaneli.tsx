@@ -11,7 +11,7 @@ interface Kurtarma { kaynak: string; dizin: string; dosya: string; kontrol: NonN
 
 export function YedekPaneli() {
   const bildir = useBildirim();
-  const veri = useVeri(() => api<{ liste: Yedek[]; sonHata: string | null; otomatikSaklama: number }>('/yedekler'), []);
+  const veri = useVeri(() => api<{ liste: Yedek[]; sonHata: string | null; otomatikSaklama: number; saatlikSaklama: number; disYedek: {hedef:string|null;sonBasari:string|null;sonHata:string|null;ayniSurucu:boolean|null} }>('/yedekler'), []);
   const [mesgul, setMesgul] = useState(false);
   const [kurtarma, setKurtarma] = useState<Kurtarma | null>(null);
   async function olustur() {
@@ -27,9 +27,10 @@ export function YedekPaneli() {
     finally { setMesgul(false); }
   }
   return <section className="panel">
-    <div className="bolum-baslik"><div><h2 className="gorselli-alt-baslik"><NesneGorseli ad="durum-yedek" />Yedek ve kurtarma</h2><p className="aciklama">Uygulama çalışırken her gün otomatik yedek alınır; son 30 otomatik yedek saklanır. Elle ve sürüm geçişi yedekleri korunur.</p></div>
+    <div className="bolum-baslik"><div><h2 className="gorselli-alt-baslik"><NesneGorseli ad="durum-yedek" />Yedek ve kurtarma</h2><p className="aciklama">Uygulama çalışırken saatte bir yedek alınır. Son 48 saatin noktaları ve son 30 günün günlük noktaları saklanır. Elle ve sürüm geçişi yedekleri korunur.</p></div>
       <button className="birincil" disabled={mesgul} onClick={olustur}>{mesgul ? 'İşleniyor…' : 'Şimdi yedek al'}</button></div>
     <p className="aciklama">Yedekler bu bilgisayardadır. İndirerek başka bir diskte de saklayın. Kurtarma, seçilen yedeği ayrı bir klasöre açar; mevcut defteri değiştirmez.</p>
+    {veri.veri?.disYedek && <div role="status"><p>İkinci kopya: {veri.veri.disYedek.hedef??'Hedef ayarlanmamış'}{veri.veri.disYedek.sonBasari&&` · Son kontrol: ${zamanYaz(veri.veri.disYedek.sonBasari)}`}</p>{veri.veri.disYedek.ayniSurucu&&<p className="aciklama">İkinci kopya aynı sürücüde. Disk arızasına karşı ayrıca harici ortamda saklayın.</p>}{veri.veri.disYedek.sonHata&&<p className="kirmizi-yazi" role="alert">İkinci kopya başarısız: {veri.veri.disYedek.sonHata}. Yerel yedek korunur.</p>}</div>}
     {veri.hata && <p className="kirmizi-yazi">{veri.hata}</p>}
     {veri.veri?.sonHata && <p className="kirmizi-yazi">Son otomatik yedekleme başarısız: {veri.veri.sonHata}</p>}
     <div className="tablo-kaydir"><table className="tablo"><thead><tr><th>Yedek zamanı</th><th>Tür</th><th className="sag">Fiş / cari / ürün</th><th>Kontrol</th><th>İşlem</th></tr></thead><tbody>

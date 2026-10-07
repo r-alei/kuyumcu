@@ -1,18 +1,15 @@
 // Cariler (defter): müşteri/toptancı kartları, çok birimli bakiye, ekstre ve al/ver.
 import { useState } from 'react';
 import { D } from '../../shared/sayi';
-import { BIRIMLER, BIRIM_KODLARI, FIS_TURLERI, PARA_BIRIMLERI, ZIYNET_BIRIMLERI, type UrunDurumlu, type BirimKod, type Cari, type CariTur, type FisTur } from '../../shared/tipler';
+import { BIRIMLER, BIRIM_KODLARI, PARA_BIRIMLERI, ZIYNET_BIRIMLERI, type UrunDurumlu, type BirimKod, type Cari, type CariTur } from '../../shared/tipler';
 import { api } from '../api';
 import { HesapSecimi } from '../HesapSecimi';
+import { CariEkstrePaneli } from '../CariEkstrePaneli';
+import type { CariEkstre } from '../../shared/cariEkstre';
 import { CariMutabakatPaneli } from '../CariMutabakatPaneli';
-import { Alan, Baslik, Bos, miktarYaz, useBildirim, useDurum, useVeri, zamanYaz } from '../ortak';
+import { Alan, Baslik, Bos, miktarYaz, useBildirim, useDurum, useVeri } from '../ortak';
 
 type CariBakiyeli = Cari & { bakiye: Partial<Record<BirimKod, string>> };
-interface Ekstre {
-  cari: Cari;
-  bakiye: Partial<Record<BirimKod, string>>;
-  hareketler: { fisId: string; fisNo: number; fisTur: FisTur; zaman: string; birim: BirimKod; miktar: string; bakiye: string; aciklama: string; iptal: boolean }[];
-}
 const TURLER: Record<CariTur, string> = { musteri: 'Müşteri', toptanci: 'Toptancı', ikisi: 'Müşteri + toptancı' };
 
 function BakiyeRozetleri({ bakiye }: { bakiye: Partial<Record<BirimKod, string>> }) {
@@ -144,7 +141,7 @@ interface AlVerForm {
 function CariDetay({ id, onDegisti, onDuzenle }: { id: string; onDegisti: () => void; onDuzenle: (c: Cari) => void }) {
   const { durum } = useDurum();
   const bildir = useBildirim();
-  const ekstre = useVeri(() => api<Ekstre>(`/cariler/${id}`), [id]);
+  const ekstre = useVeri(() => api<CariEkstre>(`/cariler/${id}`), [id]);
   const stok = useVeri(() => api<UrunDurumlu[]>('/urunler'), [id]);
   const [f, setF] = useState<AlVerForm>({ yon: 'al', tur: 'para', birim: 'TRY', miktar: '', yontem: 'nakit', ayar: '22', milyem: '', aciklama: '' });
   const [gonder, setGonder] = useState(false);
@@ -274,39 +271,7 @@ function CariDetay({ id, onDegisti, onDuzenle }: { id: string; onDegisti: () => 
         </div>
       </form>
 
-      <div className="panel">
-        <h2>Ekstre</h2>
-        {!hareketler.length ? (
-          <Bos>Hareket yok.</Bos>
-        ) : (
-          <table className="tablo">
-            <thead>
-              <tr>
-                <th>Fiş</th>
-                <th>Açıklama</th>
-                <th className="sag">Hareket</th>
-                <th className="sag">Bakiye</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...hareketler].reverse().map((h, i) => (
-                <tr key={i} className={h.iptal ? 'soluk' : ''}>
-                  <td>
-                    #{h.fisNo}
-                    <small>{zamanYaz(h.zaman)}</small>
-                  </td>
-                  <td>
-                    {h.aciklama}
-                    <small>{FIS_TURLERI[h.fisTur]}{h.iptal ? ' · iptal edildi' : ''}</small>
-                  </td>
-                  <td className={`sag ${D(h.miktar).gt(0) ? '' : 'yesil-yazi'}`}>{miktarYaz(h.birim, h.miktar)}</td>
-                  <td className="sag">{miktarYaz(h.birim, h.bakiye)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <CariEkstrePaneli id={id} surum={ekstre.veri.ozetKimligi} />
     </>
   );
 }

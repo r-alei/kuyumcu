@@ -55,7 +55,26 @@
 .etiket-hazirlik > button { width: 100%; margin-top: 20px; }
 .etiket-onizleme { overflow: auto; max-height: 460px; margin-top: 20px; padding: 4px; }
 .etiket-onizleme .etiket-alani { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
-.etiket-onizleme .etiket { box-sizing: content-box; background: #fff; flex: 0 0 auto; box-shadow: 0 1px 5px #30343b20; }
+.etiket-onizleme .etiket { box-sizing: border-box; background: #fff; flex: 0 0 auto; box-shadow: 0 1px 5px #30343b20; }
+.etiket-kuyruk-satirlari { max-height: 220px; overflow: auto; }
+.etiket-kuyruk-satiri { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+.etiket-kuyruk-satiri > span { flex: 1; min-width: 0; }
+.etiket-kuyruk-satiri strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.etiket-kuyruk-satiri small { display: block; color: var(--soluk); font-size: 10px; }
+.etiket-kuyruk-satiri label { width: 58px; flex-shrink: 0; font-size: 10px; }
+.etiket-kuyruk-satiri input { width: 100%; padding: 5px; }
+.etiket-hazirlik .etiket-kuyruk-toplami { color: var(--yazi); font-weight: 600; }
+.urun-filtreleri { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 10px 0; }
+.urun-filtreleri label { font-size: 11px; color: var(--soluk); min-width: 90px; }
+.urun-filtreleri input, .urun-filtreleri select { display: block; padding: 6px 8px; max-width: 160px; }
+.urun-filtreleri input { width: 110px; }
+.urun-sayfalama { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-top: 12px; font-size: 12px; color: var(--soluk); }
+.urun-aktarim { margin-bottom: 16px; }
+.urun-aktarim summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.urun-aktarim p, .urun-aktarim > small { font-size: 12px; color: var(--soluk); }
+.urun-aktarim > label { display: block; margin: 12px 0; font-size: 12px; }
+.urun-aktarim > label > input:not([type=checkbox]) { display: block; margin-top: 5px; max-width: 420px; }
+.aktarim-onizleme { max-height: 300px; overflow: auto; margin: 12px 0; }
 .etiket-bos { border: 0; background: var(--gumus); border-radius: 7px; padding: 38px 16px; margin-top: 22px; color: var(--soluk); line-height: 1.8; font-size: 13px; text-align: center; }
 .muhasebe-liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .muhasebe-liste a { display: flex; align-items: center; gap: 18px; padding: 25px 20px; border: 0; border-radius: 8px; background: var(--kart); text-decoration: none; color: var(--yazi); }

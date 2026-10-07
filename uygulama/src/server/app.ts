@@ -13,11 +13,15 @@ import { dovizDurumu } from './doviz';
 import type { Magaza } from './magaza';
 import { istekSemalari, sorguSemalari, takvimTarihi } from './istekSemalari';
 import type { Yedekler } from './yedek';
+import type { ServerOptions } from 'node:https';
+import { urunDosyasiniOku, urunDosyasiOlustur } from './urunDosyasi';
+import { cariEkstreDosyasi } from './cariEkstreDosyasi';
 
 type Govde = Record<string, any>;
 
-export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunluk?: boolean; yedekler?: Yedekler; kimlik?: boolean } = {}): FastifyInstance {
-  const app = Fastify({ logger: secenek.gunluk ? { level: 'info' } : false, bodyLimit: 1_000_000, ajv: { customOptions: { coerceTypes: false, removeAdditional: false, formats: { 'takvim-tarihi': { type: 'string', validate: takvimTarihi } } } } });
+export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunluk?: boolean; yedekler?: Yedekler; kimlik?: boolean; https?: ServerOptions } = {}): FastifyInstance {
+  const ayarlar = { logger: secenek.gunluk ? { level: 'info' as const } : false as const, bodyLimit: 1_000_000, ajv: { customOptions: { coerceTypes: false, removeAdditional: false, formats: { 'takvim-tarihi': { type: 'string' as const, validate: takvimTarihi } } } } };
+  const app = (secenek.https ? Fastify({...ayarlar,https:secenek.https}) : Fastify(ayarlar)) as FastifyInstance;
   app.addHook('onRoute', route => {
     const body = istekSemalari[`${route.method} ${route.url}`] ?? (route.method === 'POST' ? istekSemalari[route.url] : undefined);
     if (body) route.schema = { ...route.schema, body };
@@ -85,7 +89,7 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   app.get('/api/ayarlar', async () => magaza.ayarlar());
   app.put('/api/ayarlar', async (i) => denetimli(i,() => magaza.ayarlarKaydet(i.body as Ayarlar)));
   const yedekler = () => { if (!secenek.yedekler) throw new IsHatasi('Yedekleme bu ortamda etkin değil.'); return secenek.yedekler; };
-  app.get('/api/yedekler', async () => ({ liste: yedekler().liste(), sonHata: yedekler().sonHata, otomatikSaklama: 30 }));
+  app.get('/api/yedekler', async () => ({ liste: yedekler().liste(), sonHata: yedekler().sonHata, otomatikSaklama: 30, saatlikSaklama: 48, disYedek: yedekler().disDurumu() }));
   app.post('/api/yedekler', { schema: { body: { type: 'object', additionalProperties: false } } }, async () => yedekler().olustur());
   app.post('/api/yedekler/:ad/kurtar', { schema: { body: { type: 'object', additionalProperties: false } } }, async i => yedekler().kurtar((i.params as Govde).ad));
   app.get('/api/yedekler/:ad/indir', async (i, r) => {
@@ -111,7 +115,14 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   app.get('/api/cariler', async () => magaza.cariler());
   app.post('/api/cariler', async (i) => yaz(i, () => magaza.cariEkle(i.body as Govde)));
   app.get('/api/cariler/:id/mutabakat', async i => magaza.cariMutabakat((i.params as Govde).id));
-  app.get('/api/cariler/:id', async (i) => magaza.cariEkstre((i.params as Govde).id));
+  app.get('/api/cariler/:id', async (i) => { const q = i.query as Govde; return magaza.cariEkstre((i.params as Govde).id, q.baslangic, q.bitis); });
+  app.get('/api/cariler/:id/ekstre/indir', async (i, r) => {
+    const q = i.query as Govde, e = magaza.cariEkstre((i.params as Govde).id, q.baslangic, q.bitis);
+    if (q.beklenenOzet !== e.ozetKimligi) throw new IsHatasi('Ekstre değişti. Yenileyip tekrar indirin.');
+    const dosya = await cariEkstreDosyasi(e, q.bicim);
+    return r.type(q.bicim === 'csv' ? 'text/csv; charset=utf-8' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      .header('Content-Disposition', `attachment; filename="cari-ekstre.${q.bicim}"`).header('Cache-Control', 'no-store').header('X-Content-Type-Options', 'nosniff').send(dosya);
+  });
   app.put('/api/cariler/:id', async (i) => denetimli(i,() => magaza.cariGuncelle((i.params as Govde).id, i.body as Govde)));
 
   // --- Ürünler -------------------------------------------------------------
@@ -148,7 +159,17 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
     return magaza.urunler({ q: q.q, stokta: q.stokta === '1' });
   });
   app.post('/api/urunler', async (i) => yaz(i, () => magaza.urunEkle(i.body as any)));
-  app.put('/api/urunler/:id', async (i) => denetimli(i,() => magaza.urunGuncelle((i.params as Govde).id, i.body as Govde)));
+  app.post('/api/urunler/aktarim-onizle',{bodyLimit:1_400_000},async i=>{
+    const satirlar=await urunDosyasiniOku(i.body as any);return {satirlar,onizleme:magaza.urunAktarimOnizle(satirlar)};
+  });
+  app.post('/api/urunler/toplu-aktar',async i=>yaz(i,()=>magaza.urunTopluAktar(i.body as any)));
+  app.get('/api/urunler/disa-aktar',async (i,r)=>{
+    const q=i.query as {bicim:'csv'|'xlsx';sablon?:string};
+    const satirlar=q.sablon==='1'?[]:magaza.urunler().filter(u=>u.tur==='tekil').map(u=>[u.barkod,u.ad,u.grupId??'',u.ayar??'',u.gram??'',u.yontem??'',u.deger??'',u.miktar]);
+    const b=await urunDosyasiOlustur(q.bicim,satirlar);
+    return r.type(q.bicim==='csv'?'text/csv; charset=utf-8':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').header('Content-Disposition',`attachment; filename="urunler${q.sablon==='1'?'-sablon':''}.${q.bicim}"`).send(b);
+  });
+  app.put('/api/urunler/:id', async (i) => yaz(i,() => magaza.urunGuncelle((i.params as Govde).id, i.body as Govde)));
   app.delete('/api/urunler/:id', async i => yaz(i, () => magaza.urunSil((i.params as Govde).id)));
   app.get('/api/urunler/:id', async (i) => magaza.urun((i.params as Govde).id));
   app.get('/api/barkod/yeni', async () => ({ barkod: magaza.yeniBarkod() }));
@@ -174,7 +195,8 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   app.get('/api/fis/:id', async (i) => magaza.fis((i.params as Govde).id));
   app.get('/api/fisler', async (i) => {
     const q = i.query as Govde;
-    return magaza.fisler({ tarih: q.tarih || undefined, cariId: q.cariId || undefined, limit: q.limit ? Number(q.limit) : undefined });
+    const filtre = { tarih: q.tarih || undefined, cariId: q.cariId || undefined, limit: q.limit ? Number(q.limit) : undefined, baslangic: q.baslangic, bitis: q.bitis, no: q.no ? Number(q.no) : undefined };
+    return q.sayfa ? magaza.fisSayfasi({...filtre,sayfa:Number(q.sayfa)}) : magaza.fisler(filtre);
   });
 
   // --- Raporlar ------------------------------------------------------------
@@ -201,7 +223,8 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   if (secenek.webDizini && existsSync(secenek.webDizini)) {
     app.register(fastifyStatic, { root: secenek.webDizini });
     app.setNotFoundHandler((istek, yanit) => {
-      if (istek.url.startsWith('/api/')) return yanit.status(404).send({ hata: 'Bulunamadı' });
+      // Eski/eksik ekran paketi HTML fallback almamalı; istemci yükleme hatasını yönetir.
+      if (istek.url.startsWith('/api/') || istek.url.startsWith('/assets/')) return yanit.status(404).send({ hata: 'Bulunamadı' });
       return yanit.sendFile('index.html');
     });
   }

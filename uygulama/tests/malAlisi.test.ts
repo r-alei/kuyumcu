@@ -8,6 +8,7 @@ import { Magaza } from '../src/server/magaza';
 import { uygulamaKur } from '../src/server/app';
 import type { MalAlisGirdisi } from '../src/shared/malAlisi';
 import { Yedekler } from '../src/server/yedek';
+import { urunOlcusu } from '../src/shared/urunOlcu';
 
 let m: Magaza; let app: FastifyInstance; let cariId: string;
 beforeEach(() => {
@@ -41,11 +42,15 @@ describe('mal alışı, maliyet ve satış zinciri', () => {
     const f = sat(id);
     expect((f.ozet.satirlar as any[])[0].maliyet.toplamTL).toBe('1010.00');
     expect(m.maliyetRaporu().bilinenBrutFarkTL).toBe('390.00');
-    m.urunGuncelle(id, { gram: '6', deger: '1700' });
+    expect(()=>m.urunGuncelle(id, { gram: '6', deger: '1700' })).toThrow(/stoktaki/);
+    expect(m.urun(id).deger).toBe('1400');
+    m.urunGuncelle(id, { deger: '1700' });
     m.kurKaydet([{ kod: 'HAS', alis: '5000', satis: '5100' }], 'Yeni kur');
     expect((m.fis(f.id).ozet.satirlar as any[])[0].maliyet.toplamTL).toBe('1010.00');
     expect(m.maliyetRaporu().bilinenBrutFarkTL).toBe('390.00');
     m.ters(f.id); expect(m.maliyetRaporu().bilinenBrutFarkTL).toBe('0.00');
+    expect(m.urunAlisMaliyeti(id)!.toplamTL).toBe('1010.00');
+    m.urunGuncelle(id,{gram:'6',olcuDuzeltme:{aciklama:'Terazi kaydı düzeltildi',beklenen:urunOlcusu(m.urun(id))}});
     expect(m.urunAlisMaliyeti(id)!.toplamTL).toBe('1010.00');
     sat(id, '1700'); expect(m.maliyetRaporu().bilinenBrutFarkTL).toBe('690.00');
   });

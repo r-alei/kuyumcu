@@ -2,7 +2,7 @@
 import type { Ayarlar, Kurlar } from '../shared/tipler';
 import { sha256 as sha256Js } from '@noble/hashes/sha2.js';
 
-export class ApiHatasi extends Error {}
+export class ApiHatasi extends Error { constructor(mesaj:string,readonly status?:number){super(mesaj);} }
 const bekleyen = new Map<string, string>();
 const depo = 'kuyumcu-bekleyen-islemler';
 const sha256 = async (v:string) => {
@@ -31,7 +31,7 @@ function tekrarDeposunuHazirla(){
 
 export async function api<T = any>(yol: string, secenek: { method?: string; govde?: unknown } = {}): Promise<T> {
   const method = secenek.method ?? (secenek.govde !== undefined ? 'POST' : 'GET');
-  const guvenli = (method === 'DELETE' && /^\/urunler\/[^/]+$/.test(yol)) || (method === 'POST' && (yol.startsWith('/fis/') || yol.startsWith('/stok-partileri/') || yol.startsWith('/sayimlar') || yol === '/urunler' || yol === '/cariler' || yol === '/kullanicilar' || yol === '/para-hesaplari' || yol === '/pos/terminaller' || yol === '/gider-kategorileri' || yol === '/sabit-giderler'));
+  const guvenli = (['DELETE','PUT'].includes(method) && /^\/urunler\/[^/]+$/.test(yol)) || (method === 'POST' && (yol.startsWith('/fis/') || yol.startsWith('/stok-partileri/') || yol.startsWith('/sayimlar') || yol === '/urunler' || yol === '/urunler/toplu-aktar' || yol === '/cariler' || yol === '/kullanicilar' || yol === '/para-hesaplari' || yol === '/pos/terminaller' || yol === '/gider-kategorileri' || yol === '/sabit-giderler'));
   const eskiKimlik = method + ':' + yol + ':' + JSON.stringify(secenek.govde ?? {});
   // Kalıcı tekrar deposunda fiş içeriği veya dosyanın base64 verisi tutulmaz.
   const kimlik = guvenli ? 'sha256:'+await sha256(eskiKimlik) : '';
@@ -60,15 +60,17 @@ export async function api<T = any>(yol: string, secenek: { method?: string; govd
   }
   // Ağ kopması, okunamayan yanıt veya sunucu hatasında anahtarı koru.
   // Aynı gövdeyle tekrar deneme, sunucuda kaydedilen ilk sonucu döndürür.
-  if (guvenli && veri && r.status < 500) {
+  if (guvenli && veri && r.status < 500 && ![401,403].includes(r.status)) {
     bekleyen.delete(kimlik);bekleyen.delete(eskiKimlik);
     try { const kayitlar = JSON.parse(sessionStorage.getItem(depo) || '{}'); delete kayitlar[kimlik]; sessionStorage.setItem(depo, JSON.stringify(kayitlar)); } catch { /* bellek yedeği */ }
   }
   if(r.status===401)window.dispatchEvent(new Event('kuyumcu-oturum-bitti'));
   if(r.ok&&!okundu)throw new ApiHatasi('Sunucu yanıtı okunamadı; aynı işlemi yeniden deneyin.');
-  if (!r.ok) throw new ApiHatasi(veri?.hata ?? `Sunucu hatası (${r.status})`);
+  if (!r.ok) throw new ApiHatasi(veri?.hata ?? `Sunucu hatası (${r.status})`,r.status);
   return veri as T;
 }
+
+export function tekrarDeposunuTemizle() { bekleyen.clear();try{sessionStorage.removeItem(depo);}catch{/* depo kapalı */} }
 
 export interface KaynakDurumu {
   sonDeneme: string | null;

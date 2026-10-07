@@ -8,6 +8,7 @@
     "dev:sunucu": "tsx watch src/server/index.ts",
     "dev:arayuz": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:rapor": "node scripts/paket-raporu.mjs",
     "start": "tsx src/server/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -18,6 +19,7 @@
     "@fontsource-variable/inter": "^5.3.0",
     "@noble/hashes": "^2.4.0",
     "decimal.js": "^10.6.0",
+    "exceljs": "4.4.0",
     "fastify": "^5.12.5",
     "jsbarcode": "^3.12.3",
     "react": "^19.3.0",
@@ -26,6 +28,9 @@
   "overrides": {
     "concurrently": {
       "shell-quote": "1.11.0"
+    },
+    "exceljs": {
+      "uuid": "11.1.1"
     }
   },
   "devDependencies": {

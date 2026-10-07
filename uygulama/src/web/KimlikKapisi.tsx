@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Kullanici, OturumDurumu } from '../shared/kimlik';
-import { api } from './api';
+import { api, tekrarDeposunuTemizle } from './api';
 import { Alan } from './ortak';
 import marka from './assets/mizan-isaret.svg';
 import { SayfaGorseli } from './SayfaGorseli';
@@ -13,7 +13,7 @@ export function KimlikKapisi({children}:{children:(k:Kullanici|null,cikis:()=>Pr
   const [f,setF]=useState({ad:'',giris:'',parola:'',tekrar:''});const [mesgul,setMesgul]=useState(false);
   async function yenile(){const sira=++sorguSirasi.current;try{const sonuc=await api<OturumDurumu>('/oturum');if(sira===sorguSirasi.current){setD(sonuc);setBaglantiHatasi('');}return sonuc;}catch(e){if(sira===sorguSirasi.current)setBaglantiHatasi((e as Error).message);}}
   useEffect(()=>{void yenile();const son=()=>{sorguSirasi.current++;setD(x=>x?{...x,kullanici:null}:x);setF({ad:'',giris:'',parola:'',tekrar:''});};window.addEventListener('kuyumcu-oturum-bitti',son);const t=setInterval(()=>{if(!isleniyor.current)void yenile();},30_000);return()=>{sorguSirasi.current++;window.removeEventListener('kuyumcu-oturum-bitti',son);clearInterval(t);};},[]);
-  async function cikis(){await api('/oturum/cikis',{govde:{}});setF({ad:'',giris:'',parola:'',tekrar:''});await yenile();}
+  async function cikis(){await api('/oturum/cikis',{govde:{}});window.dispatchEvent(new Event('kuyumcu-acik-cikis'));tekrarDeposunuTemizle();setF({ad:'',giris:'',parola:'',tekrar:''});await yenile();}
   if(d&&(!d.gerekli||d.kullanici))return <KimlikBaglam.Provider value={d.kullanici}>{children(d.kullanici,cikis)}</KimlikBaglam.Provider>;
   return <main className="giris-sayfasi"><div className="giris-duzeni"><SayfaGorseli sayfa="giris" className="giris-gorseli" /><section className="giris-paneli"><img src={marka} alt=""/><h1>{d?.kurulum?'Mağazanızı hazırlayalım':'Mağazaya giriş'}</h1>
     {!d?<><p>{baglantiHatasi||'Bağlanıyor…'}</p><button onClick={()=>void yenile()}>Tekrar dene</button></>:<form onSubmit={async e=>{e.preventDefault();if(isleniyor.current)return;isleniyor.current=true;setMesgul(true);setHata('');try{if(d.kurulum&&f.parola!==f.tekrar)throw new Error('Parolalar aynı olmalı.');await api(d.kurulum?'/oturum/kurulum':'/oturum/giris',{govde:d.kurulum?{ad:f.ad,giris:f.giris,parola:f.parola}:{giris:f.giris,parola:f.parola}});setF({ad:'',giris:'',parola:'',tekrar:''});const oturum=await yenile();if(oturum?.gerekli&&!oturum.kullanici)throw new Error('Giriş yanıtı alındı ancak oturum korunamadı. Tarayıcının bu adres için çerez iznini kontrol edin.');}catch(e){setHata((e as Error).message);}finally{isleniyor.current=false;setMesgul(false);}}}>
