@@ -103,6 +103,8 @@ Temel uç grupları: `/api/oturum*`, `/kullanicilar`, `/denetim`, `/durum`, `/ay
 
 ## Kullanıcı tarafından belirlenen tasarım
 
+8 Ekim 2026: Kullanıcı Logo İşbaşı'ndan üç ekran görüntüsüyle temiz, ferah ve rahat muhasebe çalışma düzenini yeni referans olarak istedi. [36 numaralı inceleme](36-logo-isbasi-arayuz-incelemesi.md) liste, seçim penceresi, form, mevcut CSS farkları ve önerilen ortak tasarım sözleşmesini içerir. Bu bir inceleme teslimidir; arayüz henüz bu önerilerle değiştirilmedi. Kırmızı Logo paleti veya yeni resmî fatura işlevleri talep edilmiş sayılmaz. İlk uygulama önerisi Fişler → Cariler → Mal alışı; kategori referansları kullanıcıdan geldikçe detaylandırılır.
+
 - Ana amaç ürünleri kaydetmek, listelemek ve barkodlamak. Ürün/etiket geçişlerini üstte tekrar eden üçlü adımlarla gösterme; sol menü yeterli.
 - Altın **`#d4af37`**, gümüş **`#eef0f3`**, grafit **`#34373d`**. Kaynak token'lar `tasarim.css`. Önceki 25 numaralı belgedeki eski sarı tonları tarihsel kayıttır.
 - Kompakt görünüm; dengeli boşluk, az çizgi, hafif yüzey ayrımı. Kutusuz görünümde alan sınırları kaybolmasın: inputlarda temiz beyaz yüzey, tek ince sınır ve odak kalır.
@@ -203,6 +205,7 @@ Araştırma anında etiket önizleme/baskı hesabı farklıydı ve uzun barkod g
 - **33:** tekil ürün Excel/CSV şablon/önizleme/açılış aktarımı/çıktı; 308 test, 90 endpoint; maliyet ve cihaz/Excel sınırları.
 - **34:** cari tarih filtresi ve CSV/Excel çıktısı; devir/dönem/kapanış, değişen kayıt kontrolü, 314 test ve 91 endpoint.
 - **35:** JS bölümleme, yükleme hatası/yeniden deneme, dosya ölçümü ve üretim sunumu; 318 test, gerçek cihaz süresi açık.
+- **36:** Logo İşbaşı üç ekran referansı, resmî araştırma sınırları ve ortak liste/form önerisi; salt inceleme, yeniden tasarım henüz uygulanmadı.
 - **27:** son Tezgâh tasarımının ve modal davranışının ayrıntısı.
 - **26 + görsel manifesti:** üretim planı, kaynaklar ve yerleşim.
 - **25:** mühendislik sorunlarının kanıtları ve kapanış koşulları; renk/test sayısı gibi tarihsel bölümler için bu devri esas al.
