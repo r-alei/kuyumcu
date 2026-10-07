@@ -173,6 +173,8 @@ Bu kayıt test edilen sürümün kanıtıdır. Yeni kod değişikliğinde uygun 
 
 ## Açık işler ve karar sınırı
 
+8 Ekim 2026 ilk iş günü incelemesi: [39 numaralı kayıt](39-kuyumcu-is-gunu-senaryolari-ve-bulgular.md) ve `tests/kuyumcu-is-gunu.test.ts` eklendi. İki günlük alış/karma satış/tahsilat/POS/iade/kapanış zincirinde bağımsız tutarlar eşleşti; iade ürününün yeniden satış maliyeti korundu. Üç somut kapsam/kullanım ihtiyacı: HAS borcunu gerçek TL tahsilatla kapayacak dönüşüm komutu yok; normal Al/ver formu borç tahsisini ikinci mahsup işlemine bırakıyor; hurda toptancı çıkışı stok/HAS hesabında izleniyor ama ticari satış/maliyet sonucunu kapsamıyor. Hesap hatasıyla eksik akış ayrıldı. 7 dosya/70 test (ilk dört senaryo dahil), son yeni dosyada 5/5 senaryo ve typecheck başarılı. Üretim kodu/canlı veri değişmedi; tam paket/build yeniden çalıştırılmadı, saha/tarayıcı kanıtı yok.
+
 8 Ekim 2026 son yönlendirme: Kullanıcı arayüz uygulamasından önce “mevcut uygulama kuyumcuya yeter mi, daha fazlası gerekli mi, muhasebe ne kadar verimli?” araştırmasını istedi. [38 numaralı değerlendirme](38-kuyumcu-yeterlilik-ve-muhasebe-degerlendirmesi.md) mevcut kaynak ve resmî rehberleri karşılaştırır. Kullanıcının açıklaması: belirli kişiyi veya onun tuttuğu defteri referans alma; genel bir kuyumcuya göre değerlendir. Referans, tek şubeli perakende kuyumcunun temel iş senaryolarıdır; emanet/tamir/farklı ürün modelleri ayrıca değerlendirilir. Sonuç koşulludur: altın ağırlıklı ön muhasebe çekirdeği mevcut; saha yeterliliği/verimlilik ölçülmedi, resmî genel muhasebe ve tam net kâr kapsamı yok. Yeni modüllerden önce açılış/maliyet niteliği, gerçek mutabakat, resmî belge akışı ve bağımsız kurtarma önerildi. Fişler yeniden tasarımı uygulanmadı. Bu görev salt araştırmadır; kod/canlı veri/test kanıtı değişmedi.
 
 | Öncelik / durum | İş | Kapanış ölçütü |
@@ -214,6 +216,7 @@ Araştırma anında etiket önizleme/baskı hesabı farklıydı ve uzun barkod g
 - **36:** Logo İşbaşı üç ekran referansı, resmî araştırma sınırları ve ortak liste/form önerisi; salt inceleme, yeniden tasarım henüz uygulanmadı.
 - **37:** Kullanıcı eski Logo referansını bıraktı; WOLVOX Cloud + Paraşüt/Zoho/QuickBooks/Xero resmî kaynak haritası ve ortak görevle güncel arayüz araştırma yöntemi. Canlı karşılaştırma henüz tamamlanmadı.
 - **38:** Kuyumcu için koşullu yeterlilik, ön muhasebe/resmî muhasebe ayrımı, tarihsel maliyet/has/ekonomik sonuç sınırları, ihtiyaç temelli kapsam ve paralel pilot ölçütleri. Salt araştırma; saha verimi henüz ölçülmedi.
+- **39:** Beş çalıştırılmış API/bellek içi iş günü senaryosu; temel zincir hesapları, HAS–TL kapama eksikliği, ayrı tahsis işlemi ve hurda ticari sonuç sınırı. Üretim kodu değişmedi; saha verimi ölçülmedi.
 - **27:** son Tezgâh tasarımının ve modal davranışının ayrıntısı.
 - **26 + görsel manifesti:** üretim planı, kaynaklar ve yerleşim.
 - **25:** mühendislik sorunlarının kanıtları ve kapanış koşulları; renk/test sayısı gibi tarihsel bölümler için bu devri esas al.
