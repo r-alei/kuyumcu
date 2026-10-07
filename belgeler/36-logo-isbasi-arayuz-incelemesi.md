@@ -1,5 +1,7 @@
 # Logo İşbaşı referansı: çalışma konforu ve tasarım incelemesi
 
+**Sonraki kullanıcı kararı:** Kullanıcı bu resimlerin yıllar önceye ait olduğunu belirterek Logo referansını bıraktı. Bu belge tarihsel incelemedir; ana tasarım referansı değildir. WOLVOX Cloud görüntüsü ve güncel yurt içi/yurt dışı kaynak araştırma yöntemi [37 numaralı kayıtta](37-guncel-arayuz-arastirma-yontemi.md).
+
 8 Ekim 2026. Kullanıcı üç ekran görüntüsü gönderdi; Logo uygulamasındaki temiz, ferah ve rahat çalışma düzenini kendi uygulamasında istedi. Bu belge inceleme ve tasarım önerisidir; ürün arayüzü henüz bu önerilerle değiştirilmedi. İnceleme, verilen görseller ve resmî kaynaklar ile ilgili mevcut kod/CSS üzerinde yapıldı. Canlı veri veya süreç değiştirilmedi.
 
 ## Kanıtın sınırı

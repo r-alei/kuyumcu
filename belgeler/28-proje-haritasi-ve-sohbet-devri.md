@@ -103,6 +103,8 @@ Temel uç grupları: `/api/oturum*`, `/kullanicilar`, `/denetim`, `/durum`, `/ay
 
 ## Kullanıcı tarafından belirlenen tasarım
 
+Sonraki kullanıcı düzeltmesi: Eski Logo görüntülerini referans olmaktan çıkardı; WOLVOX Cloud'un yeni ekranını gönderdi. Her kategori için SS göndermek yerine güncel resmî video/rehber ve demo kaynaklarıyla yurt içi/yurt dışı arayüzleri araştırmak istiyor. [37 numaralı kaynak ve yöntem kaydı](37-guncel-arayuz-arastirma-yontemi.md) erişim sınırlarını ve aynı görev üzerinden karşılaştırmayı içerir. Kapsamlı canlı rakip arayüz değerlendirmesi henüz yapılmadı; eski 36 numaralı yönlendirme bu kararla tarihsel kalır.
+
 8 Ekim 2026: Kullanıcı Logo İşbaşı'ndan üç ekran görüntüsüyle temiz, ferah ve rahat muhasebe çalışma düzenini yeni referans olarak istedi. [36 numaralı inceleme](36-logo-isbasi-arayuz-incelemesi.md) liste, seçim penceresi, form, mevcut CSS farkları ve önerilen ortak tasarım sözleşmesini içerir. Bu bir inceleme teslimidir; arayüz henüz bu önerilerle değiştirilmedi. Kırmızı Logo paleti veya yeni resmî fatura işlevleri talep edilmiş sayılmaz. İlk uygulama önerisi Fişler → Cariler → Mal alışı; kategori referansları kullanıcıdan geldikçe detaylandırılır.
 
 - Ana amaç ürünleri kaydetmek, listelemek ve barkodlamak. Ürün/etiket geçişlerini üstte tekrar eden üçlü adımlarla gösterme; sol menü yeterli.
@@ -206,6 +208,7 @@ Araştırma anında etiket önizleme/baskı hesabı farklıydı ve uzun barkod g
 - **34:** cari tarih filtresi ve CSV/Excel çıktısı; devir/dönem/kapanış, değişen kayıt kontrolü, 314 test ve 91 endpoint.
 - **35:** JS bölümleme, yükleme hatası/yeniden deneme, dosya ölçümü ve üretim sunumu; 318 test, gerçek cihaz süresi açık.
 - **36:** Logo İşbaşı üç ekran referansı, resmî araştırma sınırları ve ortak liste/form önerisi; salt inceleme, yeniden tasarım henüz uygulanmadı.
+- **37:** Kullanıcı eski Logo referansını bıraktı; WOLVOX Cloud + Paraşüt/Zoho/QuickBooks/Xero resmî kaynak haritası ve ortak görevle güncel arayüz araştırma yöntemi. Canlı karşılaştırma henüz tamamlanmadı.
 - **27:** son Tezgâh tasarımının ve modal davranışının ayrıntısı.
 - **26 + görsel manifesti:** üretim planı, kaynaklar ve yerleşim.
 - **25:** mühendislik sorunlarının kanıtları ve kapanış koşulları; renk/test sayısı gibi tarihsel bölümler için bu devri esas al.
