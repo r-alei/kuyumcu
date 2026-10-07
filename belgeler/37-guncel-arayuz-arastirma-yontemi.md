@@ -65,3 +65,21 @@ Değerlendirme başlıkları: görev açıklığı, bilgi yoğunluğu, gezinme, 
 İlk öneri: WOLVOX'tan geniş rapor/tablo ve filtre düzenini; diğer adaylardan kayıt detayına geçiş, form ve tahsilat akışlarını karşılaştırmak. Bu henüz diğer adayların arayüz kalitesine dair nihai sonuç değil, araştırma yönüdür. Altın/gümüş tema, Tezgâhın tek tablosu/ödeme penceresi ve mevcut finansal korumalar yeni referansla kendiliğinden iptal edilmez.
 
 Sonraki teslim hedefi bir **kaynaklı ekran/iş akışı matrisi** ve bizim uygulamaya özel ortak liste/form tasarım önerisidir. İlk kaynak haritası tamamlandı; canlı ürünler arasında kapsamlı arayüz karşılaştırması henüz tamamlanmadı.
+
+## Video arama yükünün azaltılması: bulunan resmî konu dizini
+
+Kullanıcı YouTube kanalında çok fazla video bulunduğunu ve tek tek seçmenin zor olduğunu belirtti. Ayrıca WOLVOX Cloud ana sayfasını gönderdi. Bu resimde ortak tarih/döviz filtre şeridi, tutarlı özet kartları, hiyerarşik menü ve altta banka tablosu görülüyor. Kartları bütün ekranlara yaymak yerine genel görünümde tutma; işlem ekranında geniş tabloyu koruma ilkesi değerlendirilecek. Sıfır/negatif tutarlar görünür; ekran görüntüsü hesapların doğruluğunu veya etkileşimi kanıtlamaz.
+
+Doğrudan kanal sayfası video listesini vermedi; ilk dar web sorguları da uygun sonuç getirmedi. Uyarlanan arama sonucunda [AKINSOFT'un resmî WOLVOX Cloud yardım dizini](https://bilgibankasi.akinsoft.net/tr/home/makale/4078-wolvoxcloud-yardim) bulundu ve doğrudan okundu. Sayfa oluşturma tarihini 13 Temmuz 2026, güncelleme tarihini 1 Ekim 2026 olarak gösteriyor. Bu tarihler dizine aittir; her videonun yayın/sürüm tarihi aynı kabul edilmez.
+
+İlk kısa seçki, dizindeki bağlantılar açılarak URL/başlık bazında doğrulandı:
+
+| Referans alanı | Video | Bizde incelenecek karşılık |
+| --- | --- | --- |
+| Ürün kartı | [Stok Tanımları](https://www.youtube.com/watch?v=Dqq-ENLSt4E) | Ürün giriş formu ve konu grupları |
+| Cari ekstre | [Cari Hareket Raporu](https://www.youtube.com/watch?v=LY8Vn-mKCqs) | Liste, filtre ve toplam düzeni |
+| Tahsilat | [Cari Tahsilat Girişi](https://www.youtube.com/watch?v=CH6WcC_NvHQ) | Hesap/birim/tutar ve işlem onayı |
+| Banka listesi | [Banka Bakiyeler Listesi](https://www.youtube.com/watch?v=2m80rpxTWFI) | Finans tablosu ve bakiye görünümü |
+| Alış formu | [Alış Faturası](https://www.youtube.com/watch?v=F3X4XqmTIQE) | Başlık alanları ve kalem tablosu |
+
+Bu, kullanıcının izlemesi gereken bir ödev listesi değildir; araştırmacının odak listesi olarak kaydedildi. Video sayfaları mevcut web okuyucusunda oynatım/transkript içeriği vermedi. Görüntü/ses analizinin yapıldığı veya bu videoların tamamının izlendiği söylenemez. Erişilebilen kamuya açık kaynak ve mevcut kullanıcı görselleriyle ilerlenir; yalnız belirli bir tasarım kararında eksik görsel gerekiyorsa dar bir referans talebi düşünülebilir. Kullanıcıdan bütün kategorileri yeniden belgelemesi istenmez.
