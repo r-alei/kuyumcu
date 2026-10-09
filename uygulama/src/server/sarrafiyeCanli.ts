@@ -40,7 +40,7 @@ export function sarrafiyeCanli(magaza: Magaza, devam: () => boolean, secenek: Sa
   let tabloTimer: ReturnType<typeof setTimeout> | undefined;
   let yenidenTimer: ReturnType<typeof setTimeout> | undefined;
   let kontrolTimer: ReturnType<typeof setInterval> | undefined;
-  Object.assign(kaynakDurumu, { baglanti: 'baglaniyor', sonBasari: null, katsayiZamani: null, katsayiHatasi: null, satirlar: [], guncellenen: [], hata: null });
+  Object.assign(kaynakDurumu, { baglanti: 'baglaniyor', sonBasari: null, katsayiZamani: null, katsayiHatasi: null, satirlar: [], duyuru: undefined, guncellenen: [], hata: null });
   const hataGoster = () => {
     kaynakDurumu.katsayiHatasi = tabloHatasi;
     kaynakDurumu.hata = [tabloHatasi, yayinHatasi].filter(Boolean).join(' · ') || null;
@@ -100,7 +100,7 @@ export function sarrafiyeCanli(magaza: Magaza, devam: () => boolean, secenek: Sa
       }
       if (!etkin()) return;
       const yeni = tabloAyristir(csv), degisti = katsayi && katsayi.wsUrl !== yeni.wsUrl;
-      katsayi = yeni; tabloDeneme = 0; tabloHatasi = null;
+      katsayi = yeni; kaynakDurumu.duyuru = yeni.duyuru; tabloDeneme = 0; tabloHatasi = null;
       kaynakDurumu.katsayiZamani = new Date(simdi()).toISOString(); hataGoster();
       if (degisti) { clearTimeout(yenidenTimer); yenidenTimer = undefined; deneme = 0; yenidenBagla(); }
       else if (!socket && !yenidenTimer) bagla();
@@ -139,7 +139,7 @@ export function sarrafiyeCanli(magaza: Magaza, devam: () => boolean, secenek: Sa
     const altin = aday.ALTIN;
     if (!altin) { birikim = aday; return; }
     const ayar = magaza.ayarlar().kurKaynagi;
-    const sonuc = fiyatHesapla(katsayi, { altinAlis: altin.alis, altinSatis: altin.satis, usd: aday.USDTRY, eur: aday.EURTRY, ons: aday.ONS }, ayar, new Date(altin.zaman).toISOString());
+    const sonuc = fiyatHesapla(katsayi, { altinAlis: altin.alis, altinSatis: altin.satis, usd: aday.USDTRY, eur: aday.EURTRY, ons: aday.ONS }, ayar, new Date(altin.zaman).toISOString(), Object.fromEntries(Object.entries(aday).map(([k,v]) => [k, new Date(v.zaman).toISOString()])));
     const zamanlar: Partial<Record<KurKod, string>> = {}, mevcut = magaza.kurlar();
     const kurlar = sonuc.kurlar.filter(k => {
       const anahtar: Anahtar = k.kod === 'USD' ? 'USDTRY' : k.kod === 'EUR' ? 'EURTRY' : 'ALTIN';
@@ -158,6 +158,7 @@ export function sarrafiyeCanli(magaza: Magaza, devam: () => boolean, secenek: Sa
       kaynakDurumu.sonBasari = new Date(simdi()).toISOString(); kaynakDurumu.guncellenen = kurlar.map(k => k.kod);
     }
     birikim = aday; kaynakDurumu.satirlar = sonuc.satirlar;
+    if (!kurlar.length) magaza.piyasaDegisiminiBildir();
     yayinHatasi = null; deneme = 0; hataGoster();
   }
   kontrolTimer = setInterval(() => {

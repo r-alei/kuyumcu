@@ -26,30 +26,15 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
 const render = async (component: typeof Ayarlar | typeof Kurlar) => act(async () => root.render(createElement(DurumBaglam.Provider, { value: { durum, yenile: async () => {} }, children: createElement(component) })));
 
-it('canlı kaynak seçilince bağlantı salt okunur olur ve önizleme kaydetmeden gönderilir', async () => {
-  const gonderilen: { url: string; body: any }[] = [];
-  vi.mocked(fetch).mockImplementation(async (url: any, opt?: any) => {
-    if (url === '/api/kurlar/dene') {
-      gonderilen.push({ url, body: JSON.parse(opt.body) });
-      return new Response(JSON.stringify({ satirlar: [{ ad: 'Tam Ata Lira', alis: '43525', satis: '45180', kod: 'ATA' }] }), { status: 200 });
-    }
-    return new Response(JSON.stringify(url === '/api/yedekler' ? { liste: [] } : []));
-  });
+it('eski kaynak seçeneklerini kaldırır; Bingöl seçimini kaydedilene kadar uygulamaz', async () => {
   await render(Ayarlar);
-  const turSelect = host.querySelector('select option[value="sarrafiye"]')!.parentElement as HTMLSelectElement;
-  await act(async () => { turSelect.value = 'sarrafiye'; turSelect.dispatchEvent(new Event('change', { bubbles: true })); });
-  // Seçilince URL alanı salt okunur olur ve bizim taban adresimizi gösterir
-  const urlInput = [...host.querySelectorAll('input')].find(i => i.value.startsWith('https://'))!;
-  expect(urlInput.readOnly).toBe(true);
-  expect(urlInput.value).toBe(SARRAFIYE_URL);
-  const button = [...host.querySelectorAll('button')].find(b => b.textContent === 'Tablo önizlemesi')!;
-  await act(async () => button.click());
-  expect(gonderilen).toEqual([{ url: '/api/kurlar/dene', body: { ...durum.ayarlar.kurKaynagi, tur: 'sarrafiye', url: SARRAFIYE_URL } }]);
-  // Önizleme tablosu hesaplanan satırları gösterir; ayar henüz kaydedilmedi
-  const tablolar = [...host.querySelectorAll('.tablo')];
-  const onizleme = tablolar.find(t => t.textContent?.includes('Kaynak satırı'))!;
-  expect(onizleme.querySelector('tbody')!.textContent).toContain('Tam Ata Lira');
-  expect(vi.mocked(fetch).mock.calls.some(([url, opt]) => url === '/api/ayarlar' && opt?.method === 'PUT')).toBe(false);
+  expect(host.querySelector('option[value="bingolder"]')).toBeNull();
+  expect(host.querySelector('option[value="truncgil"]')).toBeNull();
+  const sec = [...host.querySelectorAll('button')].find(b => b.textContent === 'Bingöl canlı kaynağını seç')!;
+  await act(async () => sec.click());
+  expect(host.textContent).toContain('Canlı kaynak seçili');
+  expect(host.querySelector('a[href="https://bingol.sarrafiye.net/"]')).not.toBeNull();
+  expect(vi.mocked(fetch).mock.calls.some(([url]) => url === '/api/ayarlar')).toBe(false);
 });
 
 it('kur bandı ve tablo altın kaynağı ile döviz kaynağını ayırır; eski kaydı yeni site diye sunmaz', async () => {
@@ -62,18 +47,15 @@ it('kur bandı ve tablo altın kaynağı ile döviz kaynağını ayırır; eski 
   expect(host.querySelector('.kur-kaynak-hucre')?.textContent).toContain('Eski kaynak');
 });
 
-it('canlı kaynak seçiliyken kur bandı ve tablo canlı socket der', async () => {
+it('canlı kaynak beklenirken eski finansal fiyatları Bingöl fiyatı olarak göstermez', async () => {
   const canli: Durum = { ...durum, ayarlar: { ...durum.ayarlar, kurKaynagi: { ...durum.ayarlar.kurKaynagi, tur: 'sarrafiye' } } };
   await act(async () => root.render(createElement(DurumBaglam.Provider, { value: { durum: canli, yenile: async () => {} }, children: createElement(KurSeridi, { baglanti: true }) })));
-  expect(host.querySelector('.piyasa-meta')?.textContent).toContain('Bingöl Sarrafiye · canlı');
+  expect(host.textContent).toContain('Canlı fiyatlar bekleniyor');
+  expect(host.textContent).not.toContain('6.100');
   await act(async () => root.render(createElement(DurumBaglam.Provider, { value: { durum: canli, yenile: async () => {} }, children: createElement(Kurlar) })));
-  expect(host.querySelector('.kur-kaynak-ozeti')?.textContent).toContain('canlı socket');
-  const ortakKaynak: Durum={...canli,ayarlar:{...canli.ayarlar,kurKaynagi:{...canli.ayarlar.kurKaynagi,doviz:'elle'}}};
-  await act(async()=>root.render(createElement(DurumBaglam.Provider,{value:{durum:ortakKaynak,yenile:async()=>{}},children:createElement(KurSeridi,{baglanti:true})})));
-  expect(host.querySelector('.piyasa-meta')?.textContent).toContain('Döviz: Bingöl Sarrafiye · canlı');
-  await act(async()=>root.render(createElement(DurumBaglam.Provider,{value:{durum:ortakKaynak,yenile:async()=>{}},children:createElement(Ayarlar)})));
-  const dovizSecimi=[...host.querySelectorAll('select')].find(s=>s.querySelector('option[value="truncgil"]'))!;
-  expect(dovizSecimi.querySelector('option[value="elle"]')!.textContent).toBe('Bingöl Sarrafiye · Canlı');
+  expect(host.textContent).toContain('Canlı fiyatlar bekleniyor');
+  expect(host.querySelector('.kur-piyasa-tablosu')).toBeNull();
+  expect(host.textContent).not.toContain('Kurları düzenle');
 });
 
 const tabloAc = async (d: Durum) => act(async () => root.render(createElement(DurumBaglam.Provider, { value: { durum:d, yenile:async()=>{} }, children:createElement(Kurlar) })));
@@ -88,7 +70,7 @@ it('alış ve satışı öne alır; eski, geçersiz ve eksik zamanları güncel 
 });
 it('TCMB bülten süresini korur ve yeni kaynağa geçişte eski kaydı işaretler',async()=>{
   const kur={...durum.kurlar.HAS!,zaman:durum.sunucuZamani};
-  await tabloAc({...durum,ayarlar:{...durum.ayarlar,kurKaynagi:{...durum.ayarlar.kurKaynagi,tur:'sarrafiye'}},kurlar:{HAS:kur,USD:{...kur,kod:'USD',kaynak:TCMB_KAYNAK,zaman:'2026-10-04T09:00:00Z'}}});
+  await tabloAc({...durum,ayarlar:{...durum.ayarlar,kurKaynagi:{...durum.ayarlar.kurKaynagi,tur:'bingolder'}},kurlar:{HAS:kur,USD:{...kur,kod:'USD',kaynak:TCMB_KAYNAK,zaman:'2026-10-04T09:00:00Z'}}});
   expect(host.querySelectorAll('.kur-durum-etiketi.guncel')).toHaveLength(1);
   expect(host.textContent).toContain('Önceki kaynak');
 });
@@ -103,4 +85,24 @@ it('değişimi tekrar okunan aynı fiyata değil son farklı satış fiyatına g
   await tabloAc({...durum,kurlar:{HAS:kur},kurOncekiFiyatlar:{HAS:{...kur,satis:'6100',zaman:'2026-10-09T08:59:00Z'}}});
   expect(host.querySelector('.kur-degisim')!.textContent).toContain('+100,00');
   expect(host.textContent).toContain('günlük değişim değildir');
+});
+
+it('tüm 24 kalemi listeler; üst şeritte yalnız gram, dolar ve euro alış/satışı gösterir', async()=>{
+  const { readFileSync } = await import('node:fs');
+  const { fiyatHesapla, tabloAyristir } = await import('../src/shared/sarrafiyeHesap');
+  const hesap = fiyatHesapla(tabloAyristir(readFileSync('tests/fixtures/sarrafiye-bingol.csv','utf8')),
+    {altinAlis:'6600',altinSatis:'6700',usd:{alis:'49',satis:'50'},eur:{alis:'55',satis:'56'},ons:{alis:'4100.1',satis:'4101.2'}},
+    durum.ayarlar.kurKaynagi,durum.sunucuZamani,{ALTIN:durum.sunucuZamani,USDTRY:durum.sunucuZamani,EURTRY:durum.sunucuZamani,ONS:durum.sunucuZamani});
+  const canli:Durum={...durum,ayarlar:{...durum.ayarlar,kurKaynagi:{...durum.ayarlar.kurKaynagi,tur:'sarrafiye'}},kaynak:{...durum.kaynak,hata:null,baglanti:'bagli',satirlar:hesap.satirlar,duyuru:'<script>tehlike</script>'}};
+  await tabloAc(canli);
+  expect(host.querySelectorAll('.bingol-piyasa-grubu tbody tr')).toHaveLength(24);
+  expect(host.textContent).toContain('USD / ons'); expect(host.textContent).toContain('40 gr Bilezik');
+  expect(host.querySelector('.bingol-duyuru script')).toBeNull();
+  expect(host.querySelector('.bingol-duyuru')!.textContent).toContain('<script>tehlike</script>');
+  expect(host.textContent).not.toContain('Kaynağın diğer fiyatları');
+  await act(async()=>root.render(createElement(DurumBaglam.Provider,{value:{durum:canli,yenile:async()=>{}},children:createElement(KurSeridi,{baglanti:true})})));
+  expect(host.querySelectorAll('.serit-kur')).toHaveLength(3);
+  expect([...host.querySelectorAll('.kur-ad')].map(s=>s.textContent)).toEqual(['Gram Altın','Dolar','Euro']);
+  expect(host.querySelector('select')).toBeNull();
+  expect([...host.querySelectorAll('.serit-kur strong')].map(s=>s.textContent)).toEqual(['6.545 ₺','6.845 ₺','48,599 ₺','50,401 ₺','54,599 ₺','56,401 ₺']);
 });

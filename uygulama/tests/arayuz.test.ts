@@ -305,3 +305,22 @@ it('tezgâh boş satırları atarken hurda/döviz tutarı ve has dönüşüm kur
   expect(gonderilen[0].odemeler).toEqual([{ yontem: 'nakit', birim: 'USD', miktar: '100', beklenenTutar: '4000.00' }]);
   expect(gonderilen[0].beklenenHasSatis).toBe('4000.00'); expect(gonderilen[0].kalanBirimi).toBe('HAS');
 });
+
+it('Bingöl şeridi ve tam liste 100 ms arayla gelen olayları HTTP yenilemesi beklemeden gösterir',async()=>{
+  let akis:any;
+  class SahteAkis { onmessage:any; close=vi.fn(); constructor(){akis=this;} }
+  vi.stubGlobal('EventSource',SahteAkis);
+  const zaman=new Date().toISOString();
+  const gram={id:'gram',ad:'24 Ayar Gram Altın',kod:'GRAMALTIN',alis:'6500',satis:'6600',hane:0,para:'TRY',grup:'Sarrafiye',zaman};
+  const eski={...durum,sunucuZamani:zaman,ayarlar:{...durum.ayarlar,kurKaynagi:{...durum.ayarlar.kurKaynagi,tur:'sarrafiye'}},kaynak:{...durum.kaynak,hata:null,baglanti:'bagli',satirlar:[gram]}};
+  vi.mocked(fetch).mockImplementation(async(url:any)=>new Response(JSON.stringify(url==='/api/oturum'?{gerekli:false,kullanici:null}:url==='/api/durum'?eski:[])));
+  await git('kurlar');await ac();
+  const sayi=vi.mocked(fetch).mock.calls.filter(([u])=>u==='/api/durum').length;
+  for(const [ms,satis] of [[100,'6605'],[200,'6610']] as const){
+    const yeni={...eski,sunucuZamani:new Date(Date.parse(zaman)+ms).toISOString(),kaynak:{...eski.kaynak,satirlar:[{...gram,satis}]}};
+    await act(async()=>akis.onmessage({data:JSON.stringify(yeni)}));
+    expect(host.querySelector('.bingol-serit-cift > span:last-child strong')!.textContent).toBe(Number(satis).toLocaleString('tr-TR')+' ₺');
+    expect(host.querySelector('.bingol-satis')!.textContent).toBe(Number(satis).toLocaleString('tr-TR'));
+  }
+  expect(vi.mocked(fetch).mock.calls.filter(([u])=>u==='/api/durum')).toHaveLength(sayi);
+});

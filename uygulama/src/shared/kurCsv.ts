@@ -53,6 +53,11 @@ export function kodTahmin(ad: string): KurKod | null {
 }
 
 export interface KaynakSatiri {
+  id?: string;
+  grup?: 'Ürünler' | 'Sarrafiye' | 'Piyasa' | 'Reşat' | 'Bilezik';
+  hane?: number;
+  para?: 'TRY' | 'USD';
+  zaman?: string | null;
   ad: string;
   alis: string | null;
   satis: string | null;

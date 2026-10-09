@@ -73,13 +73,14 @@ export async function api<T = any>(yol: string, secenek: { method?: string; govd
 export function tekrarDeposunuTemizle() { bekleyen.clear();try{sessionStorage.removeItem(depo);}catch{/* depo kapalı */} }
 
 export interface KaynakDurumu {
+  duyuru?: string;
   baglanti?: 'baglaniyor' | 'bagli' | 'yeniden-baglaniyor' | 'kapali';
   katsayiZamani?: string | null;
   katsayiHatasi?: string | null;
   sonDeneme: string | null;
   sonBasari: string | null;
   hata: string | null;
-  satirlar: { ad: string; alis: string | null; satis: string | null; kod: string | null }[];
+  satirlar: import('../shared/kurCsv').KaynakSatiri[];
   guncellenen: string[];
 }
 

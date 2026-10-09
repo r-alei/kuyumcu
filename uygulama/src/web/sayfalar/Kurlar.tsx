@@ -1,3 +1,4 @@
+import { BingolPiyasasi } from '../BingolPiyasasi';
 import { useEffect, useState } from 'react';
 import { BIRIMLER, type Kur, type KurKod } from '../../shared/tipler';
 import { kurSureSiniri, kurYaz, TCMB_KAYNAK, TRUNCGIL_KAYNAK } from '../../shared/kur';
@@ -26,6 +27,11 @@ function Grafik({ kayitlar, kod }: { kayitlar: Kur[]; kod: KurKod }) {
 }
 
 export function Kurlar() {
+  const { durum } = useDurum();
+  return durum?.ayarlar.kurKaynagi.tur === 'sarrafiye' ? <BingolPiyasasi /> : <KayitliKurlar />;
+}
+
+function KayitliKurlar() {
   const kullanici = useKimlik(), yazabilir = !kullanici || kullanici.rol === 'yonetici';
   const { durum, yenile } = useDurum();
   const bildir = useBildirim();

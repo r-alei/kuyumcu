@@ -54,3 +54,16 @@ it('başarısız veya geri alınan kur yazımı akışa kaydedilmemiş fiyat sı
     birak();m.kurKaydet([{kod:'HAS',alis:'6600',satis:'6700'}],'Test');await Promise.resolve();expect(gorulen).toEqual(['yok']);
   } finally {birak();m.kapat();}
 });
+it('finansal kur kaydı olmadan piyasa satırları gerçek HTTP akışında hemen güncellenir',async()=>{
+  const { kaynakDurumu } = await import('../src/server/kurKaynagi');
+  const once = structuredClone(kaynakDurumu);
+  const m=new Magaza(':memory:');const app=uygulamaKur(m);let reader:ReadableStreamDefaultReader<Uint8Array>|undefined;
+  try {
+    const adres=await app.listen({host:'127.0.0.1',port:0});
+    const r=await fetch(adres+'/api/kurlar',{headers:{accept:'text/event-stream'},signal:AbortSignal.timeout(3000)});
+    reader=r.body!.getReader();const sonraki=olayOku(reader);await sonraki();
+    kaynakDurumu.satirlar=[{id:'ons',ad:'Ons',alis:'4100',satis:'4101',kod:null,para:'USD',hane:1,grup:'Piyasa',zaman:new Date().toISOString()}];
+    m.piyasaDegisiminiBildir();
+    const veri=await sonraki();expect(veri.kaynak.satirlar[0].satis).toBe('4101');expect(veri.kurlar).toEqual({});
+  } finally {await reader?.cancel().catch(()=>{});await app.close();m.kapat();Object.assign(kaynakDurumu,once);}
+});

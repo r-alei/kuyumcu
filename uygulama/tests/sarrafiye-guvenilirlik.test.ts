@@ -148,3 +148,18 @@ it('aynı saniyede milisaniyeli yeni olay fiyatı günceller; eski veya çelişe
   s.emit(veri('6600'),T);expect(m.kurlar().HAS!.alis).toBe('6601.00');
   s.emit(veri('6603'),T+200);expect(m.kurlar().HAS!.alis).toBe('6603.00');
 });
+
+it('yalnız ons yayını bütün piyasa ekranını bildirir; altın geçmişine fiyat yazmaz',async()=>{
+  const s=await baslat(); s.emit({...altin(),ONS:{alis:'4100',satis:'4101'}});
+  await vi.advanceTimersByTimeAsync(0);
+  const once=m.kurlar(), gecmis=m.kurGecmisi('HAS');
+  const bildir=vi.fn(); const birak=m.kurDegisiminiDinle(bildir);
+  vi.setSystemTime(T+1000); s.emit({ONS:{alis:'4102',satis:'4103'}});
+  await vi.advanceTimersByTimeAsync(0);
+  expect(bildir).toHaveBeenCalledTimes(1);
+  expect(m.kurlar()).toEqual(once); expect(m.kurGecmisi('HAS')).toEqual(gecmis);
+  expect(kaynakDurumu.satirlar).toHaveLength(24);
+  expect(kaynakDurumu.satirlar.find(s=>s.ad==='Ons')).toMatchObject({alis:'4102',para:'USD',hane:1,zaman:new Date(T+1000).toISOString()});
+  expect(kaynakDurumu.satirlar.find(s=>s.id==='bilezik-40')!.zaman).toBe(new Date(T).toISOString());
+  birak();
+});

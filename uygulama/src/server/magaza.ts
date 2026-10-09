@@ -96,6 +96,10 @@ export class Magaza {
     return () => { this.kurDinleyicileri.delete(fn); };
   }
 
+  piyasaDegisiminiBildir(): void {
+    queueMicrotask(() => { for (const dinle of this.kurDinleyicileri) { try { dinle(); } catch { /* Kopan istemci finansal kaydı etkileyemez. */ } } });
+  }
+
   constructor(readonly yol: string) {
     this.db = new DatabaseSync(yol);
     this.db.exec(SEMA);
@@ -252,7 +256,7 @@ export class Magaza {
       }
     });
     // Dış denetim transaction'ı da sonuçlansın; SSE yalnız son kayıtlı durumu okur.
-    queueMicrotask(() => { for (const dinle of this.kurDinleyicileri) { try { dinle(); } catch { /* Kopan istemci finansal kaydı etkileyemez. */ } } });
+    this.piyasaDegisiminiBildir();
     return this.kurlar();
   }
 

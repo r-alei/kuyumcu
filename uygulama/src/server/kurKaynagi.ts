@@ -10,6 +10,7 @@ import { fiyatHesapla, tabloAyristir } from '../shared/sarrafiyeHesap';
 import { sarrafiyeCanli, type SarrafiyeCanliBaglanti } from './sarrafiyeCanli';
 
 export interface KaynakDurumu {
+  duyuru?: string;
   sonDeneme: string | null;
   sonBasari: string | null;
   hata: string | null;
@@ -50,7 +51,7 @@ export function sarrafiyeCanliDurdur(): void {
 /** Ayar kaydı sonrası eski yayını hemen bırak; yeni kaynak için fiyat gelmesini bekle. */
 export function kurAyariDegisti(magaza: Magaza): void {
   sarrafiyeCanliDurdur();
-  Object.assign(kaynakDurumu, { sonDeneme: null, sonBasari: null, hata: null, satirlar: [], guncellenen: [], baglanti: undefined, katsayiZamani: null, katsayiHatasi: null });
+  Object.assign(kaynakDurumu, { sonDeneme: null, sonBasari: null, hata: null, satirlar: [], duyuru: undefined, guncellenen: [], baglanti: undefined, katsayiZamani: null, katsayiHatasi: null });
   if (magaza.ayarlar().kurKaynagi.tur === 'sarrafiye') sarrafiyeCanliBaslat(magaza, () => true);
 }
 

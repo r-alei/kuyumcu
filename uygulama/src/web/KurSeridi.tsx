@@ -1,3 +1,4 @@
+import { BingolSeridi } from './BingolPiyasasi';
 import { BIRIMLER, type KurKod } from '../shared/tipler';
 import { useDurum, dakikaOnce, saatYaz, zamanYaz } from './ortak';
 import { kurDegisimi } from './kurDegisimi';
@@ -6,6 +7,10 @@ import { kurSureSiniri, kurYaz, TCMB_KAYNAK, TRUNCGIL_KAYNAK } from '../shared/k
 const KODLAR: KurKod[] = ['HAS', 'GRAMALTIN', 'CEYREK', 'USD', 'EUR'];
 const ADLAR: Partial<Record<KurKod, string>> = { HAS: 'HAS ALTIN', GRAMALTIN: 'GRAM ALTIN', CEYREK: 'ÇEYREK', USD: 'DOLAR', EUR: 'EURO' };
 export function KurSeridi({ baglanti }: { baglanti: boolean }) {
+  const { durum } = useDurum();
+  return durum?.ayarlar.kurKaynagi.tur === 'sarrafiye' ? <BingolSeridi baglanti={baglanti} /> : <KayitliKurSeridi baglanti={baglanti} />;
+}
+function KayitliKurSeridi({ baglanti }: { baglanti: boolean }) {
   const { durum } = useDurum();
   const kurlar = durum?.kurlar;
   const doviz = durum?.ayarlar.kurKaynagi.doviz;

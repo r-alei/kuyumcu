@@ -16,6 +16,7 @@ export interface SarrafiyeUrun {
 }
 
 export interface SarrafiyeKatsayi {
+  duyuru?: string;
   fal: Decimal;
   fsat: Decimal;
   verial: Decimal;
@@ -113,7 +114,7 @@ export function tabloAyristir(csv: string): SarrafiyeKatsayi {
     urunler.push({ ad, mAl: katsayiOku(s[1], 'alış katsayısı'), mSat: katsayiOku(s[2], 'satış katsayısı') });
   }
   if (!urunler.length) hata('Bingöl tablosunda ürün katsayısı bulunamadı.');
-  return { fal, fsat, verial, wsUrl, tabanKur, urunler };
+  return { fal, fsat, verial, wsUrl, tabanKur, urunler, duyuru: (nobetci[1] ?? '').trim() };
 }
 
 /** En yakın 5'in katına yuvarlar; sitenin `Math.round(n / 5) * 5` ile aynı. */
@@ -130,6 +131,7 @@ export function fiyatHesapla(
   veri: SarrafiyeTabanVeri,
   ayar: Pick<KurKaynagiAyari, 'makas'>,
   zaman: string,
+  zamanlar: Partial<Record<'ALTIN' | 'USDTRY' | 'EURTRY' | 'ONS', string>> = { ALTIN: zaman },
 ): KaynakSonucu {
   const kurAlis = D(veri.altinAlis).times(k.verial).minus(k.fal);
   const kurSatis = D(veri.altinSatis).times(k.verial).plus(k.fsat);
@@ -147,7 +149,7 @@ export function fiyatHesapla(
   const grup1 = new Set([...anahtarlar.slice(5, 10), anahtarlar[12]].filter((x) => x !== undefined));
   const grup2 = new Set(anahtarlar.slice(10, 12));
 
-  const satirlar: KaynakSatiri[] = [{ ad: 'Kur (taban)', alis: kurAlis.toString(), satis: kurSatis.toString(), kod: 'HAS' }];
+  const satirlar: KaynakSatiri[] = [{ id: 'taban', grup: 'Piyasa', hane: 2, para: 'TRY', zaman: zamanlar.ALTIN ?? null, ad: 'Kur (taban)', alis: kurAlis.toString(), satis: kurSatis.toString(), kod: 'HAS' }];
   const kurlar: Kur[] = [];
   const kullanilan = new Set<KurKod>();
   const makasUygula = (kod: KurKod, alis: Decimal, satis: Decimal): Kur => {
@@ -210,5 +212,23 @@ export function fiyatHesapla(
     kullanilan.add(kod);
   });
 
+  // Görüntü fiyatları işlem birimlerinden bağımsızdır; makas bu listeyi değiştirmez.
+  satirlar.slice(1).forEach((s, idx) => {
+    const ozel = ozelSira.get(idx);
+    Object.assign(s, {
+      id: `urun-${DUZELT(s.ad)}`,
+      grup: grup0.has(idx) ? 'Ürünler' : grup1.has(idx) ? 'Sarrafiye' : grup2.has(idx) ? 'Reşat' : 'Piyasa',
+      hane: ozel === 0 ? 1 : ozel !== undefined ? 3 : 0,
+      para: ozel === 0 ? 'USD' : 'TRY',
+      zaman: zamanlar[ozel === 0 ? 'ONS' : ozel === 1 ? 'USDTRY' : ozel === 2 ? 'EURTRY' : 'ALTIN'] ?? null,
+    });
+  });
+  const bilezik = k.urunler[1] ?? k.urunler[0];
+  if (bilezik) for (const gram of [40, 35, 30, 25, 20, 15, 10]) {
+    satirlar.push({ id: `bilezik-${gram}`, ad: `${gram} gr Bilezik`, grup: 'Bilezik', hane: 0, para: 'TRY',
+      zaman: zamanlar.ALTIN ?? null, kod: null,
+      alis: yuvarla5(kurAlis.times(bilezik.mAl).times(gram)).toString(),
+      satis: yuvarla5(kurSatis.times(bilezik.mSat).times(gram)).toString() });
+  }
   return { satirlar, kurlar };
 }

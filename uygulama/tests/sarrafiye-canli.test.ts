@@ -279,3 +279,25 @@ it('taban kur geçersizse (alış ≥ satış) fiyat yazılmaz', async () => {
 it('SARRAFIYE_TABLO_URL halka açık Google CSV dışa aktarımıdır', () => {
   expect(SARRAFIYE_TABLO_URL).toMatch(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[^/]+\/gviz\/tq\?tqx=out:csv&sheet=bingol$/);
 });
+
+it('sitedeki tüm fiyat kalemlerini ve bilezik gramlarını bağımsız hesapla eşler',()=>{
+  const katsayi=tabloAyristir(CSV);
+  const sonuc=fiyatHesapla(katsayi,{altinAlis:'6624.64',altinSatis:'6654.07',usd:VERI.USDTRY,eur:VERI.EURTRY,ons:VERI.ONS},VARSAYILAN_AYARLAR.kurKaynagi,META_ISO);
+  expect(sonuc.satirlar).toHaveLength(24);
+  expect(new Set(sonuc.satirlar.map(s=>s.id)).size).toBe(24);
+  expect(sonuc.satirlar.filter(s=>s.grup==='Ürünler')).toHaveLength(5);
+  expect(sonuc.satirlar.filter(s=>s.grup==='Sarrafiye')).toHaveLength(6);
+  expect(sonuc.satirlar.filter(s=>s.grup==='Reşat')).toHaveLength(2);
+  for(const gram of [40,35,30,25,20,15,10]) {
+    const s=sonuc.satirlar.find(s=>s.id===`bilezik-${gram}`)!;
+    expect(Number(s.alis)).toBe(Math.round(6624.64*.903*gram/5)*5);
+    expect(Number(s.satis)).toBe(Math.round(6654.07*.948*gram/5)*5);
+    expect(s.zaman).toBe(META_ISO);
+  }
+  expect(katsayi.duyuru!.length).toBeGreaterThan(10);
+});
+it('ons için canlı fiyat yoksa tablo fiyatının zamanını canlı diye sunmaz',()=>{
+  const sonuc=fiyatHesapla(tabloAyristir(CSV),{altinAlis:'6600',altinSatis:'6700'},VARSAYILAN_AYARLAR.kurKaynagi,META_ISO);
+  expect(sonuc.satirlar.find(s=>s.ad==='Ons')).toMatchObject({zaman:null,para:'USD'});
+  expect(sonuc.satirlar.find(s=>s.ad==='Dolar')).toMatchObject({zaman:null,alis:null,satis:null});
+});

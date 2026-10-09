@@ -40,3 +40,27 @@
   .piyasa-fiyatlar .serit-kur strong { font-size: 24px; }
   .piyasa-meta { align-items: flex-start; flex-direction: column; gap: 5px; }
 }
+.bingol-seridi .piyasa-fiyatlar { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 20px; }
+.bingol-seridi .piyasa-fiyatlar .serit-kur { min-width: 0; padding: 0; }
+.bingol-seridi .piyasa-fiyatlar .serit-kur strong { font-size: clamp(17px, 1.8vw, 25px); color: #ead39a; }
+.bingol-seridi .bingol-serit-cift { display: flex; gap: 24px; }
+.bingol-seridi .bingol-serit-cift > span { display: flex; flex-direction: column; gap: 4px; }
+.bingol-seridi .bingol-serit-cift small { font-size: 10px; color: #c0c5ce; }
+.bingol-serit-bekliyor { grid-column: 1 / -1; font-size: 11px; color: #c0c5ce; }
+.bingol-piyasa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 450px), 1fr)); gap: 18px; align-items: start; }
+.bingol-piyasa-grubu { background: var(--panel, #fff); border: 1px solid var(--cizgi); border-radius: 8px; overflow: auto; }
+.bingol-piyasa-grubu h2 { font-size: 14px; padding: 14px 16px; margin: 0; color: var(--yazi); background: rgba(185, 151, 73, .08); }
+.bingol-piyasa-grubu table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.bingol-piyasa-grubu th, .bingol-piyasa-grubu td { padding: 11px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--cizgi); font-variant-numeric: tabular-nums; }
+.bingol-piyasa-grubu th:first-child { text-align: left; white-space: normal; }
+.bingol-piyasa-grubu thead th { color: var(--soluk); font-size: 11px; font-weight: 500; }
+.bingol-piyasa-grubu tbody th { font-weight: 500; }
+.bingol-piyasa-grubu th small { display: block; font-size: 10px; color: var(--soluk); margin-top: 3px; }
+.bingol-piyasa-grubu td:last-child { font-size: 11px; color: var(--soluk); }
+.bingol-piyasa-grubu tr:last-child > * { border-bottom: 0; }
+.bingol-satis { color: #987126; font-weight: 700; }
+.bingol-piyasasi .kur-tablo-araclari { flex-wrap: wrap; gap: 12px; }
+.bingol-piyasasi .kur-tablo-araclari input { max-width: 220px; }
+.bingol-duyuru { margin-top: 18px; padding: 14px 16px; border-radius: 8px; background: rgba(185,151,73,.08); font-size: 12px; }
+.bingol-duyuru p { margin-bottom: 0; white-space: pre-line; }
+@media(max-width: 650px) { .bingol-seridi .piyasa-fiyatlar { overflow-x: auto; grid-template-columns: repeat(3,minmax(220px,1fr)); scrollbar-width: none; } .bingol-seridi .piyasa-fiyatlar::-webkit-scrollbar { display: none; } .bingol-piyasasi .kur-filtreler { flex-wrap: wrap; } }

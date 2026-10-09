@@ -1,10 +1,9 @@
 // Ayarlar: milyem tablosu, ürün grupları, ziynet has karşılıkları, kur kaynağı, etiket ölçüsü.
 import { useEffect, useState } from 'react';
-import { BIRIMLER, FIYAT_YONTEMLERI, KUR_KODLARI, ZIYNET_BIRIMLERI, type Ayarlar as AyarlarT, type FiyatYontemi, type KurKod } from '../../shared/tipler';
-import { api, type KaynakDurumu } from '../api';
-import { BINGOLDER_URL } from '../../shared/bingolder';
-import { SARRAFIYE_URL, SARRAFIYE_KAYNAK } from '../../shared/sarrafiye';
-import { Alan, Baslik, tlYaz, useBildirim, useDurum } from '../ortak';
+import { BIRIMLER, FIYAT_YONTEMLERI, KUR_KODLARI, ZIYNET_BIRIMLERI, type Ayarlar as AyarlarT, type FiyatYontemi } from '../../shared/tipler';
+import { api } from '../api';
+import { SARRAFIYE_URL } from '../../shared/sarrafiye';
+import { Alan, Baslik, useBildirim, useDurum } from '../ortak';
 import { YedekPaneli } from '../YedekPaneli';
 import { KullaniciPaneli } from '../KullaniciPaneli';
 
@@ -12,8 +11,6 @@ export function Ayarlar() {
   const { durum, yenile } = useDurum();
   const bildir = useBildirim();
   const [a, setA] = useState<AyarlarT | null>(null);
-  const [deneme, setDeneme] = useState<KaynakDurumu['satirlar'] | null>(null);
-  const [deneniyor, setDeneniyor] = useState(false);
 
   useEffect(() => {
     if (durum && !a) setA(structuredClone(durum.ayarlar));
@@ -35,19 +32,6 @@ export function Ayarlar() {
       bildir('Ayarlar kaydedildi.');
     } catch (e) {
       bildir((e as Error).message, 'hata');
-    }
-  }
-
-  async function kaynakDene() {
-    setDeneniyor(true);
-    try {
-      const r = await api<{ satirlar: KaynakDurumu['satirlar'] }>('/kurlar/dene', { govde: a!.kurKaynagi });
-      setDeneme(r.satirlar);
-      bildir(`${r.satirlar.length} satır okundu.`);
-    } catch (e) {
-      bildir((e as Error).message, 'hata');
-    } finally {
-      setDeneniyor(false);
     }
   }
 
@@ -179,83 +163,14 @@ export function Ayarlar() {
 
       <section className="panel">
         <h2>Kur kaynağı</h2>
-        <div className="izgara">
-          <Alan etiket="Altın / CSV kaynağı">
-            <select value={k.tur} onChange={(e) => { setDeneme(null); guncelle((x) => { x.kurKaynagi.tur = e.target.value as typeof k.tur; if (e.target.value === 'bingolder' || e.target.value === 'sarrafiye') { x.kurKaynagi.url = e.target.value === 'bingolder' ? BINGOLDER_URL : SARRAFIYE_URL; x.kurKaynagi.yenilemeDakika = 5; } }); }}>
-              <option value="elle">Elle giriş</option>
-              <option value="csv">Otomatik: yayınlanmış Google E-Tablo (CSV)</option>
-              <option value="sarrafiye">{SARRAFIYE_KAYNAK}</option>
-              <option value="bingolder">Bingöl Derneği · eski Google tablo kaynağı</option>
-            </select>
-          </Alan>
-          <Alan etiket="USD / EUR kaynağı" ipucu="Trunçgil: gün içi piyasa alış/satış, 30 saniyede bir kontrol; kaynak verisi en fazla 10 dakika eski olabilir. TCMB: günlük döviz alış/satış; bülten sınırı 7 gün. Her iki kaynak 4 haneyle aktarılır.">
-            <select value={k.doviz ?? 'tcmb'} onChange={e => guncelle(x => { x.kurKaynagi.doviz = e.target.value as typeof k.doviz; })}>
-              <option value="truncgil">Trunçgil · Serbest piyasa USD / EUR</option>
-              <option value="tcmb">TCMB · Günlük gösterge kurları</option>
-              <option value="elle">{k.tur === 'sarrafiye' ? 'Bingöl Sarrafiye · Canlı' : 'Elle giriş / seçili CSV'}</option>
-            </select>
-          </Alan>
-          <Alan etiket="Yenileme aralığı (dk)">
-            <input type="number" min={1} value={k.yenilemeDakika} onChange={(e) => guncelle((x) => (x.kurKaynagi.yenilemeDakika = Number(e.target.value)))} />
-            <small>Bu aralık altın/CSV içindir. Döviz bağımsız kontrol edilir: Trunçgil 30 saniye, TCMB 1 dakika.</small>
-          </Alan>
-        </div>
-        {k.tur !== 'elle' && <Alan etiket={k.tur === 'bingolder' ? 'Eski Dernek fiyat sayfası' : k.tur === 'sarrafiye' ? 'Canlı kaynak' : 'CSV bağlantısı'} ipucu={k.tur === 'bingolder' ? 'Bu eski Google tablo kaynağıdır; bingol.sarrafiye.net canlı beslemesi değildir. Kur × katsayı hesabı ve 5 TL yuvarlaması uygulanır. Döviz aktarılmaz.' : k.tur === 'sarrafiye' ? "Harem Altın'ın halka açık socket yayınından anlık ALTIN/USD/EUR fiyatları; katsayılar sitenin okuduğu aynı Google tablosundan alınır. Yuvarlama ve hesap siteyle birebirdir." : "Google E-Tablolar → Dosya → Paylaş → Web'de yayınla → CSV. Çıkan bağlantıyı buraya yapıştırın."}>
-          <div className="satir-form">
-            <input value={k.tur === 'bingolder' ? BINGOLDER_URL : k.tur === 'sarrafiye' ? SARRAFIYE_URL : k.url} readOnly={k.tur === 'bingolder' || k.tur === 'sarrafiye'} onChange={(e) => guncelle((x) => (x.kurKaynagi.url = e.target.value))} placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" />
-            <button onClick={kaynakDene} disabled={(k.tur !== 'sarrafiye' && !k.url) || deneniyor} className={k.tur === 'sarrafiye' ? 'birincil' : ''}>
-              {deneniyor ? 'Deneniyor…' : k.tur === 'sarrafiye' ? 'Tablo önizlemesi' : 'Bağlantıyı dene'}
-            </button>
-          </div>
-        </Alan>}
-        {k.tur === 'sarrafiye' && <p className="aciklama">Önizleme katsayı tablosunu okur; canlı bağlantıyı sınamaz. Kaynağı kaydettiğinizde canlı yayın başlar. Bağlantı ve fiyat zamanı Kurlar ekranında ayrı gösterilir. Döviz kaynağı veya dükkân makası farklıysa site fiyatlarıyla eşitlik beklenmez.</p>}
-
-        {deneme && (
-          <table className="tablo">
-            <thead>
-              <tr>
-                <th>Kaynak satırı</th>
-                <th>Alış</th>
-                <th>Satış</th>
-                <th>Hangi kalem?</th>
-              </tr>
-            </thead>
-            <tbody>
-              {deneme.map((s, i) => {
-                const anahtar = s.ad.toLocaleLowerCase('tr-TR').trim();
-                const secim = k.eslesme[anahtar] ?? '';
-                return (
-                  <tr key={i} className={s.kod ? 'eslesti' : ''}>
-                    <td>{s.ad}</td>
-                    <td>{s.alis ? tlYaz(s.alis) : '—'}</td>
-                    <td>{s.satis ? tlYaz(s.satis) : '—'}</td>
-                    <td>
-                      {k.tur === 'bingolder' || k.tur === 'sarrafiye' ? (s.kod ? BIRIMLER[s.kod as KurKod].ad : 'Bilgi amaçlı') : <select
-                        value={secim}
-                        onChange={(e) =>
-                          guncelle((x) => {
-                            if (e.target.value) x.kurKaynagi.eslesme[anahtar] = e.target.value as KurKod;
-                            else delete x.kurKaynagi.eslesme[anahtar];
-                          })
-                        }
-                      >
-                        <option value="">{s.kod && !secim ? `Otomatik: ${BIRIMLER[s.kod as KurKod].ad}` : '— kullanma / otomatik'}</option>
-                        {KUR_KODLARI.map((kod) => (
-                          <option key={kod} value={kod}>
-                            {BIRIMLER[kod].ad}
-                          </option>
-                        ))}
-                      </select>}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
+        <p><a href={SARRAFIYE_URL} target="_blank" rel="noreferrer">Bingöl Sarrafiye</a> · Canlı altın, döviz, ons ve bilezik fiyatları</p>
+        {k.tur !== 'sarrafiye' || k.doviz !== 'elle' ? <button type="button" onClick={() => guncelle(x => {
+          x.kurKaynagi = { ...x.kurKaynagi, tur: 'sarrafiye', doviz: 'elle', url: SARRAFIYE_URL, yenilemeDakika: 5 };
+        })}>Bingöl canlı kaynağını seç</button> : <span className="kur-durum-etiketi guncel">Canlı kaynak seçili</span>}
+        <p className="aciklama">Fiyatları ve bağlantı durumunu <a href="#/kurlar">Kurlar</a> ekranından takip edebilirsiniz.</p>
 
         <h3>Dükkân makası</h3>
-        <p className="aciklama">Altın / CSV kaynağına eklenecek fark (TL). Örn. dernek satışının 20 TL üstünden satmak için satış: 20. Boş = fark yok. TCMB ve Trunçgil döviz fiyatları aynen aktarılır.</p>
+        <p className="aciklama">İşlem fiyatına eklenecek fark (TL). Boş = fark yok. Üst şerit ve piyasa ekranı sitenin fiyatlarını gösterir; bu fark yalnız mağaza işlemlerine uygulanır.</p>
         <table className="tablo">
           <thead>
             <tr>
