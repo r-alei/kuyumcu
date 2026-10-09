@@ -1,5 +1,8 @@
 # Proje haritası ve sohbet devri
 
+**Güncel palet düzeltmesi — 9 Ekim 2026:** [50 numaralı teslim](50-lacivert-altin-palet-ve-kutusuz-simgeler.md). Kullanıcı 49'daki soluk/pastel ve beyaz ağırlıklı tasarımı reddetti. Üst şerit ve menü ortak koyu lacivert; çalışma zemini/yüzeyler gümüş; vurgular doygun altın oldu. Pastel simge kutuları kaldırıldı. “Stok düzeltme” dahil fiş türleri simge + düz metin; ürün/fiş/hesap ikincil işlemleri açıklamalı, erişilebilir simge düğmeleri. 431 test ve derleme başarılı; yerel sunucu yeni CSS'yi sunuyor. Gerçek tarayıcı/piksel kontrolü açık; canlı veri/sunucu süreci korunur. 48–49'un açık menü ve pastel simge görünümü güncel karar değildir.
+
+
 **Güncel tasarım geri bildirimi — 9 Ekim 2026:** [49 numaralı teslim](49-kullanim-onceligi-ve-canli-tasarim.md). Daha belirgin altın vurgu, kutusuz Mağaza/Muhasebe sekmeleri, günlük kullanım öncelikli muhasebe menüsü, aramaya bitişik barkod sonuçları uygulandı. Cariler tam genişlikli filtreli kişi dizini ve seçilen kişinin çalışma alanı; hesaplar ayrı birimli kartlar; kasa/mal alışı/raporlar renkli simgeler; raporlar eşit kolonlar; fişler renkli türler ve kompakt işlemler aldı. POS alta taşındı; kart tahsilatı ve işletme giderleri somut açıklamalarla anlaşılır hale getirildi. **56 dosya / 431 test** ve derleme başarılı. Gerçek tarayıcı/piksel/saha kontrolü açık; canlı veri ve sunucu süreci değiştirilmedi.
 
 
@@ -27,7 +30,7 @@ Son görev [40 numaralı kayıtta](40-odeme-fis-ve-muhasebe-duzenlemesi.md): gö
 2. Ana amaç ürün kaydı, ürün listeleme, barkod ve etiket. Satış, cari ve ön muhasebe modülleri kodda mevcut.
 3. **Tezgâh ilk menü öğesi**; ardından Ürün ekle → Ürün listesi → Barkod ve etiket → Kurlar → Stok sayımı. Muhasebe kendi çalışma alanındadır. İlk açılışın varsayılan rotası hâlâ `#/urunler`.
 4. Son satış düzeni: tek ürün tablosu, altta toplam ve Ödemeye geç; ödeme geniş modal pencerede. Uzun sağ ödeme paneline veya ayrı ürün kartlarına dönülmez.
-5. Son doğrulama: **9 Ekim 2026, 56 test dosyası / 431 başarılı test**, `npm run build` başarılı; [49 numaralı teslim](49-kullanim-onceligi-ve-canli-tasarim.md). Ödeme/fiş/muhasebe iş akışları [40](40-odeme-fis-ve-muhasebe-duzenlemesi.md), önceki mantık/etiket/filtre/aktarımı/ekstre kayıtları 30–35'tedir. Fiziksel baskı ve gerçek tarayıcı/Excel/saha kontrolü açık.
+5. Son doğrulama: **9 Ekim 2026, 56 test dosyası / 431 başarılı test**, `npm run build` başarılı; [50 numaralı teslim](50-lacivert-altin-palet-ve-kutusuz-simgeler.md). Ödeme/fiş/muhasebe iş akışları [40](40-odeme-fis-ve-muhasebe-duzenlemesi.md), önceki mantık/etiket/filtre/aktarımı/ekstre kayıtları 30–35'tedir. Fiziksel baskı ve gerçek tarayıcı/Excel/saha kontrolü açık.
 
 Bu devrin teslim commit'ini bulmak için `git log -1 --oneline -- belgeler/28-proje-haritasi-ve-sohbet-devri.md` kullan. Gelecekte dosya güncellenirse bu komut en son devir kaydını gösterir; tarih ve test kanıtını da birlikte değerlendir.
 
@@ -122,6 +125,8 @@ API yolları kaynak dosyadan çıkarıldı: [93 endpoint'in tam listesi](api-yol
 Temel uç grupları: `/api/oturum*`, `/kullanicilar`, `/denetim`, `/durum`, `/ayarlar`, `/urunler*`, `/barkod*`, `/kurlar*`, `/cariler*`, `/fis/*`, `/fisler`, `/sayimlar*`, `/para-hesaplari*`, `/pos/*`, `/gider-kategorileri*`, `/sabit-giderler*`, `/rapor`, `/maliyet-raporu`, `/kar-raporu`, `/gunsonu`, `/kapanislar`, `/tarihli-defter`, `/yedekler*`. Bu kısa listede yollar `/api` öneki altında değerlendirilir; tam imzalar JSON'dadır.
 
 ## Kullanıcı tarafından belirlenen tasarım
+
+**Son karar — 9 Ekim 2026:** Soluk/pastel sarı, beyaz ağırlığı, gri üst şerit ve kutulu etiketler reddedildi. [50 numaralı teslim](50-lacivert-altin-palet-ve-kutusuz-simgeler.md) ortak lacivert çerçeve, gümüş yüzey, doygun altın vurgu ve kutusuz simgeleri uygular. Araştırma kaynakları ve renk ölçümleri 50'dedir.
 
 **Güncel geri bildirim — 9 Ekim 2026:** Soluk sarı ve kutulu çalışma alanı seçimi reddedildi. Daha belirgin altın, kutusuz sekmeler, kullanım öncelikli muhasebe sırası, renkli bölüm simgeleri ve filtreli kişi dizini [49 numaralı teslimde](49-kullanim-onceligi-ve-canli-tasarim.md) uygulandı. POS/Kart tahsilatları menüde aşağıdadır; gelir/gider somut örneklerle açıklanır.
 
@@ -248,6 +253,7 @@ Araştırma anında etiket önizleme/baskı hesabı farklıydı ve uzun barkod g
 - **38:** Kuyumcu için koşullu yeterlilik, ön muhasebe/resmî muhasebe ayrımı, tarihsel maliyet/has/ekonomik sonuç sınırları, ihtiyaç temelli kapsam ve paralel pilot ölçütleri. Salt araştırma; saha verimi henüz ölçülmedi.
 - **39:** Beş çalıştırılmış API/bellek içi iş günü senaryosu; temel zincir hesapları, HAS–TL kapama eksikliği, ayrı tahsis işlemi ve hurda ticari sonuç sınırı. Üretim kodu değişmedi; saha verimi ölçülmedi.
 - **40:** Parçalı ödeme/kişi/not, hızlı cariyle atomik borç, kalıcı fiş çıktısı, kısmi barkod listesi, tahsilatta borca tahsis, kişi ödeme özeti ve muhasebe/kasa/kapanış düzeni. Sarrafiye canlı kur geçişi erişim engeli nedeniyle tamamlanmadı; kaynak kanıtı ek araştırma kaydında.
+- **50:** Palet araştırması, lacivert menü/üst şerit, gümüş yüzeyler, doygun altın, kutusuz fiş türleri ve gerçek simge işlemleri; 431 test, yerel HTTP dosya doğrulaması, piksel kontrolü açık.
 - **49:** Kullanıcı geri bildirimiyle belirgin altın, kutusuz alan seçimi, muhasebe sırası, bitişik barkod sonuçları, cari dizini/filtreleri, hesap kartları, renkli simgeler, rapor/fiş düzeni; 431 test, gerçek piksel kontrolü açık.
 - **46:** tasarım dili ve muhasebe yüzey incelemesi; üç taban katman çakışması, yüzey/köşe/sekme/tablo/menü simgesi bulguları ve öneri sırası. Salt inceleme; kod değişmedi.
 - **27:** son Tezgâh tasarımının ve modal davranışının ayrıntısı.

@@ -13,7 +13,7 @@ import { etiketKuyrugunuHazirla, useEtiketKuyrugu } from '../EtiketKuyrugu';
 import { urunListesiniHazirla, type UrunSirasi } from '../urunListesi';
 import { UrunAktarimPaneli } from '../UrunAktarimPaneli';
 import { UrunGorseli } from '../UrunGorseli';
-import { Simge } from '../Simge';
+import { Simge, SimgeIslem } from '../Simge';
 import { Alan, Baslik, Bos, gramYaz, hasYaz, tlYaz, useBildirim, useDurum, useVeri } from '../ortak';
 
 interface Form {
@@ -471,17 +471,15 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
                     {gorunum !== 'etiket' && <td className="sag urun-fiyat">{fy?.f ? tlYaz(fy.f.tutar) : <small className="kirmizi-yazi">{fy?.h ?? '—'}</small>}</td>}
                     <td className="sag urun-islemler">
                       {gorunum === 'etiket' ? <span className="mono">{secili.has(u.id) ? 'Seçili' : '—'}</span> : u.tur === 'tekil' ? (
-                        <button
+                        <SimgeIslem ad="duzenle" etiket="Düzenle"
                           onClick={() =>
                             setForm({ ...bosForm(), id: u.id, barkod: u.barkod, ad: u.ad, grupId: u.grupId ?? '', ayar: u.ayar ?? '22', gram: u.gram ?? '', yontem: u.yontem ?? '', deger: u.deger ?? '', oncekiOlcu: urunOlcusu(u), olcuGerekcesi: '' })
                           }
-                        >
-                          Düzenle
-                        </button>
+                        />
                       ) : (
-                        <button onClick={() => setDuzeltme({ urun: u, miktar: '', aciklama: '' })}>Stok düzelt</button>
+                        <SimgeIslem ad="stokduzelt" etiket="Stok düzelt" onClick={() => setDuzeltme({ urun: u, miktar: '', aciklama: '' })} />
                       )}
-                      {gorunum === 'liste' && u.tur === 'tekil' && silebilir && <button className="tehlike" disabled={mesgul} onClick={() => setSilinecek(u)} aria-label={`${u.ad} ürününü sil`}>Sil</button>}
+                      {gorunum === 'liste' && u.tur === 'tekil' && silebilir && <SimgeIslem ad="sil" etiket="Sil" className="tehlike" disabled={mesgul} onClick={() => setSilinecek(u)} aria-label={`${u.ad} ürününü sil`} />}
                     </td>
                   </tr>
                 );

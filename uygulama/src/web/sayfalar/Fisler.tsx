@@ -1,4 +1,4 @@
-import { RenkliSimge } from '../Simge';
+import { RenkliSimge, Simge, SimgeIslem } from '../Simge';
 // Fişler: bütün işlemlerin listesi, ayrıntısı ve iptal (ters fiş).
 import { Fragment, useState } from 'react';
 import { BIRIMLER, FIS_TURLERI, type Fis, type FisTur } from '../../shared/tipler';
@@ -24,6 +24,12 @@ interface FisOzeti {
   tersFisId: string | null;
   tersEdilenFisId: string | null;
 }
+
+const FIS_SIMGELERI: Record<FisTur, string> = {
+  satis: 'tezgah', iade: 'iade', malAlis: 'malalisi', cari: 'cariler', cariAcilis: 'belge',
+  kasa: 'kasa', stokGiris: 'urunler', stokDuzeltme: 'stokduzelt', ters: 'iptal',
+  urunOlcu: 'ayarlar', gelirGider: 'giderler', posYatis: 'kart', transfer: 'transfer',
+};
 
 const hesapAdi = (h: string) => (h === 'KASA' ? 'Kasa' : h === 'BANKA' ? 'Banka/POS' : h.startsWith('CARI:') ? 'Cari' : h);
 
@@ -71,7 +77,7 @@ export function Fisler() {
 
   return (
     <div className="muhasebe-sayfasi fisler-sayfasi">
-      <Baslik baslik="Fişler" sag={<button onClick={liste.yenile}>Yenile</button>} />
+      <Baslik baslik="Fişler" sag={<SimgeIslem ad="yenile" etiket="Yenile" onClick={liste.yenile} />} />
       <div className="bolum-rehberi"><RenkliSimge ad="fisler" ton="mavi" /><div><strong>İşlem geçmişi</strong><p>Satış, tahsilat, alış ve diğer kayıtları bulun. Ayrıntıdan hareketleri inceleyin; satış fişini açıp yazdırın.</p></div>{liste.veri && !liste.hata && <span className="rozet notr">{liste.veri.toplam} fiş</span>}</div>
       <div className="liste-arac-cubugu" role="group" aria-label="Fiş filtreleri">
         <label>Başlangıç <input aria-label="Fiş başlangıç tarihi" type="date" value={tarih} onChange={(e) => {setTarih(e.target.value);setSayfa(1);}} /></label>
@@ -107,7 +113,7 @@ export function Fisler() {
                       <small>{zamanYaz(f.zaman)}</small>
                     </td>
                     <td>
-                      <span className={`fis-tur fis-tur-${f.tur}`}>{FIS_TURLERI[f.tur]}</span>{f.degisimId && <small>Ürün değişimine bağlı</small>}
+                      <span className={`fis-tur fis-tur-${f.tur}`}><Simge ad={FIS_SIMGELERI[f.tur]} />{FIS_TURLERI[f.tur]}</span>{f.degisimId && <small>Ürün değişimine bağlı</small>}
                       {f.tersFisId && <small className="kirmizi-yazi">İptal edildi</small>}
                     </td>
                     <td>
@@ -118,18 +124,16 @@ export function Fisler() {
                     <td className="sag">{f.tur === 'satis' ? <><span>{tlYaz(satisFisOdemeBilgisi(f).yeniOdemeTL)} alındı</span>{D(satisFisOdemeBilgisi(f).iadeKarsiligiTL).gt(0) && <small>{tlYaz(satisFisOdemeBilgisi(f).iadeKarsiligiTL)} iade karşılığı</small>}<small>{f.ozet.kalanYazilan ? `${miktarYaz(f.ozet.kalanYazilan.birim, D(f.ozet.kalanYazilan.miktar).abs().toString())} ${D(f.ozet.kalanYazilan.miktar).lt(0) ? 'müşteri alacağı' : 'kalan'}` : 'Kalan yok'}{D(String(f.ozet.paraUstu ?? '0')).gt(0) ? ` · ${tlYaz(f.ozet.paraUstu)} para üstü` : ''}</small></> : '—'}</td>
                     <td className="sag">
                       <div className="dugmeler">
-                      <button onClick={e => { e.stopPropagation(); setAcik(acik === f.id ? null : f.id); }} aria-expanded={acik === f.id}>Ayrıntı</button>
-                      {f.tur === 'satis' && <button disabled={ciktiYukleniyor} onClick={e => { e.stopPropagation(); void fisGoster(f.id); }}>Fişi göster</button>}
+                      <SimgeIslem ad="gor" etiket="Ayrıntı" onClick={e => { e.stopPropagation(); setAcik(acik === f.id ? null : f.id); }} aria-expanded={acik === f.id} />
+                      {f.tur === 'satis' && <SimgeIslem ad="fisler" etiket="Fişi göster" disabled={ciktiYukleniyor} onClick={e => { e.stopPropagation(); void fisGoster(f.id); }} />}
                       {!f.tersFisId && f.tur !== 'ters' && (
-                        <button
+                        <SimgeIslem ad="iptal" etiket={f.degisimId ? 'Değişimi iptal et' : 'İptal et'}
                           className="tehlike"
                           onClick={(e) => {
                             e.stopPropagation();
                             void iptal(f);
                           }}
-                        >
-                          {f.degisimId ? 'Değişimi iptal et' : 'İptal et'}
-                        </button>
+                        />
                       )}
                       </div>
                     </td>

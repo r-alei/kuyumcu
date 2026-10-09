@@ -100,7 +100,7 @@ export function Kasa() {
       <div className={`kasa-calisma${hareketAcik ? ' hareket-acik' : ''}`}>
         <div>
         {g && <section className="panel muhasebe-yuzey">
-          <div className="bolum-baslik"><h2>Hesap hareketleri</h2><span className="rozet notr">{tarih}</span></div>
+          <div className="bolum-baslik"><h2 className="simgeli-baslik"><RenkliSimge ad="transfer" ton="mavi" />Hesap hareketleri</h2><span className="rozet notr">{tarih}</span></div>
           {!Object.keys(g.hesaplar).length ? (
             <Bos>Bu tarihte kasa/banka hareketi yok.</Bos>
           ) : (
@@ -130,7 +130,7 @@ export function Kasa() {
             </table></div>
           )}
         </section>}
-        {g && <section className="panel muhasebe-yuzey kasa-sayim"><div className="bolum-baslik"><h2>Ana kasa sayımı</h2><span className="rozet notr">Bugün · TL</span></div>
+        {g && <section className="panel muhasebe-yuzey kasa-sayim"><div className="bolum-baslik"><h2 className="simgeli-baslik"><RenkliSimge ad="sayim" />Ana kasa sayımı</h2><span className="rozet notr">Bugün · TL</span></div>
           {tarih !== bugun() ? <p className="aciklama">Geçmiş gün raporu açık. Güncel ana kasayı saymak için <button type="button" onClick={() => setTarih(bugun())}>Bugünü seç</button></p> : <>
             <div className="kasa-sayim-ozet"><span>Defterdeki nakit<strong>{tlYaz(beklenenTl.toFixed(2))}</strong></span><span>Sayım farkı<strong className={fark?.isZero() ? 'yesil-yazi' : 'kirmizi-yazi'}>{fark ? tlYaz(fark.toFixed(2)) : '—'}</strong></span></div>
             <form onSubmit={e => { e.preventDefault(); void farkiIsle(); }}><fieldset disabled={mesgul}><div className="izgara"><Alan etiket="Sayılan nakit (TL)"><input inputMode="decimal" required value={sayilan} onChange={e => setSayilan(e.target.value)} placeholder="Kasadaki gerçek tutar" /></Alan><Alan etiket="Farkın gerekçesi"><input required maxLength={400} value={sayimAciklama} onChange={e => setSayimAciklama(e.target.value)} placeholder="Farkı deftere yazacaksanız belirtin" /></Alan></div>

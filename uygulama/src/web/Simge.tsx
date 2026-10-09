@@ -1,6 +1,13 @@
-import type { ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 const yollar: Record<string, ReactNode> = {
+  duzenle: <><path d="m15 4 5 5M4 20l5-1L21 7l-5-5L4 14v6Z" /></>,
+  yenile: <><path d="M20 8a8 8 0 1 0 1 7M20 3v5h-5" /></>,
+  gor: <><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
+  iptal: <><circle cx="12" cy="12" r="9" /><path d="m8 8 8 8M16 8l-8 8" /></>,
+  iade: <><path d="M4 10h10a6 6 0 0 1 0 12M4 10l5-5M4 10l5 5" /></>,
+  transfer: <><path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4" /></>,
+  stokduzelt: <><path d="m12 3 9 5-9 5-9-5 9-5ZM3 8v9l9 5 9-5V8M12 13v9M7 16h3M17 14v5m-2-2.5h4" /></>,
   genel: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
   giderler: <path d="M7 3v17m-4-4 4 4 4-4M17 21V4m-4 4 4-4 4 4" />,
   kilit: <><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></>,
@@ -32,4 +39,9 @@ export function Simge({ ad, className = '' }: { ad: string; className?: string }
 
 export function RenkliSimge({ ad, ton = 'altin' }: { ad: string; ton?: 'altin' | 'mavi' | 'yesil' | 'mor' }) {
   return <span className={`renkli-simge ton-${ton}`} aria-hidden="true"><Simge ad={ad} /></span>;
+}
+
+/** Yardım metni ve erişilebilir adı olan, kutusuz ikincil işlem. */
+export function SimgeIslem({ ad, etiket, className = '', ...props }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & { ad: string; etiket: string }) {
+  return <button type="button" title={etiket} aria-label={etiket} {...props} className={`simge-islem ${className}`}><Simge ad={ad} /><span className="yalniz-okuyucu">{etiket}</span></button>;
 }
