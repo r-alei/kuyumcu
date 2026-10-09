@@ -112,7 +112,7 @@ export async function kurCek(magaza: Magaza, devam = () => true): Promise<Kaynak
     }
     sarrafiyeCanliDurdur();
     const sonuc = await kaynakOku(ayar);
-    if (!devam()) return kaynakDurumu;
+    if (!devam() || JSON.stringify(magaza.ayarlar().kurKaynagi) !== JSON.stringify(ayar)) return kaynakDurumu;
     if (ayar.doviz === 'tcmb' || ayar.doviz === 'truncgil') sonuc.kurlar = sonuc.kurlar.filter(k => k.kod !== 'USD' && k.kod !== 'EUR');
     kaynakDurumu.satirlar = sonuc.satirlar;
     if (!sonuc.kurlar.length) hata('Kaynakta tanınan kur satırı bulunamadı. Ayarlar ekranından satırları eşleştirin.');

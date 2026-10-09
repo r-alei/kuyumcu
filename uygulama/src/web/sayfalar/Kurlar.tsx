@@ -112,7 +112,7 @@ export function Kurlar() {
       <div className="kur-saglik-ozeti"><span className="kur-ust-etiket">İşlem süresi içinde</span><strong>{guncel}<span> / {SIRA.length} kalem</span></strong><small>{SIRA.length - guncel > 0 ? `${SIRA.length - guncel} kalem için fiyat / zaman kontrolü gerekli` : 'Bütün kayıtların zamanı geçerli'}</small></div>
     </div>
     <details className="kur-kaynak-ozeti"><summary>Kaynak bilgisi</summary>
-      <p><strong>Döviz</strong> {dovizOtomatik ? <>{canliDoviz ? 'Trunçgil · Serbest piyasa' : 'TCMB günlük gösterge'} · Son kontrol: {zamanYaz(durum.dovizKaynak?.sonBasari)}</> : 'Elle giriş / seçili CSV kaynağı'}</p>
+      <p><strong>Döviz</strong> {dovizOtomatik ? <>{canliDoviz ? 'Trunçgil · Serbest piyasa' : 'TCMB günlük gösterge'} · Son kontrol: {zamanYaz(durum.dovizKaynak?.sonBasari)}</> : canliAltin ? 'Bingöl Sarrafiye · canlı socket' : 'Elle giriş / seçili CSV kaynağı'}</p>
       <p><strong>Altın</strong> {durum.ayarlar.kurKaynagi.tur === 'bingolder' ? 'Bingöl Derneği · eski Google tablo kaynağı' : durum.ayarlar.kurKaynagi.tur === 'sarrafiye' ? 'Bingöl Sarrafiye · canlı socket' : altinOtomatik ? 'CSV kaynağı' : 'Elle giriş'} {altinOtomatik && <>· Son başarılı okuma: {zamanYaz(durum.kaynak.sonBasari)} · Son deneme: {zamanYaz(durum.kaynak.sonDeneme)}</>}</p>
       {tcmb && <small>TCMB iş günlerinde günlük bülten yayımlar. Tatillerde son bülten tarihi korunur; 7 günden eski bülten işlemde kabul edilmez. Altın ve elle girilen kurlarda sınır {durum.ayarlar.kurMaxDakika} dakikadır.</small>}
       {canliDoviz && <small>Kaynak 30 saniyede bir kontrol edilir. Kaynak zamanı tablodadır; tekrar okumak bu zamanı yenilemez. İşlemde kabul edilen veri yaşı en fazla {Math.min(10, durum.ayarlar.kurMaxDakika)} dakikadır.</small>}

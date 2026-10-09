@@ -20,6 +20,23 @@ const urun: UrunDurumlu = { id: 'u1', tur: 'tekil', ad: 'Burgu bilezik', barkod:
 const hesaplar = [{ id: 'KASA', ad: 'Mağaza kasası', tur: 'kasa', aktif: true, birimler: ['TRY', 'USD'] }];
 const durum = { ayarlar: VARSAYILAN_AYARLAR, kurlar: {}, kaynak: { sonDeneme: null, sonBasari: null, guncellenen: [], hata: null, satirlar: [] }, sunucuZamani: new Date().toISOString() };
 
+it('canlı akış fiyatı beklemeden gösterir; gecikmiş HTTP yanıtı yeni kuru geri alamaz',async()=>{
+  let akis:any;
+  class SahteAkis {onmessage:any;close=vi.fn();constructor(public url:string){akis=this;}}
+  vi.stubGlobal('EventSource',SahteAkis);
+  const zaman=new Date().toISOString();
+  const eski={...durum,sunucuZamani:zaman,kurlar:{HAS:{kod:'HAS',alis:'6600',satis:'6700',zaman,kaynak:'Test canlı'}}};
+  vi.mocked(fetch).mockImplementation(async (url:any)=>new Response(JSON.stringify(url==='/api/oturum'?{gerekli:false,kullanici:null}:url==='/api/durum'?eski:[])));
+  await git('kurlar');await ac();expect(akis.url).toBe('/api/kurlar');
+  const yeni={...eski,sunucuZamani:new Date(Date.parse(zaman)+1000).toISOString(),kurlar:{HAS:{...eski.kurlar.HAS,satis:'6800'}}};
+  await act(async()=>akis.onmessage({data:JSON.stringify(yeni)}));
+  expect(host.querySelector('.kur-satis')?.textContent).toBe('6.800,00');
+  await act(async()=>akis.onmessage({data:JSON.stringify(eski)}));expect(host.querySelector('.kur-satis')?.textContent).toBe('6.800,00');
+  await act(async()=>{[...host.querySelectorAll('button')].find(b=>b.textContent==='Kurları yenile')!.click();});
+  expect(host.querySelector('.kur-satis')?.textContent).toBe('6.800,00');
+  await act(async()=>root.unmount());expect(akis.close).toHaveBeenCalledTimes(1);
+});
+
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal('crypto', webcrypto);

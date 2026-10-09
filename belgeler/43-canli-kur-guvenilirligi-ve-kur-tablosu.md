@@ -1,5 +1,7 @@
 # Canlı kur düzeltmeleri ve yeni kur tablosu
 
+> Sonraki kullanıcı doğrulaması: bu teslim mağazanın eski kaynak seçimini değiştirmemiş ve fiyatları ekrana anlık aktarmamıştı. Çalışan mağazada etkinleştirme, SSE ve aynı saniyedeki gerçek fiyatların kabulü [44 numaralı kayıtta](44-calisan-magazada-canli-kur-ve-ekran-akisi.md) tamamlandı.
+
 9 Ekim 2026. Kullanıcı 42 numaralı incelemedeki sorunların çözülmesini ve kur tablosunun yeniden tasarlanmasını istedi. Etkin `uygulama/` değiştirildi. Canlı mağaza verisi, kullanıcı/parola ve çalışan sunucular değiştirilmedi.
 
 ## Canlı aktarım

@@ -66,7 +66,8 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
 
   const yenile = useCallback(async () => {
     try {
-      setDurum(await api<Durum>('/durum'));
+      const yeni = await api<Durum>('/durum');
+      setDurum(once => once && Date.parse(once.sunucuZamani) > Date.parse(yeni.sunucuZamani) ? once : yeni);
       setBaglanti(true);
     } catch {
       setBaglanti(false);
@@ -85,6 +86,21 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
       window.removeEventListener('hashchange', hash);
     };
   }, [yenile]);
+
+  useEffect(() => {
+    // Kur kaydı sunucudan anında gelir; 10 saniyelik sorgu yalnız yedektir.
+    if (typeof EventSource === 'undefined') return;
+    const akis = new EventSource('/api/kurlar');
+    akis.onmessage = (event) => {
+      try {
+        const yeni = JSON.parse(event.data) as Durum;
+        if (!yeni.kurlar || !yeni.ayarlar || !Number.isFinite(Date.parse(yeni.sunucuZamani))) return;
+        setDurum(once => once && Date.parse(once.sunucuZamani) > Date.parse(yeni.sunucuZamani) ? once : yeni);
+        setBaglanti(true);
+      } catch { /* Eksik paket tabloyu değiştirmez; HTTP kontrolü sürer. */ }
+    };
+    return () => akis.close();
+  }, []);
 
   const gorunen = SAYFALAR.filter(s=>!kullanici || kullanici.rol==='yonetici' || (kullanici.rol==='muhasebe' ? s.id!=='ayarlar' : ['tezgah','kurlar'].includes(s.id)));
   const etkinSayfa=gorunen.some(s=>s.id===sayfa)?sayfa:'tezgah';

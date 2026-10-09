@@ -11,7 +11,8 @@ export function dovizDurumu(m: Magaza) {
 
 export async function dovizCek(m: Magaza, devam = () => true) {
   const kaynak = m.ayarlar().kurKaynagi.doviz;
-  if (kaynak === 'truncgil') await truncgilCek(m, devam);
-  else if (kaynak === 'tcmb') await tcmbCek(m, devam);
+  const ayniKaynak = () => devam() && m.ayarlar().kurKaynagi.doviz === kaynak;
+  if (kaynak === 'truncgil') await truncgilCek(m, ayniKaynak);
+  else if (kaynak === 'tcmb') await tcmbCek(m, ayniKaynak);
   return devam() ? dovizDurumu(m) : null;
 }

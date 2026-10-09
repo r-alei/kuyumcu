@@ -192,7 +192,7 @@ export function Ayarlar() {
             <select value={k.doviz ?? 'tcmb'} onChange={e => guncelle(x => { x.kurKaynagi.doviz = e.target.value as typeof k.doviz; })}>
               <option value="truncgil">Trunçgil · Serbest piyasa USD / EUR</option>
               <option value="tcmb">TCMB · Günlük gösterge kurları</option>
-              <option value="elle">Elle giriş / seçili CSV</option>
+              <option value="elle">{k.tur === 'sarrafiye' ? 'Bingöl Sarrafiye · Canlı' : 'Elle giriş / seçili CSV'}</option>
             </select>
           </Alan>
           <Alan etiket="Yenileme aralığı (dk)">

@@ -9,7 +9,7 @@ import type { Magaza } from './magaza';
 const SESSIZLIK_MS = 90_000;
 const ANAHTARLAR = ['ALTIN', 'USDTRY', 'EURTRY', 'ONS'] as const;
 type Anahtar = typeof ANAHTARLAR[number];
-type Deger = { alis: string; satis: string; zaman: number };
+type Deger = { alis: string; satis: string; zaman: number; olayZamani: number; satirSaati: boolean };
 type Birikim = Partial<Record<Anahtar, Deger>>;
 type Payload = { data?: Record<string, unknown>; meta?: { time?: unknown } };
 export interface SarrafiyeCanliSecenek { WebSocket?: typeof WebSocket; tablo?: string; simdikiZaman?: () => number }
@@ -127,11 +127,14 @@ export function sarrafiyeCanli(magaza: Magaza, devam: () => boolean, secenek: Sa
       const alis = sayi(v.alis, `${k} alış`), satis = sayi(v.satis, `${k} satış`);
       if (alis.lte(0) || alis.gte(satis)) throw new Error(`${k} alış/satış fiyatı geçersiz.`);
       const zaman = satirZamani(v.tarih, meta);
+      const satirSaati = typeof v.tarih === 'string' && v.tarih !== '';
       const max = k === 'ALTIN' ? magaza.ayarlar().kurMaxDakika : Math.min(10, magaza.ayarlar().kurMaxDakika);
       if (zaman > meta + 60_000 || zaman > simdi() + 60_000 || simdi() - zaman > max * 60_000) throw new Error(`${k} kaynak zamanı eski veya gelecekte.`);
       const eski = aday[k];
-      if (eski && (zaman < eski.zaman || (zaman === eski.zaman && (!D(eski.alis).eq(alis) || !D(eski.satis).eq(satis))))) throw new Error(`${k} kaynak zamanı geri gidiyor veya aynı zamanda fiyat çelişiyor.`);
-      aday[k] = { alis: alis.toString(), satis: satis.toString(), zaman }; degisen.add(k);
+      const fiyatDegisti = eski && (!D(eski.alis).eq(alis) || !D(eski.satis).eq(satis));
+      // tarih saniye hassasiyetindedir; aynı saniyede yeni meta.time ile gerçek tick gelir.
+      if (eski && (zaman < eski.zaman || meta < eski.olayZamani || (zaman === eski.zaman && fiyatDegisti && !(satirSaati && eski.satirSaati && meta > eski.olayZamani)))) throw new Error(`${k} kaynak zamanı geri gidiyor veya aynı zamanda fiyat çelişiyor.`);
+      aday[k] = { alis: alis.toString(), satis: satis.toString(), zaman, olayZamani: meta, satirSaati }; degisen.add(k);
     }
     const altin = aday.ALTIN;
     if (!altin) { birikim = aday; return; }
@@ -146,7 +149,7 @@ export function sarrafiyeCanli(magaza: Magaza, devam: () => boolean, secenek: Sa
       const zaman = aday[anahtar]!.zaman, eski = mevcut[k.kod];
       if (eski?.kaynak === SARRAFIYE_KAYNAK) {
         const once = Date.parse(eski.zaman), hane = k.kod === 'USD' || k.kod === 'EUR' ? 4 : 2;
-        if (zaman < once || (zaman === once && (!D(eski.alis).eq(D(k.alis).toFixed(hane)) || !D(eski.satis).eq(D(k.satis).toFixed(hane))))) throw new Error(`${k.kod} kayıtlı kaynak zamanı veya fiyatıyla çelişiyor.`);
+        if (zaman < once || (zaman === once && !aday[anahtar]!.satirSaati && (!D(eski.alis).eq(D(k.alis).toFixed(hane)) || !D(eski.satis).eq(D(k.satis).toFixed(hane))))) throw new Error(`${k.kod} kayıtlı kaynak zamanı veya fiyatıyla çelişiyor.`);
       }
       zamanlar[k.kod] = new Date(zaman).toISOString(); return true;
     });

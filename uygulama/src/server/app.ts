@@ -81,10 +81,13 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   app.get('/api/denetim',async()=>kimlik.gunluk());
 
   // --- Genel ---------------------------------------------------------------
-  app.get('/api/durum', async () => {
+  const durumOku = () => {
     const kurlar = magaza.kurlar();
     return { ayarlar: magaza.ayarlar(), kurlar, kurOncekiFiyatlar: magaza.kurOncekiFiyatlar(kurlar), kaynak: kaynakDurumu, dovizKaynak: dovizDurumu(magaza), sunucuZamani: new Date().toISOString() };
-  });
+  };
+  app.get('/api/durum', async () => durumOku());
+  const acikKurAkislari = new Set<() => void>();
+  app.addHook('preClose', async () => { for (const kapat of acikKurAkislari) kapat(); });
 
   app.get('/api/ayarlar', async () => magaza.ayarlar());
   app.put('/api/ayarlar', async (i) => {
@@ -104,7 +107,36 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   });
 
   // --- Kurlar --------------------------------------------------------------
-  app.get('/api/kurlar', async () => ({ kurlar: magaza.kurlar(), kaynak: kaynakDurumu, dovizKaynak: dovizDurumu(magaza) }));
+  app.get('/api/kurlar', async (i, r) => {
+    if (!i.headers.accept?.includes('text/event-stream')) return { kurlar: magaza.kurlar(), kaynak: kaynakDurumu, dovizKaynak: dovizDurumu(magaza) };
+    // Aynı GET yetkileri ve HttpOnly oturum çerezi geçerlidir. URL'de anahtar yoktur.
+    r.hijack();
+    r.raw.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no', Connection: 'keep-alive' });
+    let bitti = false;
+    let birakti: (() => void) | undefined;
+    let nabiz: ReturnType<typeof setInterval> | undefined;
+    const kapat = () => {
+      if (bitti) return;
+      bitti = true; birakti?.(); clearInterval(nabiz); acikKurAkislari.delete(kapat);
+      r.raw.end();
+    };
+    const gonder = () => {
+      if (bitti) return;
+      if (secenek.kimlik) {
+        const k = kimlik.oturum(token(i));
+        if (!k || !yetkili(k, 'GET', '/api/kurlar')) { kapat(); return; }
+      }
+      try {
+        // Yavaş istemcide sınırsız tampon oluşturma; EventSource yeniden bağlanır.
+        if (!r.raw.write(`data: ${JSON.stringify(durumOku())}\n\n`)) kapat();
+      } catch { kapat(); }
+    };
+    r.raw.on('close', kapat);
+    acikKurAkislari.add(kapat);
+    birakti = magaza.kurDegisiminiDinle(gonder);
+    nabiz = setInterval(gonder, 10_000);
+    gonder();
+  });
   app.put('/api/kurlar', async (i) => denetimli(i,() => magaza.kurKaydet((i.body as Govde).kurlar, 'Elle giriş')));
   app.post('/api/kurlar/cek', async () => {
     return otomatikKurlariCek(magaza);

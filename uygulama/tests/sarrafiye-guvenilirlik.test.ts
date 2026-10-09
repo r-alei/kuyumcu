@@ -127,3 +127,24 @@ it('yalnız kur ayarı değişince çalışma zamanı bilgilendirilir; başarıs
     await app.inject({method:'PUT',url:'/api/ayarlar',payload:{}}); expect(degisti).toHaveBeenCalledTimes(1);
   } finally { await app.close(); }
 });
+
+it('kaynak değişirken geciken eski CSV yanıtı yeni fiyatların üstüne yazılmaz',async()=>{
+  m.ayarlarKaydet({...m.ayarlar(),kurKaynagi:{...m.ayarlar().kurKaynagi,tur:'csv',url:'https://example.test/kurlar.csv'}});
+  let tamamla!: (r:Response)=>void;
+  vi.mocked(fetch).mockImplementation(()=>new Promise(r=>{tamamla=r;}));
+  const istek=kurCek(m);
+  m.ayarlarKaydet({...m.ayarlar(),kurKaynagi:{...m.ayarlar().kurKaynagi,tur:'sarrafiye'}});
+  tamamla(new Response('HAS,6600,6700'));await istek;
+  expect(m.kurlar()).toEqual({});
+});
+
+it('aynı saniyede milisaniyeli yeni olay fiyatı günceller; eski veya çelişen olay geri alamaz',async()=>{
+  const s=await baslat();
+  const veri=(alis:string)=>({ALTIN:{alis,satis:'6700',tarih:'09-10-2026 05:53:11'}});
+  s.emit(veri('6600'),T);s.emit(veri('6601'),T+100);
+  expect(m.kurlar().HAS!.alis).toBe('6601.00');
+  expect(m.kurlar().HAS!.zaman).toBe('2026-10-09T02:53:11.000Z');
+  s.emit(veri('6602'),T+100);expect(m.kurlar().HAS!.alis).toBe('6601.00');
+  s.emit(veri('6600'),T);expect(m.kurlar().HAS!.alis).toBe('6601.00');
+  s.emit(veri('6603'),T+200);expect(m.kurlar().HAS!.alis).toBe('6603.00');
+});

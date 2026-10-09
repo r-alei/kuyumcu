@@ -68,6 +68,12 @@ it('canlı kaynak seçiliyken kur bandı ve tablo canlı socket der', async () =
   expect(host.querySelector('.piyasa-meta')?.textContent).toContain('Bingöl Sarrafiye · canlı');
   await act(async () => root.render(createElement(DurumBaglam.Provider, { value: { durum: canli, yenile: async () => {} }, children: createElement(Kurlar) })));
   expect(host.querySelector('.kur-kaynak-ozeti')?.textContent).toContain('canlı socket');
+  const ortakKaynak: Durum={...canli,ayarlar:{...canli.ayarlar,kurKaynagi:{...canli.ayarlar.kurKaynagi,doviz:'elle'}}};
+  await act(async()=>root.render(createElement(DurumBaglam.Provider,{value:{durum:ortakKaynak,yenile:async()=>{}},children:createElement(KurSeridi,{baglanti:true})})));
+  expect(host.querySelector('.piyasa-meta')?.textContent).toContain('Döviz: Bingöl Sarrafiye · canlı');
+  await act(async()=>root.render(createElement(DurumBaglam.Provider,{value:{durum:ortakKaynak,yenile:async()=>{}},children:createElement(Ayarlar)})));
+  const dovizSecimi=[...host.querySelectorAll('select')].find(s=>s.querySelector('option[value="truncgil"]'))!;
+  expect(dovizSecimi.querySelector('option[value="elle"]')!.textContent).toBe('Bingöl Sarrafiye · Canlı');
 });
 
 const tabloAc = async (d: Durum) => act(async () => root.render(createElement(DurumBaglam.Provider, { value: { durum:d, yenile:async()=>{} }, children:createElement(Kurlar) })));
