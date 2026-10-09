@@ -13,7 +13,8 @@ import { VARSAYILAN_AYARLAR } from '../src/shared/tipler';
 
 const CSV = readFileSync('tests/fixtures/sarrafiye-bingol.csv', 'utf8');
 const SOCKET = JSON.parse(readFileSync('tests/fixtures/sarrafiye-socket.json', 'utf8'));
-const VERI = SOCKET[1].data;
+// Bu protokol testleri meta.time geri dönüşünü kullanır; satır tarihleri ayrı regresyonda sınanır.
+const VERI = Object.fromEntries(Object.entries(SOCKET[1].data).map(([k, v]: [string, any]) => { const { tarih, ...fiyat } = v; return [k, fiyat]; }));
 const META_TIME = SOCKET[1].meta.time;
 const META_ISO = new Date(META_TIME).toISOString();
 
@@ -50,6 +51,7 @@ const tabanVeri = (altinAlis: string, altinSatis: string, ekle: Partial<Sarrafiy
 
 beforeEach(() => {
   vi.useFakeTimers();
+  vi.setSystemTime(META_TIME);
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(CSV, { status: 200 })));
   vi.stubGlobal('WebSocket', SahteSocket);
   SahteSocket.son = null;
@@ -249,7 +251,7 @@ it('katsayı tablosu okunamazsa son katsayılar korunur ve hata kaydedilir', asy
   await vi.advanceTimersByTimeAsync(0);
   expect(kaynakDurumu.hata).toContain('tablo');
   // Eski katsayılarla yazmaya devam eder
-  SahteSocket.son!.olay('price_changed', { ALTIN: { alis: '6700', satis: '6710' } });
+  SahteSocket.son!.olay('price_changed', { ALTIN: { alis: '6700', satis: '6710' } }, { time: Date.now() });
   expect(m.kurlar().HAS!.alis).toBe('6700.00');
   m.kapat();
 });

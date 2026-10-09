@@ -1,5 +1,7 @@
 # Sarrafiye canlı kur adaptörü: bağımsız kod incelemesi
 
+> Sonraki teslim: bu kayıtta tekrar üretilen altı sorun [43 numaralı düzeltmede](43-canli-kur-guvenilirligi-ve-kur-tablosu.md) kalıcı regresyonlarla kapatıldı. Aşağıdaki bulgular inceleme anındaki sürüme aittir.
+
 9 Ekim 2026. Kullanıcının 41 numaralı kaydı doğru varsaymadan kodu inceleme isteği üzerine yapıldı. Bu kayıt düzeltme teslimi değildir. Canlı mağaza verisi ve çalışan sunucular değiştirilmedi; üretim koduna müdahale edilmedi. İnceleme sırasında 41 numaralı görevdeki 19 dosyalık değişiklik index'te bekliyordu; bu incelemenin commit'i onları kapsamaz.
 
 ## Gerçekten uygulanmış parçalar

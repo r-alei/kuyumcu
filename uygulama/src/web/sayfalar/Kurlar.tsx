@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { BIRIMLER, type Kur, type KurKod } from '../../shared/tipler';
-import { kurSureSiniri, kurYaz, TCMB_KAYNAK } from '../../shared/kur';
+import { kurSureSiniri, kurYaz, TCMB_KAYNAK, TRUNCGIL_KAYNAK } from '../../shared/kur';
+import { SARRAFIYE_KAYNAK } from '../../shared/sarrafiye';
+import { BINGOLDER_KAYNAK } from '../../shared/bingolder';
 import { D } from '../../shared/sayi';
 import { api } from '../api';
 import { useKimlik } from '../KimlikKapisi';
-import { Baslik, dakikaOnce, useBildirim, useDurum, zamanYaz } from '../ortak';
+import { Baslik, useBildirim, useDurum, zamanYaz } from '../ortak';
 
 const SIRA: KurKod[] = ['HAS', 'GRAMALTIN', 'CEYREK', 'YARIM', 'TAM', 'ATA', 'USD', 'EUR'];
 type Taslak = Partial<Record<KurKod, { alis: string; satis: string }>>;
@@ -35,7 +37,8 @@ export function Kurlar() {
   const [mesgul, setMesgul] = useState(false);
   const [gecmis, setGecmis] = useState<Partial<Record<KurKod, Kur[]>>>({});
   const [gecmisHata, setGecmisHata] = useState(false);
-  const anahtar = JSON.stringify(SIRA.map(k => durum?.kurlar[k] ?? null));
+  // Aynı fiyatın zamanının yenilenmesi sekiz geçmiş isteğini yeniden başlatmaz.
+  const anahtar = JSON.stringify(SIRA.map(k => { const kur = durum?.kurlar[k]; return kur ? [kur.alis, kur.satis, kur.kaynak] : null; }));
 
   useEffect(() => {
     let etkin = true;
@@ -52,6 +55,18 @@ export function Kurlar() {
   const canliDoviz = durum.ayarlar.kurKaynagi.doviz === 'truncgil';
   const dovizOtomatik = tcmb || canliDoviz;
   const altinOtomatik = durum.ayarlar.kurKaynagi.tur !== 'elle';
+  const canliAltin = durum.ayarlar.kurKaynagi.tur === 'sarrafiye';
+  const kurDurumu = (kur: Kur | undefined) => {
+    if (!kur) return { ad: 'Veri yok', tur: 'bekliyor' };
+    const yas = (Date.parse(durum.sunucuZamani) - Date.parse(kur.zaman)) / 60_000;
+    if (!Number.isFinite(yas) || yas < -1) return { ad: 'Zaman hatası', tur: 'uyari' };
+    if (yas > kurSureSiniri(kur, durum.ayarlar.kurMaxDakika)) return { ad: 'Eski kur', tur: 'uyari' };
+    const doviz = kur.kod === 'USD' || kur.kod === 'EUR';
+    const beklenen = doviz && tcmb ? TCMB_KAYNAK : doviz && canliDoviz ? TRUNCGIL_KAYNAK : canliAltin ? SARRAFIYE_KAYNAK : durum.ayarlar.kurKaynagi.tur === 'bingolder' && !doviz ? BINGOLDER_KAYNAK : null;
+    if (beklenen && kur.kaynak !== beklenen && kur.kaynak !== 'Elle giriş') return { ad: 'Önceki kaynak', tur: 'uyari' };
+    return { ad: kur.kaynak === 'Elle giriş' ? 'Elle girildi' : 'Güncel', tur: 'guncel' };
+  };
+  const guncel = SIRA.filter(k => kurDurumu(durum.kurlar[k]).tur === 'guncel').length;
   const kodlar = SIRA.filter(k => filtre === 'hepsi' || (filtre === 'doviz' ? k === 'USD' || k === 'EUR' : k !== 'USD' && k !== 'EUR'));
   if (siralama) kodlar.sort((a, b) => {
     const sonuc = siralama.alan === 'ad' ? BIRIMLER[a].ad.localeCompare(BIRIMLER[b].ad, 'tr') : Number(durum.kurlar[a]?.[siralama.alan] ?? 0) - Number(durum.kurlar[b]?.[siralama.alan] ?? 0);
@@ -76,7 +91,7 @@ export function Kurlar() {
       const r = await api<any>('/kurlar/cek', { govde: {} });
       await yenile();
       const hatalar = [altinOtomatik ? r.kaynak?.hata : null, dovizOtomatik ? r.dovizKaynak?.hata : null].filter(Boolean);
-      bildir(hatalar.length ? hatalar.join(' · ') : 'Kaynaklar kontrol edildi. Son fiyatlar tabloda.', hatalar.length ? 'hata' : 'basari');
+      bildir(hatalar.length ? hatalar.join(' · ') : canliAltin ? 'Canlı bağlantı kontrol edildi. Fiyatların kaynak zamanı tabloda gösteriliyor.' : 'Kaynaklar kontrol edildi. Son fiyatlar tabloda.', hatalar.length ? 'hata' : 'basari');
     } catch (e) { bildir((e as Error).message, 'hata'); }
     finally { setMesgul(false); }
   }
@@ -88,49 +103,53 @@ export function Kurlar() {
 
   return <div className="kurlar-sayfasi">
     <Baslik baslik="Altın ve döviz kurları" sag={<div className="dugmeler">
-      {yazabilir && (dovizOtomatik || altinOtomatik) && <button onClick={cek} disabled={mesgul || duzenle}>{mesgul ? 'Kontrol ediliyor…' : 'Kurları yenile'}</button>}
+      {yazabilir && (dovizOtomatik || altinOtomatik) && <button onClick={cek} disabled={mesgul || duzenle}>{mesgul ? 'Kontrol ediliyor…' : canliAltin ? 'Kaynakları kontrol et' : 'Kurları yenile'}</button>}
       {yazabilir && !duzenle && <button onClick={duzenlemeyiAc}>Kurları düzenle</button>}
     </div>} />
+    <div className="kur-durum-bandi">
+      <div><span className="kur-ust-etiket">Altın kaynağı</span><strong>{canliAltin ? 'Bingöl Sarrafiye' : durum.ayarlar.kurKaynagi.tur === 'bingolder' ? 'Bingöl Derneği · eski tablo' : altinOtomatik ? 'CSV tablosu' : 'Elle giriş'}</strong><small>{canliAltin ? durum.kaynak.baglanti === 'bagli' ? 'Bağlantı açık · fiyat zamanı satırlarda' : durum.kaynak.baglanti === 'yeniden-baglaniyor' ? 'Yeniden bağlanıyor' : 'Canlı fiyat bekleniyor' : 'Kaynak ve fiyat zamanı ayrı izlenir'}</small></div>
+      <div><span className="kur-ust-etiket">Döviz kaynağı</span><strong>{canliDoviz ? 'Trunçgil' : tcmb ? 'TCMB' : canliAltin ? 'Bingöl Sarrafiye' : 'Elle / CSV'}</strong><small>{tcmb ? 'Günlük bülten' : 'Her kalemin kendi kaynak zamanı'}</small></div>
+      <div className="kur-saglik-ozeti"><span className="kur-ust-etiket">İşlem süresi içinde</span><strong>{guncel}<span> / {SIRA.length} kalem</span></strong><small>{SIRA.length - guncel > 0 ? `${SIRA.length - guncel} kalem için fiyat / zaman kontrolü gerekli` : 'Bütün kayıtların zamanı geçerli'}</small></div>
+    </div>
     <details className="kur-kaynak-ozeti"><summary>Kaynak bilgisi</summary>
       <p><strong>Döviz</strong> {dovizOtomatik ? <>{canliDoviz ? 'Trunçgil · Serbest piyasa' : 'TCMB günlük gösterge'} · Son kontrol: {zamanYaz(durum.dovizKaynak?.sonBasari)}</> : 'Elle giriş / seçili CSV kaynağı'}</p>
       <p><strong>Altın</strong> {durum.ayarlar.kurKaynagi.tur === 'bingolder' ? 'Bingöl Derneği · eski Google tablo kaynağı' : durum.ayarlar.kurKaynagi.tur === 'sarrafiye' ? 'Bingöl Sarrafiye · canlı socket' : altinOtomatik ? 'CSV kaynağı' : 'Elle giriş'} {altinOtomatik && <>· Son başarılı okuma: {zamanYaz(durum.kaynak.sonBasari)} · Son deneme: {zamanYaz(durum.kaynak.sonDeneme)}</>}</p>
       {tcmb && <small>TCMB iş günlerinde günlük bülten yayımlar. Tatillerde son bülten tarihi korunur; 7 günden eski bülten işlemde kabul edilmez. Altın ve elle girilen kurlarda sınır {durum.ayarlar.kurMaxDakika} dakikadır.</small>}
       {canliDoviz && <small>Kaynak 30 saniyede bir kontrol edilir. Kaynak zamanı tablodadır; tekrar okumak bu zamanı yenilemez. İşlemde kabul edilen veri yaşı en fazla {Math.min(10, durum.ayarlar.kurMaxDakika)} dakikadır.</small>}
+      {canliAltin && <small>Katsayıların son okuma zamanı: {zamanYaz(durum.kaynak.katsayiZamani)}. Bağlantının açık olması bütün fiyatların güncel olduğunu göstermez. Dükkân makası uygulanır; farklı döviz kaynağı ayrıca izlenir.</small>}
     </details>
     {dovizOtomatik && durum.dovizKaynak?.hata && <p role="alert" className="kirmizi-yazi">{durum.dovizKaynak.hata} Son kayıtlı değerler gösteriliyor.</p>}
     {altinOtomatik && durum.kaynak.hata && <p role="alert" className="kirmizi-yazi">{durum.kaynak.hata} Son kayıtlı değerler ve tarihleri gösteriliyor.</p>}
-    <div className="kur-filtreler" aria-label="Kur türü">{(['hepsi', 'altin', 'doviz'] as const).map(f => <button key={f} aria-pressed={filtre === f} onClick={() => setFiltre(f)}>{f === 'hepsi' ? 'Tümü' : f === 'altin' ? 'Altın' : 'Döviz'}</button>)}</div>
+    <div className="kur-tablo-araclari"><div className="kur-filtreler" aria-label="Kur türü">{(['hepsi', 'altin', 'doviz'] as const).map(f => <button key={f} aria-pressed={filtre === f} onClick={() => setFiltre(f)}>{f === 'hepsi' ? 'Tümü' : f === 'altin' ? 'Altın' : 'Döviz'}</button>)}</div><span>Fiyatlar TL · {kodlar.length} kalem</span></div>
     {duzenle && <div className="kur-duzenleme-notu">Yalnız değiştirdiğiniz satırlar kaydedilir. {dovizOtomatik && <>USD/EUR {canliDoviz ? 'Trunçgil' : 'TCMB'} kaynağından gelir; elle giriş için <a href="#/ayarlar">döviz kaynağını</a> değiştirin.</>}</div>}
     <div className="kur-tablo-kapsayici"><table className="kur-piyasa-tablosu">
-      <colgroup><col /><col className="kur-grafik-sutunu" /><col className="kur-fark-sutunu" /><col className="kur-fark-sutunu" /><col className="kur-fiyat-sutunu" /><col className="kur-fiyat-sutunu" /><col className="kur-kaynak-sutunu" /></colgroup>
+      <colgroup><col /><col className="kur-fiyat-sutunu" /><col className="kur-fiyat-sutunu" /><col className="kur-fark-sutunu" /><col className="kur-grafik-sutunu" /><col className="kur-kaynak-sutunu" /></colgroup>
       <thead><tr>
         <th aria-sort={siralama?.alan === 'ad' ? siralama.ters ? 'descending' : 'ascending' : 'none'}><button onClick={() => sirala('ad')}>Kalem ↕</button></th>
-        <th>Grafik</th><th className="kur-sayisal">Değişim (%)</th><th className="kur-sayisal">Fark (₺)</th>
         {(['alis', 'satis'] as const).map(yon => <th key={yon} className="kur-sayisal" aria-sort={siralama?.alan === yon ? siralama.ters ? 'descending' : 'ascending' : 'none'}><button onClick={() => sirala(yon)}>{yon === 'alis' ? 'Alış (₺)' : 'Satış (₺)'} ↕</button></th>)}
-        <th>Kaynak tarihi</th>
+        <th className="kur-sayisal">Son değişim</th><th className="kur-egilim">Kayıtlı seyir</th><th>Güncellik / kaynak</th>
       </tr></thead>
       <tbody>{kodlar.map(kod => {
         const kur = durum.kurlar[kod], doviz = kod === 'USD' || kod === 'EUR';
         const satirlar = (gecmis[kod] ?? []).filter(k => kur && k.kaynak === kur.kaynak && k.zaman < kur.zaman).reverse();
         const kayitlar = [...new Map(satirlar.map(k => [k.zaman, k])).values(), ...(kur ? [kur] : [])];
-        const onceki = kayitlar.at(-2);
+        const onceki = durum.kurOncekiFiyatlar?.[kod]?.kaynak === kur?.kaynak ? durum.kurOncekiFiyatlar?.[kod] : kayitlar.slice(0,-1).reverse().find(k => kur && !D(k.satis).eq(kur.satis));
         const fark = kur && onceki ? D(kur.satis).minus(onceki.satis) : null;
         const yuzde = fark && onceki && D(onceki.satis).gt(0) ? fark.div(onceki.satis).times(100) : null;
         const yon = fark?.gt(0) ? 'artis' : fark?.lt(0) ? 'azalis' : '';
-        const eski = kur && (dakikaOnce(kur.zaman, Date.parse(durum.sunucuZamani)) ?? Infinity) > kurSureSiniri(kur, durum.ayarlar.kurMaxDakika);
-        return <tr key={kod}>
+        const saglik = kurDurumu(kur);
+        return <tr key={kod} className={saglik.tur === 'uyari' ? 'kur-satir-uyari' : undefined}>
           <td><div className="kur-kalem"><span className={`kur-isaret ${doviz ? 'doviz' : 'altin'}`} aria-hidden="true">{kod === 'USD' ? '$' : kod === 'EUR' ? '€' : 'Au'}</span><div><strong>{kod === 'USD' ? 'Dolar' : BIRIMLER[kod].ad}</strong><small>{doviz ? `${kod} / TRY · 1 ${kod}` : kod === 'HAS' ? '1 gram saf altın' : '1 adet'}</small></div></div></td>
-          <td><Grafik kayitlar={kayitlar} kod={kod} /></td>
-          <td className={`kur-sayisal ${yon}`}>{yuzde ? `${fark!.gt(0) ? '↑ +' : fark!.lt(0) ? '↓ ' : ''}${kurYaz('HAS', yuzde.toFixed(2))}%` : '—'}</td>
-          <td className={`kur-sayisal ${yon}`}>{fark ? `${fark.gt(0) ? '+' : ''}${kurYaz(kod, fark.toString())}` : '—'}</td>
           <td className="kur-sayisal kur-fiyat">{duzenle && !(doviz && dovizOtomatik) ? alan(kod, 'alis') : kurYaz(kod, kur?.alis)}</td>
-          <td className="kur-sayisal kur-fiyat">{duzenle && !(doviz && dovizOtomatik) ? alan(kod, 'satis') : kurYaz(kod, kur?.satis)}</td>
-          <td className={`kur-kaynak-hucre ${eski ? 'kirmizi-yazi' : ''}`}>{kur ? <>{kur.kaynak === TCMB_KAYNAK ? tarihYaz(kur.zaman) : zamanYaz(kur.zaman)}<small>{kur.kaynak}{eski ? ' · Eski kur' : ''}</small></> : <small>Henüz girilmedi</small>}</td>
+          <td className="kur-sayisal kur-fiyat kur-satis">{duzenle && !(doviz && dovizOtomatik) ? alan(kod, 'satis') : kurYaz(kod, kur?.satis)}</td>
+          <td className={`kur-sayisal kur-degisim ${yon}`}>{fark ? <>{fark.gt(0) ? '↑ +' : fark.lt(0) ? '↓ ' : ''}{kurYaz(kod, fark.toString())}<small>{yuzde ? `${kurYaz('HAS', yuzde.toFixed(2))}%` : '—'}</small></> : '—'}</td>
+          <td className="kur-egilim"><Grafik kayitlar={kayitlar} kod={kod} /></td>
+          <td className="kur-kaynak-hucre"><span className={`kur-durum-etiketi ${saglik.tur}`}>{saglik.ad}</span>{kur ? <><time dateTime={kur.zaman}>{Number.isFinite(Date.parse(kur.zaman)) ? kur.kaynak === TCMB_KAYNAK ? tarihYaz(kur.zaman) : zamanYaz(kur.zaman) : 'Zaman okunamadı'}</time><small>{kur.kaynak}</small></> : <small>Henüz girilmedi</small>}</td>
         </tr>;
       })}</tbody>
     </table></div>
-    <p className="kur-tablo-aciklama">Grafik ve değişim, aynı kaynağın önceki kayıtlı satış kuruna göredir; veri biriktikçe oluşur. {gecmisHata && 'Bazı kur geçmişleri okunamadı; bu satırlarda değişim gösterilemedi.'}</p>
+    <p className="kur-tablo-aciklama">Alış: müşteriden aldığınız · Satış: müşteriye sattığınız. Değişim aynı kaynağın son farklı kayıtlı satış fiyatına göredir, günlük değişim değildir. {gecmisHata && 'Bazı kur geçmişleri okunamadı; kayıtlı seyir eksik olabilir.'}</p>
     {duzenle && <div className="dugmeler sag"><span className="ipucu">{degisen.length} satır değiştirildi</span><button disabled={mesgul} onClick={() => { setDuzenle(false); setDegisen([]); }}>Vazgeç</button><button className="birincil" disabled={mesgul || !degisen.length} onClick={kaydet}>Değişiklikleri kaydet</button></div>}
-    {altinOtomatik && durum.kaynak.satirlar.length > 0 && <details className="kur-kaynak-detay"><summary>Altın kaynağındaki ham satırları göster</summary><table className="tablo"><thead><tr><th>Kaynak satırı</th><th>Alış (₺)</th><th>Satış (₺)</th><th>Eşleşen kalem</th></tr></thead><tbody>{durum.kaynak.satirlar.map((s, i) => <tr key={i}><td>{s.ad}</td><td>{s.alis ?? '—'}</td><td>{s.satis ?? '—'}</td><td>{s.kod ? BIRIMLER[s.kod as KurKod].ad : 'Bilgi amaçlı'}</td></tr>)}</tbody></table></details>}
+    {altinOtomatik && durum.kaynak.satirlar.length > 0 && <details className="kur-kaynak-detay"><summary>Kaynağın diğer fiyatları</summary><p className="aciklama">Bu satırlar bilgi amaçlıdır; işlemde kullanılan fiyatlar üst tablodadır. Dükkân makası bu listeye dahil değildir.</p><table className="tablo"><thead><tr><th>Kaynak satırı</th><th>Alış (₺)</th><th>Satış (₺)</th><th>Eşleşen kalem</th></tr></thead><tbody>{durum.kaynak.satirlar.map((s, i) => <tr key={i}><td>{s.ad}</td><td>{s.alis ?? '—'}</td><td>{s.satis ?? '—'}</td><td>{s.kod ? BIRIMLER[s.kod as KurKod].ad : 'Bilgi amaçlı'}</td></tr>)}</tbody></table></details>}
   </div>;
 }

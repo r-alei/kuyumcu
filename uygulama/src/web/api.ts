@@ -73,6 +73,9 @@ export async function api<T = any>(yol: string, secenek: { method?: string; govd
 export function tekrarDeposunuTemizle() { bekleyen.clear();try{sessionStorage.removeItem(depo);}catch{/* depo kapalı */} }
 
 export interface KaynakDurumu {
+  baglanti?: 'baglaniyor' | 'bagli' | 'yeniden-baglaniyor' | 'kapali';
+  katsayiZamani?: string | null;
+  katsayiHatasi?: string | null;
   sonDeneme: string | null;
   sonBasari: string | null;
   hata: string | null;

@@ -1,29 +1,30 @@
 .kurlar-sayfasi { color: var(--yazi); }
-.kur-kaynak-ozeti { margin: -4px 0 22px; font-size: 12px; color: var(--soluk); line-height: 1.6; }
+.kur-kaynak-ozeti { margin: 10px 0 18px; font-size: 12px; color: var(--soluk); line-height: 1.6; }
 .kur-kaynak-ozeti p { margin: 4px 0; }
 .kur-kaynak-ozeti summary { cursor: pointer; font-size: 12px; color: var(--soluk); }
 .kur-kaynak-ozeti[open] summary { margin-bottom: 10px; }
 .kur-kaynak-ozeti strong { display: inline-block; min-width: 46px; color: var(--yazi); }
 .kur-kaynak-ozeti small { display: block; margin-top: 8px; max-width: 850px; font-size: 11px; }
-.kur-filtreler { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.kur-filtreler { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; background: var(--gumus); border-radius: 7px; }
 .kur-filtreler button { border: 0; border-radius: 6px; padding: 8px 12px; background: none; color: var(--soluk); }
 .kur-filtreler button[aria-pressed='true'] { background: var(--altin-acik); color: var(--altin-koyu); font-weight: 650; }
-.kur-tablo-kapsayici { overflow-x: auto; border: 0; border-radius: 7px; background: var(--kart); }
-.kur-piyasa-tablosu { border-collapse: collapse; width: 100%; min-width: 1040px; table-layout: fixed; font-size: 13px; }
-.kur-grafik-sutunu { width: 124px; }
-.kur-fark-sutunu { width: 116px; }
-.kur-fiyat-sutunu { width: 126px; }
-.kur-kaynak-sutunu { width: 210px; }
+.kur-tablo-kapsayici { overflow-x: auto; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--kart); }
+.kur-piyasa-tablosu { border-collapse: collapse; width: 100%; min-width: 880px; table-layout: fixed; font-size: 13px; }
+.kur-grafik-sutunu { width: 110px; }
+.kur-fark-sutunu { width: 122px; }
+.kur-fiyat-sutunu { width: 137px; }
+.kur-kaynak-sutunu { width: 200px; }
 .kur-piyasa-tablosu th { font-size: 11px; font-weight: 500; color: var(--soluk); text-align: left; height: 47px; background: var(--gumus); white-space: nowrap; }
-.kur-piyasa-tablosu th, .kur-piyasa-tablosu td { padding: 14px 16px; border: 0; vertical-align: middle; }
+.kur-piyasa-tablosu th, .kur-piyasa-tablosu td { padding: 12px 14px; border: 0; vertical-align: middle; }
 .kur-piyasa-tablosu th button { color: inherit; font: inherit; min-height: 24px; padding: 0; border: 0; border-radius: 0; background: none; }
 .kur-piyasa-tablosu th button:hover { color: var(--yazi); }
 .kur-piyasa-tablosu th[aria-sort='ascending'], .kur-piyasa-tablosu th[aria-sort='descending'] { color: var(--altin-koyu); }
-.kur-piyasa-tablosu tbody tr:nth-child(even) { background: #f5f6f8; }
+.kur-piyasa-tablosu tbody tr + tr td { border-top: 1px solid var(--gumus); }
 .kur-piyasa-tablosu tbody tr:hover { background: var(--gumus); }
+.kur-piyasa-tablosu .kur-satir-uyari td:first-child { box-shadow: inset 3px 0 var(--kirmizi); }
 .kur-piyasa-tablosu tbody tr:last-child td { border-bottom: 0; }
 .kur-piyasa-tablosu .kur-sayisal { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.kur-kalem { display: flex; align-items: center; gap: 10px; min-width: 175px; }
+.kur-kalem { display: flex; align-items: center; gap: 10px; min-width: 150px; }
 .kur-kalem > div { min-width: 0; }
 .kur-kalem strong { font-size: 13px; font-weight: 600; color: var(--yazi); }
 .kur-kalem small, .kur-kaynak-hucre small { display: block; font-size: 11px; color: var(--soluk); margin-top: 4px; }
@@ -34,15 +35,44 @@
 .kur-piyasa-tablosu .artis { color: var(--yesil); }
 .kur-piyasa-tablosu .azalis { color: var(--kirmizi); }
 .kur-veri-bekliyor { font-size: 10px; color: var(--soluk); white-space: nowrap; }
-.kur-fiyat { color: var(--yazi); font-weight: 550; }
+.kur-fiyat { color: var(--yazi); font-weight: 600; font-size: 17px; letter-spacing: -.025em; }
+.kur-piyasa-tablosu .kur-satis { background: color-mix(in srgb, var(--altin-acik) 40%, transparent); }
 .kur-piyasa-tablosu input { min-height: 34px; width: 110px; text-align: right; font-size: 13px; padding: 0 8px; }
 .kur-kaynak-hucre { font-size: 11px; min-width: 155px; }
-.kur-piyasa-tablosu td { height: 76px; }
+.kur-piyasa-tablosu td { height: 84px; }
 .kur-tablo-aciklama { font-size: 11px; color: var(--soluk); line-height: 1.6; margin: 12px 0 22px; }
 .kur-duzenleme-notu { padding: 10px 0 18px; font-size: 12px; color: var(--soluk); }
 .kur-kaynak-detay { margin-top: 28px; padding-top: 14px; }
 .kur-kaynak-detay summary { cursor: pointer; font-size: 12px; color: var(--soluk); }
 .kur-kaynak-detay .tablo { margin-top: 14px; }
-@media (max-width: 760px) { .kur-piyasa-tablosu th, .kur-piyasa-tablosu td { padding: 10px 12px; } }
+.kur-durum-bandi { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 20px; background: var(--kart); border: 1px solid var(--cizgi); border-radius: 10px; padding: 16px 18px; }
+.kur-durum-bandi > div { min-width: 0; }
+.kur-ust-etiket { display: block; font-size: 11px; color: var(--soluk); margin-bottom: 7px; }
+.kur-durum-bandi strong { display: block; font-size: 15px; font-weight: 600; }
+.kur-durum-bandi small { font-size: 11px; line-height: 1.5; margin-top: 5px; }
+.kur-saglik-ozeti strong { font-variant-numeric: tabular-nums; }
+.kur-saglik-ozeti strong span { font-size: 12px; color: var(--soluk); font-weight: 400; }
+.kur-tablo-araclari { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 18px 0 12px; }
+.kur-tablo-araclari > span { font-size: 11px; color: var(--soluk); }
+.kur-durum-etiketi { display: inline-flex; padding: 3px 7px; font-size: 10px; border-radius: 4px; background: var(--gumus); color: var(--soluk); margin-bottom: 5px; }
+.kur-durum-etiketi.guncel { color: var(--yesil); background: var(--yesil-acik); }
+.kur-durum-etiketi.uyari { color: var(--kirmizi); background: var(--kirmizi-acik); }
+.kur-kaynak-hucre time { display: block; font-size: 11px; font-variant-numeric: tabular-nums; }
+.kur-kaynak-hucre small { font-size: 10px; overflow-wrap: anywhere; }
+.kur-degisim { font-size: 12px; }
+.kur-degisim small { font-size: 10px; color: inherit; margin-top: 5px; }
+@media (max-width: 1100px) {
+  .kur-piyasa-tablosu { min-width: 710px; }
+  .kur-piyasa-tablosu .kur-egilim, .kur-grafik-sutunu { display: none; }
+  .kur-fiyat-sutunu { width: 123px; }
+  .kur-fark-sutunu { width: 104px; }
+  .kur-kaynak-sutunu { width: 190px; }
+}
+@media (max-width: 760px) {
+  .kur-durum-bandi { grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px; }
+  .kur-saglik-ozeti { grid-column: 1 / -1; }
+  .kur-piyasa-tablosu th, .kur-piyasa-tablosu td { padding: 10px 12px; }
+  .kur-tablo-araclari { flex-wrap: wrap; }
+}
 .kur-kaynak-adayi { margin: 0 0 20px; padding: 14px 16px; background: var(--gumus, #eef0f3); border-radius: 8px; }
 .kur-kaynak-adayi p { margin: 8px 0; max-width: 780px; }

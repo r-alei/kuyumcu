@@ -1,276 +1,166 @@
-// Bingöl Sarrafiye canlı bağlantısı. bingol.sarrafiye.net'in kamuya açık
-// socket.io (Engine.IO v4) yayınına doğrudan WebSocket ile bağlanılır; ek
-// bağımlılık yoktur. Protokol sitenin kendi istemcisiyle aynıdır: açılınca
-// `40` bağlantı paketi, sunucunun `2` ping'ine `3` pong cevabı,
-// `42["price_changed", …]` olayları işlenir. Socket event'leri artımlıdır
-// (yalnızca değişen anahtarları taşır); site verileri biriktirir, biz de öyle.
-import { tabloAyristir, fiyatHesapla, type SarrafiyeKatsayi, type SarrafiyeTabanVeri } from '../shared/sarrafiyeHesap';
-import {
-  SARRAFIYE_KATSAYI_ARALIK_MS,
-  SARRAFIYE_KAYNAK,
-  SARRAFIYE_TABLO_URL,
-  SARRAFIYE_YENIDEN_BASLANGIC_MS,
-  SARRAFIYE_YENIDEN_UST_MS,
-  socketAdresi,
-} from '../shared/sarrafiye';
+// Fiyat kalemleri kendi kaynak zamanlarını taşır. Reddedilen mesaj birikimi değiştirmez.
+import { tabloAyristir, fiyatHesapla, type SarrafiyeKatsayi } from '../shared/sarrafiyeHesap';
+import { D, sayi } from '../shared/sayi';
+import type { KurKod } from '../shared/tipler';
+import { SARRAFIYE_KATSAYI_ARALIK_MS, SARRAFIYE_KAYNAK, SARRAFIYE_TABLO_URL, SARRAFIYE_YENIDEN_BASLANGIC_MS, SARRAFIYE_YENIDEN_UST_MS, socketAdresi } from '../shared/sarrafiye';
 import { kaynakDurumu } from './kurKaynagi';
 import type { Magaza } from './magaza';
 
-/** Tabloyu ve socket'i en fazla bu kadar mesaj yokluğunda yeniden bağlanırız. */
 const SESSIZLIK_MS = 90_000;
+const ANAHTARLAR = ['ALTIN', 'USDTRY', 'EURTRY', 'ONS'] as const;
+type Anahtar = typeof ANAHTARLAR[number];
+type Deger = { alis: string; satis: string; zaman: number };
+type Birikim = Partial<Record<Anahtar, Deger>>;
+type Payload = { data?: Record<string, unknown>; meta?: { time?: unknown } };
+export interface SarrafiyeCanliSecenek { WebSocket?: typeof WebSocket; tablo?: string; simdikiZaman?: () => number }
+export interface SarrafiyeCanliBaglanti { durdur: () => void }
 
-export interface SarrafiyeCanliSecenek {
-  /** Testlerde gerçek socket yerine sahte bir WebSocket sınıfı verilir. */
-  WebSocket?: typeof WebSocket;
-  /** Testlerde tablo indirilmez, bu CSV sabit olarak kullanılır. */
-  tablo?: string;
-  /** Zamanlayıcı tiki (testlerde fake timer'larla ilerletilir). */
-  simdikiZaman?: () => number;
+/** Kaynağın satır tarihleri Türkiye saatidir; makinenin saat dilimine bağlı değildir. */
+function satirZamani(ham: unknown, varsayilan: number): number {
+  if (ham === undefined || ham === null || ham === '') return varsayilan;
+  if (typeof ham !== 'string') throw new Error('Fiyat satırının zamanı okunamadı.');
+  const m = /^(\d{2})-(\d{2})-(\d{4}) (\d{2}):(\d{2}):(\d{2})$/.exec(ham);
+  if (!m) throw new Error('Fiyat satırının zamanı okunamadı.');
+  const iso = `${m[3]}-${m[2]}-${m[1]}T${m[4]}:${m[5]}:${m[6]}+03:00`;
+  const n = Date.parse(iso);
+  if (!Number.isFinite(n) || new Date(n + 3 * 3600_000).toISOString().slice(0,19) !== iso.slice(0,19)) throw new Error('Fiyat satırının zamanı geçersiz.');
+  return n;
 }
 
-export interface SarrafiyeCanliBaglanti {
-  durdur: () => void;
-}
-
-type SocketBenzeri = {
-  readonly readyState: number;
-  send: (veri: string) => void;
-  close: () => void;
-  onopen: (() => void) | null;
-  onmessage: ((e: { data: string | ArrayBuffer }) => void) | null;
-  onclose: ((e: { code?: number }) => void) | null;
-  onerror: (() => void) | null;
-};
-
-const OLAYLAR = new Set(['price_changed', 'price_changes']);
-
-/** meta.time'ı ISO'ya çevirir; geçersizse null (o an yazılmaz). */
-function zamanIso(ham: unknown): string | null {
-  const n = Number(ham);
-  return Number.isFinite(n) && n > 0 ? new Date(n).toISOString() : null;
-}
-
-/**
- * Canlı Bingöl Sarrafiye kaynağını başlatır. Kalıcı bir bağlantıdır; kaynak
- * `sarrafiye` olduğu sürece socket'ten gelen her fiyatı kaydeder. Kaynak
- * değişirse veya `durdur()` çağrılırsa bağlantı kapanır.
- */
 export function sarrafiyeCanli(magaza: Magaza, devam: () => boolean, secenek: SarrafiyeCanliSecenek = {}): SarrafiyeCanliBaglanti {
   const Socket = secenek.WebSocket ?? WebSocket;
-  const simdikiZaman = secenek.simdikiZaman ?? (() => Date.now());
+  const simdi = secenek.simdikiZaman ?? Date.now;
+  const iptal = new AbortController();
   let katsayi: SarrafiyeKatsayi | null = null;
-  let socket: SocketBenzeri | null = null;
-  let birikim: Record<string, { alis: string; satis: string }> = {};
-  let sonMesaj = 0;
-  let yenidenDeneme = 0;
+  let socket: WebSocket | null = null;
+  let birikim: Birikim = {};
+  let sonMesaj = 0, deneme = 0, tabloDeneme = 0;
   let durdu = false;
-
-  let yenidenBaglanmaTimer: ReturnType<typeof setTimeout> | undefined;
-  let katsayiTimer: ReturnType<typeof setInterval> | undefined;
-  let sessizlikTimer: ReturnType<typeof setTimeout> | undefined;
-
-  const hataKaydet = (mesaj: string) => {
-    kaynakDurumu.hata = mesaj;
+  let tabloHatasi: string | null = null, yayinHatasi: string | null = null;
+  let tabloTimer: ReturnType<typeof setTimeout> | undefined;
+  let yenidenTimer: ReturnType<typeof setTimeout> | undefined;
+  let kontrolTimer: ReturnType<typeof setInterval> | undefined;
+  Object.assign(kaynakDurumu, { baglanti: 'baglaniyor', sonBasari: null, katsayiZamani: null, katsayiHatasi: null, satirlar: [], guncellenen: [], hata: null });
+  const hataGoster = () => {
+    kaynakDurumu.katsayiHatasi = tabloHatasi;
+    kaynakDurumu.hata = [tabloHatasi, yayinHatasi].filter(Boolean).join(' · ') || null;
   };
-
-  const tabloYukle = async () => {
-    let csv: string;
-    try {
-      csv = secenek.tablo ?? await indir(SARRAFIYE_TABLO_URL);
-    } catch (e) {
-      // Tablo okunamazsa son katsayılar korunur; site de tabloyu yeniden
-      // okuyana kadar mevcut katsayıları kullanır.
-      hataKaydet(`Bingöl katsayı tablosu okunamadı: ${(e as Error).message}`);
-      return;
-    }
-    try {
-      const yenisi = tabloAyristir(csv);
-      const urlDegisti = katsayi && katsayi.wsUrl !== yenisi.wsUrl;
-      katsayi = yenisi;
-      yenidenDeneme = 0;
-      // Socket adresi değiştiyse eski yayın kapatılıp yenisi açılır.
-      if (urlDegisti) yenidenBagla();
-    } catch (e) {
-      hataKaydet(`Bingöl katsayı tablosu çözülemedi: ${(e as Error).message}`);
-    }
-  };
-
-  /** Kaynak hâlâ sarrafiye mi, yoksa bağlantı kapatılmalı mı. */
-  const kaynakGecerli = () => !durdu && devam() && magaza.ayarlar().kurKaynagi.tur === 'sarrafiye';
-
-  const yaz = (veri: SarrafiyeTabanVeri, zaman: string) => {
-    if (!kaynakGecerli() || !katsayi) return;
-    const ayar = magaza.ayarlar().kurKaynagi;
-    let sonuc;
-    try {
-      sonuc = fiyatHesapla(katsayi, veri, ayar, zaman);
-    } catch (e) {
-      hataKaydet((e as Error).message);
-      return;
-    }
-    // TCMB/Trunçgil döviz seçiliyse altın kaynağı döviz yazmaz (mevcut filtre).
-    let kurlar = sonuc.kurlar;
-    if (ayar.doviz === 'tcmb' || ayar.doviz === 'truncgil') {
-      kurlar = kurlar.filter((k) => k.kod !== 'USD' && k.kod !== 'EUR');
-    }
-    kaynakDurumu.satirlar = sonuc.satirlar;
-    if (!kurlar.length) {
-      hataKaydet('Bingöl Sarrafiye kaynağında tanınan kur kalemı bulunamadı.');
-      return;
-    }
-    try {
-      magaza.kurKaydet(kurlar as { kod: string; alis: unknown; satis: unknown }[], SARRAFIYE_KAYNAK, zaman, { yalnizFiyatDegisimi: true });
-    } catch (e) {
-      hataKaydet((e as Error).message);
-      return;
-    }
-    kaynakDurumu.sonBasari = new Date().toISOString();
-    kaynakDurumu.hata = null;
-    kaynakDurumu.guncellenen = kurlar.map((k) => k.kod);
-  };
-
-  /** Socket'ten gelen artımlı veriyi biriktirip fiyatları yeniden hesaplar. */
-  const isleOlay = (payload: { data?: Record<string, unknown>; meta?: { time?: unknown } }) => {
-    const data = payload?.data;
-    if (!data || typeof data !== 'object') return;
-    let degisti = false;
-    for (const anahtar of ['ALTIN', 'USDTRY', 'EURTRY', 'ONS']) {
-      const v = data[anahtar] as { alis?: string; satis?: string } | undefined;
-      if (v && typeof v === 'object' && v.alis !== undefined && v.satis !== undefined) {
-        birikim[anahtar] = { alis: String(v.alis), satis: String(v.satis) };
-        degisti = true;
-      }
-    }
-    if (!degisti) return;
-    const zaman = zamanIso(payload.meta?.time);
-    if (!zaman) {
-      // Kaynağın saati yoksa eskisi gibi kalırız; uydurma zaman yazılmaz.
-      hataKaydet('Bingöl Sarrafiye socketinden geçerli bir zaman (meta.time) gelmedi; son fiyat korundu.');
-      return;
-    }
-    const altin = birikim.ALTIN;
-    if (!altin) return; // Taban altın fiyatı olmadan hesap anlamsızdır.
-    const veri: SarrafiyeTabanVeri = {
-      altinAlis: altin.alis,
-      altinSatis: altin.satis,
-      usd: birikim.USDTRY ?? null,
-      eur: birikim.EURTRY ?? null,
-      ons: birikim.ONS ?? null,
-    };
-    yaz(veri, zaman);
-  };
-
-  const mesajIsle = (ham: string) => {
-    sonMesaj = simdikiZaman();
-    if (ham === '2') {
-      // Engine.IO v4: sunucu ping'ler, istemci pong'la cevap vermeli.
-      socket?.send('3');
-      return;
-    }
-    if (ham === '3' || ham.charCodeAt(0) === 1 /* close */ || ham === '6' /* noop */) return;
-    if (ham[0] === '0') return; // El sıkışma (pingInterval/pingTimeout).
-    if (ham[0] === '4' && ham[1] !== '2') return; // Bağlantı/namespace hatası.
-    if (!ham.startsWith('42')) return;
-    try {
-      const olay = JSON.parse(ham.slice(2)) as [string, { data?: Record<string, unknown>; meta?: { time?: unknown } }];
-      if (OLAYLAR.has(olay[0])) isleOlay(olay[1] ?? {});
-    } catch {
-      // Bozuk yük yok sayılır; bağlantı açık kalır.
-    }
-  };
-
-  const bagla = () => {
-    if (durdu || !katsayi) return;
-    if (socket && socket.readyState === 1 /* OPEN */) socket.close();
-    let ws: SocketBenzeri;
-    try {
-      ws = new Socket(socketAdresi(katsayi.wsUrl)) as unknown as SocketBenzeri;
-    } catch (e) {
-      hataKaydet(`Bingöl Sarrafiye socketine bağlanılamadı: ${(e as Error).message}`);
-      yenidenBagla();
-      return;
-    }
-    socket = ws;
-    ws.onopen = () => {
-      // socket.io bağlantı paketi; site `io.connect(url)` ile aynı el sıkışmayı yapar.
-      ws.send('40');
-      sonMesaj = simdikiZaman();
-    };
-    ws.onmessage = (e) => {
-      const t = typeof e.data === 'string' ? e.data : new TextDecoder().decode(e.data as ArrayBuffer);
-      mesajIsle(t);
-    };
-    ws.onerror = () => {
-      // Ayrıntı bağlantı kapanışında gelir; burada yalnız işaretlenir.
-      hataKaydet('Bingöl Sarrafiye socket bağlantısında hata.');
-    };
-    ws.onclose = () => {
-      if (durdu) return;
-      yenidenBagla();
-    };
-  };
-
-  const yenidenBagla = () => {
-    if (durdu) return;
-    if (yenidenBaglanmaTimer) clearTimeout(yenidenBaglanmaTimer);
-    const bekle = Math.min(SARRAFIYE_YENIDEN_UST_MS, SARRAFIYE_YENIDEN_BASLANGIC_MS * 2 ** yenidenDeneme);
-    yenidenDeneme += 1;
-    yenidenBaglanmaTimer = setTimeout(() => {
-      if (!kaynakGecerli()) return;
-      bagla();
-    }, bekle);
-  };
-
-  const sessizlikKontrol = () => {
-    if (durdu || !socket) return;
-    if (simdikiZaman() - sonMesaj < SESSIZLIK_MS) return;
-    // Sunucu ping göndermiyor; bağlantı ölmüş olabilir. Yenisi açılır.
-    hataKaydet('Bingöl Sarrafiye socketinden uzun süre veri gelmedi; bağlantı yenileniyor.');
-    yenidenBagla();
-  };
-
-  // İlk açılışta sitenin de yaptığı gibi tablodaki `kur` satırı taban alınır;
-  // socket bağlanınca gelen canlı ALTIN fiyatının yerini alır. Bu yalnızca
-  // önizlemede (kaynakOku) kullanılır; canlı bağlantı yalnızca socketten
-  // gelmiş fiyatları kaydeder, böylece "canlı" etiketi her zaman gerçek bir
-  // tick anlamına gelir.
-
-  const baslat = async () => {
-    await tabloYukle();
-    if (!katsayi) return; // Hata kaydedildi; katsayı gelinceye kadar beklenir.
-    bagla();
-    katsayiTimer = setInterval(tabloYukle, SARRAFIYE_KATSAYI_ARALIK_MS);
-    sessizlikTimer = setInterval(sessizlikKontrol, SESSIZLIK_MS);
-  };
-
-  void baslat();
-
-  return {
-    durdur: () => {
-      durdu = true;
-      if (yenidenBaglanmaTimer) clearTimeout(yenidenBaglanmaTimer);
-      if (katsayiTimer) clearInterval(katsayiTimer);
-      if (sessizlikTimer) clearInterval(sessizlikTimer);
-      if (socket) {
-        socket.onclose = null;
-        socket.onerror = null;
-        socket.onmessage = null;
-        socket.close();
-        socket = null;
-      }
-    },
-  };
-}
-
-async function indir(url: string): Promise<string> {
-  let yanit: Response;
-  try {
-    yanit = await fetch(url, { signal: AbortSignal.timeout(15_000), redirect: 'follow' });
-  } catch (e) {
-    throw new Error(`Kur kaynağına ulaşılamadı: ${(e as Error).message}`);
+  function etkin() {
+    if (durdu) return false;
+    if (!devam() || magaza.ayarlar().kurKaynagi.tur !== 'sarrafiye') { durdur(); return false; }
+    return true;
   }
-  if (!yanit.ok) throw new Error(`Kur kaynağı ${yanit.status} hatası verdi.`);
-  const metin = await yanit.text();
-  if (metin.length > 1_000_000) throw new Error('Kur kaynağı yanıtı beklenenden büyük.');
-  return metin;
+  function socketKapat() {
+    if (!socket) return;
+    const eski = socket; socket = null;
+    eski.onopen = eski.onmessage = eski.onerror = eski.onclose = null;
+    eski.close(); birikim = {};
+  }
+  function durdur() {
+    if (durdu) return;
+    durdu = true; iptal.abort();
+    clearTimeout(tabloTimer); clearTimeout(yenidenTimer); clearInterval(kontrolTimer);
+    socketKapat(); kaynakDurumu.baglanti = 'kapali';
+  }
+  function yenidenBagla() {
+    if (!etkin()) return;
+    socketKapat(); kaynakDurumu.baglanti = 'yeniden-baglaniyor';
+    if (yenidenTimer) return;
+    const bekle = Math.min(SARRAFIYE_YENIDEN_UST_MS, SARRAFIYE_YENIDEN_BASLANGIC_MS * 2 ** Math.min(deneme++, 10));
+    yenidenTimer = setTimeout(() => { yenidenTimer = undefined; bagla(); }, bekle);
+  }
+  function bagla() {
+    if (!etkin() || !katsayi) return;
+    socketKapat();
+    try {
+      const ws = new Socket(socketAdresi(katsayi.wsUrl)); socket = ws; sonMesaj = simdi();
+      ws.onopen = () => { if (socket !== ws || !etkin()) return; ws.send('40'); sonMesaj = simdi(); kaynakDurumu.baglanti = 'bagli'; };
+      ws.onmessage = (e) => {
+        if (socket !== ws || !etkin()) return;
+        sonMesaj = simdi(); const ham = typeof e.data === 'string' ? e.data : '';
+        if (ham === '2') { ws.send('3'); return; }
+        if (!ham.startsWith('42')) return;
+        try {
+          const olay: [string, Payload] = JSON.parse(ham.slice(2));
+          if (['price_changed', 'price_changes'].includes(olay[0])) isle(olay[1]);
+        } catch (e) { yayinHatasi = `Bingöl fiyat mesajı reddedildi: ${(e as Error).message}`; hataGoster(); }
+      };
+      ws.onerror = () => { if (socket !== ws || !etkin()) return; yayinHatasi = 'Bingöl canlı fiyat bağlantısında hata; yeniden deneniyor.'; hataGoster(); yenidenBagla(); };
+      ws.onclose = () => { if (socket !== ws || !etkin()) return; yayinHatasi = 'Bingöl canlı fiyat bağlantısı kesildi; son fiyatlar korunuyor.'; hataGoster(); yenidenBagla(); };
+    } catch (e) { yayinHatasi = `Bingöl canlı bağlantısı açılamadı: ${(e as Error).message}`; hataGoster(); yenidenBagla(); }
+  }
+  async function tabloYukle() {
+    if (!etkin()) return;
+    try {
+      let csv = secenek.tablo;
+      if (csv === undefined) {
+        const r = await fetch(SARRAFIYE_TABLO_URL, { signal: AbortSignal.any([iptal.signal, AbortSignal.timeout(15_000)]) });
+        if (!r.ok) throw new Error(`Kur kaynağı ${r.status} hatası verdi.`);
+        csv = await r.text(); if (csv.length > 1_000_000) throw new Error('Kur kaynağı yanıtı beklenenden büyük.');
+      }
+      if (!etkin()) return;
+      const yeni = tabloAyristir(csv), degisti = katsayi && katsayi.wsUrl !== yeni.wsUrl;
+      katsayi = yeni; tabloDeneme = 0; tabloHatasi = null;
+      kaynakDurumu.katsayiZamani = new Date(simdi()).toISOString(); hataGoster();
+      if (degisti) { clearTimeout(yenidenTimer); yenidenTimer = undefined; deneme = 0; yenidenBagla(); }
+      else if (!socket && !yenidenTimer) bagla();
+    } catch (e) {
+      if (!etkin()) return;
+      tabloDeneme++; tabloHatasi = `Bingöl katsayı tablosu okunamadı: ${(e as Error).message}`; hataGoster();
+    }
+    if (!etkin()) return;
+    const aralik = tabloHatasi ? Math.min(15_000, 2_000 * 2 ** Math.min(tabloDeneme - 1, 10)) : SARRAFIYE_KATSAYI_ARALIK_MS;
+    tabloTimer = setTimeout(() => { void tabloYukle(); }, aralik);
+  }
+  function isle(payload: Payload) {
+    if (!etkin() || !katsayi || !payload?.data || typeof payload.data !== 'object') return;
+    const data = payload.data, anahtarlar = ANAHTARLAR.filter(k => data[k] !== undefined);
+    if (!anahtarlar.length) return;
+    const meta = payload.meta?.time;
+    if (typeof meta !== 'number' || !Number.isSafeInteger(meta) || meta <= 0 || !Number.isFinite(new Date(meta).getTime())) throw new Error('Geçerli meta.time gelmedi; son fiyat korundu.');
+    if (meta > simdi() + 60_000) throw new Error('Kaynak zamanı gelecekte; son fiyat korundu.');
+    if (!kaynakDurumu.katsayiZamani || simdi() - Date.parse(kaynakDurumu.katsayiZamani) > 2 * SARRAFIYE_KATSAYI_ARALIK_MS) throw new Error('Katsayılar güncellenemiyor; yeni fiyat kaydı durduruldu.');
+    const aday: Birikim = { ...birikim }, degisen = new Set<Anahtar>();
+    for (const k of anahtarlar) {
+      const v = data[k] as { alis?: unknown; satis?: unknown; tarih?: unknown };
+      if (!v || typeof v !== 'object') throw new Error(`${k} fiyatı okunamadı.`);
+      const alis = sayi(v.alis, `${k} alış`), satis = sayi(v.satis, `${k} satış`);
+      if (alis.lte(0) || alis.gte(satis)) throw new Error(`${k} alış/satış fiyatı geçersiz.`);
+      const zaman = satirZamani(v.tarih, meta);
+      const max = k === 'ALTIN' ? magaza.ayarlar().kurMaxDakika : Math.min(10, magaza.ayarlar().kurMaxDakika);
+      if (zaman > meta + 60_000 || zaman > simdi() + 60_000 || simdi() - zaman > max * 60_000) throw new Error(`${k} kaynak zamanı eski veya gelecekte.`);
+      const eski = aday[k];
+      if (eski && (zaman < eski.zaman || (zaman === eski.zaman && (!D(eski.alis).eq(alis) || !D(eski.satis).eq(satis))))) throw new Error(`${k} kaynak zamanı geri gidiyor veya aynı zamanda fiyat çelişiyor.`);
+      aday[k] = { alis: alis.toString(), satis: satis.toString(), zaman }; degisen.add(k);
+    }
+    const altin = aday.ALTIN;
+    if (!altin) { birikim = aday; return; }
+    const ayar = magaza.ayarlar().kurKaynagi;
+    const sonuc = fiyatHesapla(katsayi, { altinAlis: altin.alis, altinSatis: altin.satis, usd: aday.USDTRY, eur: aday.EURTRY, ons: aday.ONS }, ayar, new Date(altin.zaman).toISOString());
+    const zamanlar: Partial<Record<KurKod, string>> = {}, mevcut = magaza.kurlar();
+    const kurlar = sonuc.kurlar.filter(k => {
+      const anahtar: Anahtar = k.kod === 'USD' ? 'USDTRY' : k.kod === 'EUR' ? 'EURTRY' : 'ALTIN';
+      // ALTIN'dan önce gelmiş ilk döviz de kendi tarihiyle ilk kayda katılır.
+      if (!degisen.has(anahtar) && !(aday[anahtar] && !mevcut[k.kod])) return false;
+      if ((k.kod === 'USD' || k.kod === 'EUR') && (ayar.doviz === 'tcmb' || ayar.doviz === 'truncgil')) return false;
+      const zaman = aday[anahtar]!.zaman, eski = mevcut[k.kod];
+      if (eski?.kaynak === SARRAFIYE_KAYNAK) {
+        const once = Date.parse(eski.zaman), hane = k.kod === 'USD' || k.kod === 'EUR' ? 4 : 2;
+        if (zaman < once || (zaman === once && (!D(eski.alis).eq(D(k.alis).toFixed(hane)) || !D(eski.satis).eq(D(k.satis).toFixed(hane))))) throw new Error(`${k.kod} kayıtlı kaynak zamanı veya fiyatıyla çelişiyor.`);
+      }
+      zamanlar[k.kod] = new Date(zaman).toISOString(); return true;
+    });
+    if (kurlar.length) {
+      magaza.kurKaydet(kurlar, SARRAFIYE_KAYNAK, new Date(altin.zaman).toISOString(), { yalnizFiyatDegisimi: true, kaynakZamanlari: zamanlar });
+      kaynakDurumu.sonBasari = new Date(simdi()).toISOString(); kaynakDurumu.guncellenen = kurlar.map(k => k.kod);
+    }
+    birikim = aday; kaynakDurumu.satirlar = sonuc.satirlar;
+    yayinHatasi = null; deneme = 0; hataGoster();
+  }
+  kontrolTimer = setInterval(() => {
+    if (!etkin()) return;
+    if (socket && simdi() - sonMesaj >= SESSIZLIK_MS) { yayinHatasi = 'Canlı fiyat bağlantısı yanıt vermiyor; yeniden deneniyor.'; hataGoster(); yenidenBagla(); }
+  }, 5_000);
+  void tabloYukle();
+  return { durdur };
 }

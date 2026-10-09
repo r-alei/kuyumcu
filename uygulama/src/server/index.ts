@@ -4,7 +4,7 @@ import { dirname, resolve, join } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { uygulamaKur } from './app';
-import { kurZamanlayici, sarrafiyeCanliDurdur } from './kurKaynagi';
+import { kurZamanlayici, sarrafiyeCanliDurdur, kurAyariDegisti } from './kurKaynagi';
 import { Magaza } from './magaza';
 import { Yedekler } from './yedek';
 import { agAyarlariniOku } from './agGuvenligi';
@@ -18,7 +18,7 @@ mkdirSync(veriDizini, { recursive: true });
 const magaza = new Magaza(resolve(veriDizini, 'kuyumcu.db'));
 const yedekler = new Yedekler(magaza,{disDizin:process.env.KUYUMCU_YEDEK_HEDEF??join(homedir(),'Kuyumcu Yedekleri')});
 const yedekDurdur = yedekler.zamanlayici();
-const app = uygulamaKur(magaza, { webDizini: resolve(kok, 'dist'), gunluk: true, yedekler, kimlik: true, https:ag.https });
+const app = uygulamaKur(magaza, { webDizini: resolve(kok, 'dist'), gunluk: true, yedekler, kimlik: true, https:ag.https, kurAyariDegisti: () => kurAyariDegisti(magaza) });
 const durdur = kurZamanlayici(magaza);
 
 // Varsayılan olarak yalnız bu bilgisayardan erişilir.

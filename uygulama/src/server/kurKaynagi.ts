@@ -1,7 +1,7 @@
 // Kur kaynağından otomatik kur çekme. Kaynak değişirse yalnız bu dosya değişir.
 import { kaynakCsvCevir, type KaynakSonucu } from '../shared/kurCsv';
 import { BINGOLDER_URL, BINGOLDER_KAYNAK, bingolderCsvCevir } from '../shared/bingolder';
-import { hata } from '../shared/sayi';
+import { D, hata } from '../shared/sayi';
 import type { KurKaynagiAyari } from '../shared/tipler';
 import type { Magaza } from './magaza';
 import { dovizCek, dovizDurumu } from './doviz';
@@ -15,6 +15,9 @@ export interface KaynakDurumu {
   hata: string | null;
   satirlar: KaynakSonucu['satirlar'];
   guncellenen: string[];
+  baglanti?: 'baglaniyor' | 'bagli' | 'yeniden-baglaniyor' | 'kapali';
+  katsayiZamani?: string | null;
+  katsayiHatasi?: string | null;
 }
 
 export const kaynakDurumu: KaynakDurumu = { sonDeneme: null, sonBasari: null, hata: null, satirlar: [], guncellenen: [] };
@@ -44,6 +47,13 @@ export function sarrafiyeCanliDurdur(): void {
   canliBaglanti = null;
 }
 
+/** Ayar kaydı sonrası eski yayını hemen bırak; yeni kaynak için fiyat gelmesini bekle. */
+export function kurAyariDegisti(magaza: Magaza): void {
+  sarrafiyeCanliDurdur();
+  Object.assign(kaynakDurumu, { sonDeneme: null, sonBasari: null, hata: null, satirlar: [], guncellenen: [], baglanti: undefined, katsayiZamani: null, katsayiHatasi: null });
+  if (magaza.ayarlar().kurKaynagi.tur === 'sarrafiye') sarrafiyeCanliBaslat(magaza, () => true);
+}
+
 /**
  * Kaynağı indirir ve ayrıştırır; kaydetmez (önizleme için de kullanılır).
  * Sarrafiye için katsayı tablosu okunur ve sitenin açılıştaki hesabı yapılır:
@@ -55,7 +65,8 @@ export async function kaynakOku(ayar: KurKaynagiAyari): Promise<KaynakSonucu> {
     const k = tabloAyristir(await indir(SARRAFIYE_TABLO_URL));
     const taban = k.tabanKur;
     if (!taban) hata('Bingöl tablosunda `kur` (taban) satırı bulunamadı.');
-    return fiyatHesapla(k, { altinAlis: taban!.alis, altinSatis: taban!.satis, usd: null, eur: null, ons: null }, ayar, new Date().toISOString());
+    // Tablonun kur satırı zaten hesaplanmış tabandır; ikinci kez fark uygulama.
+    return fiyatHesapla({ ...k, verial: D(1), fal: D(0), fsat: D(0) }, { altinAlis: taban!.alis, altinSatis: taban!.satis, usd: null, eur: null, ons: null }, ayar, new Date().toISOString());
   }
   if (ayar.tur === 'bingolder') {
     const html = await indir(BINGOLDER_URL);
@@ -97,10 +108,9 @@ export async function kurCek(magaza: Magaza, devam = () => true): Promise<Kaynak
       // Canlı kaynak: kalıcı socket bağlantısı başlatılır. Bağlantı her
       // fiyat değişiminde yazar; kaynakDurumu'nu kendisi günceller.
       sarrafiyeCanliBaslat(magaza, devam);
-      kaynakDurumu.sonBasari = kaynakDurumu.sonDeneme;
-      kaynakDurumu.hata = null;
       return kaynakDurumu;
     }
+    sarrafiyeCanliDurdur();
     const sonuc = await kaynakOku(ayar);
     if (!devam()) return kaynakDurumu;
     if (ayar.doviz === 'tcmb' || ayar.doviz === 'truncgil') sonuc.kurlar = sonuc.kurlar.filter(k => k.kod !== 'USD' && k.kod !== 'EUR');
@@ -153,5 +163,6 @@ export function kurZamanlayici(magaza: Magaza): () => void {
     durdu = true;
     if (zamanlayici) clearTimeout(zamanlayici);
     if (dovizZamanlayici) clearTimeout(dovizZamanlayici);
+    sarrafiyeCanliDurdur();
   };
 }

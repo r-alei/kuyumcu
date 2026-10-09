@@ -8,7 +8,8 @@ import { KurSeridi } from '../src/web/KurSeridi';
 import { DurumBaglam } from '../src/web/ortak';
 import type { Durum } from '../src/web/api';
 import { VARSAYILAN_AYARLAR } from '../src/shared/tipler';
-import { SARRAFIYE_URL } from '../src/shared/sarrafiye';
+import { SARRAFIYE_URL, SARRAFIYE_KAYNAK } from '../src/shared/sarrafiye';
+import { TCMB_KAYNAK } from '../src/shared/kur';
 
 let root: Root, host: HTMLDivElement;
 const durum: Durum = {
@@ -41,7 +42,7 @@ it('canlı kaynak seçilince bağlantı salt okunur olur ve önizleme kaydetmede
   const urlInput = [...host.querySelectorAll('input')].find(i => i.value.startsWith('https://'))!;
   expect(urlInput.readOnly).toBe(true);
   expect(urlInput.value).toBe(SARRAFIYE_URL);
-  const button = [...host.querySelectorAll('button')].find(b => b.textContent === 'Canlı fiyatları dene')!;
+  const button = [...host.querySelectorAll('button')].find(b => b.textContent === 'Tablo önizlemesi')!;
   await act(async () => button.click());
   expect(gonderilen).toEqual([{ url: '/api/kurlar/dene', body: { ...durum.ayarlar.kurKaynagi, tur: 'sarrafiye', url: SARRAFIYE_URL } }]);
   // Önizleme tablosu hesaplanan satırları gösterir; ayar henüz kaydedilmedi
@@ -67,4 +68,33 @@ it('canlı kaynak seçiliyken kur bandı ve tablo canlı socket der', async () =
   expect(host.querySelector('.piyasa-meta')?.textContent).toContain('Bingöl Sarrafiye · canlı');
   await act(async () => root.render(createElement(DurumBaglam.Provider, { value: { durum: canli, yenile: async () => {} }, children: createElement(Kurlar) })));
   expect(host.querySelector('.kur-kaynak-ozeti')?.textContent).toContain('canlı socket');
+});
+
+const tabloAc = async (d: Durum) => act(async () => root.render(createElement(DurumBaglam.Provider, { value: { durum:d, yenile:async()=>{} }, children:createElement(Kurlar) })));
+it('alış ve satışı öne alır; eski, geçersiz ve eksik zamanları güncel saymaz',async()=>{
+  const kur={...durum.kurlar.HAS!, kaynak:SARRAFIYE_KAYNAK};
+  await tabloAc({...durum,kurlar:{HAS:kur,ATA:{...kur,kod:'ATA',zaman:'gecersiz'},CEYREK:{...kur,kod:'CEYREK',zaman:'2026-10-10T09:00:00Z'}}});
+  const basliklar=[...host.querySelectorAll('.kur-piyasa-tablosu thead th')].map(t=>t.textContent);
+  expect(basliklar.slice(0,3)).toEqual(['Kalem ↕','Alış (₺) ↕','Satış (₺) ↕']);
+  expect(host.querySelectorAll('.kur-durum-etiketi.uyari')).toHaveLength(3);
+  expect(host.querySelectorAll('.kur-durum-etiketi.bekliyor')).toHaveLength(5);
+  expect(host.querySelector('.kur-saglik-ozeti strong')!.textContent).toBe('0 / 8 kalem');
+});
+it('TCMB bülten süresini korur ve yeni kaynağa geçişte eski kaydı işaretler',async()=>{
+  const kur={...durum.kurlar.HAS!,zaman:durum.sunucuZamani};
+  await tabloAc({...durum,ayarlar:{...durum.ayarlar,kurKaynagi:{...durum.ayarlar.kurKaynagi,tur:'sarrafiye'}},kurlar:{HAS:kur,USD:{...kur,kod:'USD',kaynak:TCMB_KAYNAK,zaman:'2026-10-04T09:00:00Z'}}});
+  expect(host.querySelectorAll('.kur-durum-etiketi.guncel')).toHaveLength(1);
+  expect(host.textContent).toContain('Önceki kaynak');
+});
+it('yalnız fiyat zamanı yenilenince geçmişi yeniden indirmez',async()=>{
+  const d={...durum,kurlar:{HAS:{...durum.kurlar.HAS!,zaman:durum.sunucuZamani}}};
+  await tabloAc(d); const istekSayisi=vi.mocked(fetch).mock.calls.length;
+  await tabloAc({...d,kurlar:{HAS:{...d.kurlar.HAS,zaman:'2026-10-09T09:00:01Z'}}});
+  expect(vi.mocked(fetch).mock.calls.length).toBe(istekSayisi);
+});
+it('değişimi tekrar okunan aynı fiyata değil son farklı satış fiyatına göre gösterir',async()=>{
+  const kur={...durum.kurlar.HAS!,alis:'6000',satis:'6200',zaman:durum.sunucuZamani};
+  await tabloAc({...durum,kurlar:{HAS:kur},kurOncekiFiyatlar:{HAS:{...kur,satis:'6100',zaman:'2026-10-09T08:59:00Z'}}});
+  expect(host.querySelector('.kur-degisim')!.textContent).toContain('+100,00');
+  expect(host.textContent).toContain('günlük değişim değildir');
 });

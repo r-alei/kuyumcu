@@ -19,7 +19,7 @@ import { cariEkstreDosyasi } from './cariEkstreDosyasi';
 
 type Govde = Record<string, any>;
 
-export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunluk?: boolean; yedekler?: Yedekler; kimlik?: boolean; https?: ServerOptions } = {}): FastifyInstance {
+export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunluk?: boolean; yedekler?: Yedekler; kimlik?: boolean; https?: ServerOptions; kurAyariDegisti?: () => void } = {}): FastifyInstance {
   const ayarlar = { logger: secenek.gunluk ? { level: 'info' as const } : false as const, bodyLimit: 1_000_000, ajv: { customOptions: { coerceTypes: false, removeAdditional: false, formats: { 'takvim-tarihi': { type: 'string' as const, validate: takvimTarihi } } } } };
   const app = (secenek.https ? Fastify({...ayarlar,https:secenek.https}) : Fastify(ayarlar)) as FastifyInstance;
   app.addHook('onRoute', route => {
@@ -87,7 +87,12 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   });
 
   app.get('/api/ayarlar', async () => magaza.ayarlar());
-  app.put('/api/ayarlar', async (i) => denetimli(i,() => magaza.ayarlarKaydet(i.body as Ayarlar)));
+  app.put('/api/ayarlar', async (i) => {
+    const once = JSON.stringify(magaza.ayarlar().kurKaynagi);
+    const sonuc = denetimli(i,() => magaza.ayarlarKaydet(i.body as Ayarlar));
+    if (once !== JSON.stringify(magaza.ayarlar().kurKaynagi)) secenek.kurAyariDegisti?.();
+    return sonuc;
+  });
   const yedekler = () => { if (!secenek.yedekler) throw new IsHatasi('Yedekleme bu ortamda etkin değil.'); return secenek.yedekler; };
   app.get('/api/yedekler', async () => ({ liste: yedekler().liste(), sonHata: yedekler().sonHata, otomatikSaklama: 30, saatlikSaklama: 48, disYedek: yedekler().disDurumu() }));
   app.post('/api/yedekler', { schema: { body: { type: 'object', additionalProperties: false } } }, async () => yedekler().olustur());

@@ -204,10 +204,11 @@ export function Ayarlar() {
           <div className="satir-form">
             <input value={k.tur === 'bingolder' ? BINGOLDER_URL : k.tur === 'sarrafiye' ? SARRAFIYE_URL : k.url} readOnly={k.tur === 'bingolder' || k.tur === 'sarrafiye'} onChange={(e) => guncelle((x) => (x.kurKaynagi.url = e.target.value))} placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" />
             <button onClick={kaynakDene} disabled={(k.tur !== 'sarrafiye' && !k.url) || deneniyor} className={k.tur === 'sarrafiye' ? 'birincil' : ''}>
-              {deneniyor ? 'Deneniyor…' : k.tur === 'sarrafiye' ? 'Canlı fiyatları dene' : 'Bağlantıyı dene'}
+              {deneniyor ? 'Deneniyor…' : k.tur === 'sarrafiye' ? 'Tablo önizlemesi' : 'Bağlantıyı dene'}
             </button>
           </div>
         </Alan>}
+        {k.tur === 'sarrafiye' && <p className="aciklama">Önizleme katsayı tablosunu okur; canlı bağlantıyı sınamaz. Kaynağı kaydettiğinizde canlı yayın başlar. Bağlantı ve fiyat zamanı Kurlar ekranında ayrı gösterilir. Döviz kaynağı veya dükkân makası farklıysa site fiyatlarıyla eşitlik beklenmez.</p>}
 
         {deneme && (
           <table className="tablo">

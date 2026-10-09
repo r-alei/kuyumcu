@@ -216,7 +216,7 @@ export class Magaza {
     return sonuc;
   }
 
-  kurKaydet(liste: { kod: string; alis: unknown; satis: unknown }[], kaynak: string, zaman = simdiIso(), secenek: { yalnizFiyatDegisimi?: boolean } = {}): Kurlar {
+  kurKaydet(liste: { kod: string; alis: unknown; satis: unknown }[], kaynak: string, zaman = simdiIso(), secenek: { yalnizFiyatDegisimi?: boolean; kaynakZamanlari?: Partial<Record<KurKod, string>> } = {}): Kurlar {
     if (!Array.isArray(liste) || !liste.length) hata('Kaydedilecek kur yok.');
     if (new Set(liste.map(k => k.kod)).size !== liste.length) hata('Aynı kur kodu birden fazla kez gönderilemez.');
     const hazir: Kur[] = liste.map((k) => {
@@ -227,7 +227,7 @@ export class Magaza {
       if (alis.gt(satis)) hata(`${ad}: alış fiyatı satıştan büyük olamaz.`);
       const hane = k.kod === 'USD' || k.kod === 'EUR' ? 4 : 2;
       if (D(alis.toFixed(hane)).lte(0) || D(satis.toFixed(hane)).lte(0)) hata(`${ad}: fiyat hassasiyet sınırının altında.`);
-      return { kod: k.kod as KurKod, alis: alis.toFixed(hane), satis: satis.toFixed(hane), zaman, kaynak };
+      return { kod: k.kod as KurKod, alis: alis.toFixed(hane), satis: satis.toFixed(hane), zaman: secenek.kaynakZamanlari?.[k.kod as KurKod] ?? zaman, kaynak };
     });
     this.islem(() => {
       const onceki = secenek.yalnizFiyatDegisimi ? this.kurlar() : {};

@@ -1,5 +1,7 @@
 # Bingöl Sarrafiye canlı kur kaynağı: yapılanlar ve amaç
 
+> Sonraki doğrulama: [42 numaralı bağımsız inceleme](42-sarrafiye-kod-incelemesi.md) bu ilk adaptörde altı güvenilirlik sorunu buldu. Düzeltmeler ve yeni kur tablosu [43 numaralı teslimde](43-canli-kur-guvenilirligi-ve-kur-tablosu.md); güncel sürüm ve test kanıtı için 43 esas alınmalıdır.
+
 9 Ekim 2026. Bu belge, `bingol.sarrafiye.net` ile sürekli örtüşen canlı altın kaynağının durumu ve amacıdır; araştırma kanıtları `belgeler/sarrafiye-kaynak-erisim-arastirmasi.md` içinde kalır.
 
 ## Amaç (kullanıcının netleştirdiği hedef)
