@@ -74,26 +74,31 @@ export function BingolPiyasasi() {
   if (!durum) return null;
   const satirlar = durum.kaynak.satirlar;
   const bloklar = sutun === 3 ? [
-    satirlar.filter(s => s.grup === 'Ürünler' || s.grup === 'Piyasa' || !s.grup),
+    [...satirlar.filter(s => s.grup === 'Ürünler'), ...satirlar.filter(s => s.grup === 'Piyasa' || !s.grup)],
     satirlar.filter(s => s.grup === 'Sarrafiye' || s.grup === 'Reşat'),
     satirlar.filter(s => s.grup === 'Bilezik'),
   ] : Array.from({ length: sutun }, (_, i) => satirlar.slice(i * Math.ceil(satirlar.length / sutun), (i + 1) * Math.ceil(satirlar.length / sutun)));
   const adet = Math.max(0, ...bloklar.map(b => b.length));
+  const grupAdlari = ['Altın ve piyasa', 'Sarrafiye ve Reşat', 'Bilezik'];
+  // Aralıklar ayrı sütundur: üç bağımsız fiyat grubunu aynı yatay satıra karıştırma.
+  const genislik = (oran: number) => `calc(${oran / sutun}% - ${24 * (sutun - 1) * oran / 100 / sutun}px)`;
   return <div className="kurlar-sayfasi bingol-piyasasi" aria-label="Canlı kur listesi" ref={alan}>
     {durum.kaynak.hata && <p role="alert" className="kirmizi-yazi">{durum.kaynak.hata}</p>}
     {!satirlar.length && <p role="status">Canlı fiyatlar bekleniyor. Önceki kaynak fiyatları burada gösterilmez.</p>}
     <div className="bingol-tek-tablo"><table aria-label="Bingöl alış ve satış fiyatları" data-blok={sutun}>
-      <colgroup>{bloklar.map((_, i) => <Fragment key={i}><col style={{ width: `${46 / sutun}%` }} /><col style={{ width: `${27 / sutun}%` }} /><col style={{ width: `${27 / sutun}%` }} /></Fragment>)}</colgroup>
-      <thead><tr>{bloklar.map((_, i) => <Fragment key={i}><th scope="col" className="bingol-kalem">Kalem</th><th scope="col">Alış</th><th scope="col">Satış</th></Fragment>)}</tr></thead>
+      {bloklar.map((_, i) => <Fragment key={i}>{i > 0 && <colgroup><col style={{ width: '24px' }} /></colgroup>}<colgroup><col style={{ width: genislik(44) }} /><col style={{ width: genislik(28) }} /><col style={{ width: genislik(28) }} /></colgroup></Fragment>)}
+      <thead>{sutun === 3 && <tr className="bingol-grup-basliklari">{bloklar.map((_, i) => <Fragment key={i}>{i > 0 && <th className="bingol-aralik" aria-hidden="true" />}<th colSpan={3} scope="colgroup">{grupAdlari[i]}</th></Fragment>)}</tr>}
+        <tr className="bingol-sutun-basliklari">{bloklar.map((_, i) => <Fragment key={i}>{i > 0 && <th className="bingol-aralik" aria-hidden="true" />}<th scope="col" className="bingol-kalem">Kalem</th><th scope="col">Alış</th><th scope="col">Satış</th></Fragment>)}</tr></thead>
       <tbody>{Array.from({ length: adet }, (_, satir) => <tr key={satir}>{bloklar.map((blok, i) => {
         const s = blok[satir];
-        if (!s) return <Fragment key={`bos-${i}`}><td className="bingol-bos" /><td className="bingol-bos" /><td className="bingol-bos" /></Fragment>;
+        if (!s) return <Fragment key={`bos-${i}`}>{i > 0 && <td className="bingol-aralik" aria-hidden="true" />}<td className="bingol-bos" /><td className="bingol-bos" /><td className="bingol-bos" /></Fragment>;
         const saglik = zamanDurumu(s, durum.sunucuZamani, sinir(s, durum.ayarlar.kurMaxDakika));
         const kimlik = `piyasa-${s.id ?? s.ad}`;
-        return <Fragment key={s.id ?? s.ad}><th id={kimlik} className="bingol-kalem" data-kalem={s.id ?? s.ad}><span>{s.ad}</span>
+        const grupBaslangici = satir > 0 && s.grup !== blok[satir - 1]?.grup ? ' bingol-yeni-grup' : '';
+        return <Fragment key={s.id ?? s.ad}>{i > 0 && <td className="bingol-aralik" aria-hidden="true" />}<th id={kimlik} className={`bingol-kalem${grupBaslangici}`} data-kalem={s.id ?? s.ad}><span>{s.ad}</span>
           {(s.para === 'USD' || saglik !== 'Güncel') && <small>{s.para === 'USD' ? 'USD / ons' : ''}{saglik !== 'Güncel' ? ` ${saglik}` : ''}</small>}</th>
-          <td headers={kimlik} title={s.zaman ? `Kaynak zamanı: ${s.zaman}` : 'Kaynak zamanı yok'}><CanliFiyat satir={s} yon="alis" /></td>
-          <td headers={kimlik} className="bingol-satis" title={s.zaman ? `Kaynak zamanı: ${s.zaman}` : 'Kaynak zamanı yok'}><CanliFiyat satir={s} yon="satis" /></td></Fragment>;
+          <td headers={kimlik} className={grupBaslangici.trim() || undefined} title={s.zaman ? `Kaynak zamanı: ${s.zaman}` : 'Kaynak zamanı yok'}><CanliFiyat satir={s} yon="alis" /></td>
+          <td headers={kimlik} className={`bingol-satis${grupBaslangici}`} title={s.zaman ? `Kaynak zamanı: ${s.zaman}` : 'Kaynak zamanı yok'}><CanliFiyat satir={s} yon="satis" /></td></Fragment>;
       })}</tr>)}</tbody>
     </table></div>
     {durum.kaynak.duyuru && <details className="bingol-duyuru"><summary>Duyuru</summary><p>{durum.kaynak.duyuru}</p></details>}

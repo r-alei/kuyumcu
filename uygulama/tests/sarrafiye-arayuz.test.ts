@@ -97,6 +97,9 @@ it('tüm 24 kalemi listeler; üst şeritte yalnız gram, dolar ve euro alış/sa
   await tabloAc(canli);
   expect(host.querySelectorAll('[data-kalem]')).toHaveLength(24);
   expect(host.querySelectorAll('table')).toHaveLength(1);
+  expect([...host.querySelectorAll('.bingol-grup-basliklari th:not(.bingol-aralik)')].map(h=>h.textContent)).toEqual(['Altın ve piyasa','Sarrafiye ve Reşat','Bilezik']);
+  expect(host.querySelectorAll('colgroup col')).toHaveLength(11);
+  expect(host.querySelectorAll('thead .bingol-aralik')).toHaveLength(4);
   expect(host.querySelectorAll('input,select')).toHaveLength(0);
   expect(host.querySelectorAll('.bingol-tek-tablo tbody tr')).toHaveLength(9);
   expect(host.querySelector('h1,h2,h3')).toBeNull();
