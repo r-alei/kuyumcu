@@ -13,7 +13,7 @@ const kur = { enum: [...KUR_KODLARI] };
 const dakika = { type: 'integer', minimum: 1, maximum: 10080 };
 const kaynakAlanlari = {
   doviz: { enum: ['elle', 'tcmb', 'truncgil'] },
-  tur: { enum: ['elle', 'csv', 'bingolder'] }, url: { type: 'string', maxLength: 2000 }, yenilemeDakika: dakika,
+  tur: { enum: ['elle', 'csv', 'bingolder', 'sarrafiye'] }, url: { type: 'string', maxLength: 2000 }, yenilemeDakika: dakika,
   eslesme: { type: 'object', maxProperties: 100, propertyNames: { type: 'string', minLength: 1, maxLength: 120 }, additionalProperties: kur },
   makas: nesne(Object.fromEntries(KUR_KODLARI.map(k => [k, nesne({ alis: sayi, satis: sayi }, ['alis', 'satis'])])), []),
 };

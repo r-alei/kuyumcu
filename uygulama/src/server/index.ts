@@ -4,7 +4,7 @@ import { dirname, resolve, join } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { uygulamaKur } from './app';
-import { kurZamanlayici } from './kurKaynagi';
+import { kurZamanlayici, sarrafiyeCanliDurdur } from './kurKaynagi';
 import { Magaza } from './magaza';
 import { Yedekler } from './yedek';
 import { agAyarlariniOku } from './agGuvenligi';
@@ -32,6 +32,7 @@ app.listen({ host, port }).then(() => {
 
 const kapat = async () => {
   durdur();
+  sarrafiyeCanliDurdur();
   yedekDurdur();
   await app.close();
   magaza.kapat();

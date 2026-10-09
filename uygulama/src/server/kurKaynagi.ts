@@ -5,8 +5,9 @@ import { hata } from '../shared/sayi';
 import type { KurKaynagiAyari } from '../shared/tipler';
 import type { Magaza } from './magaza';
 import { dovizCek, dovizDurumu } from './doviz';
-import type { SarrafiyeKaynakDenemesi } from '../shared/sarrafiye';
-import { sarrafiyeErisiminiDene } from './sarrafiye';
+import { SARRAFIYE_TABLO_URL } from '../shared/sarrafiye';
+import { fiyatHesapla, tabloAyristir } from '../shared/sarrafiyeHesap';
+import { sarrafiyeCanli, type SarrafiyeCanliBaglanti } from './sarrafiyeCanli';
 
 export interface KaynakDurumu {
   sonDeneme: string | null;
@@ -18,9 +19,44 @@ export interface KaynakDurumu {
 
 export const kaynakDurumu: KaynakDurumu = { sonDeneme: null, sonBasari: null, hata: null, satirlar: [], guncellenen: [] };
 
-/** Kaynağı indirir ve ayrıştırır; kaydetmez (önizleme için de kullanılır). */
-export async function kaynakOku(ayar: KurKaynagiAyari | SarrafiyeKaynakDenemesi): Promise<KaynakSonucu> {
-  if (ayar.tur === 'sarrafiye') return sarrafiyeErisiminiDene();
+/** Açık canlı Sarrafiye bağlantısı; kaynak değişince kapatılır. */
+let canliBaglanti: SarrafiyeCanliBaglanti | null = null;
+
+/**
+ * Sarrafiye kaynağı için kalıcı canlı bağlantıyı başlatır; zaten açıksa
+ * dokunmaz. Kaynak `sarrafiye` dışına çıkınca bağlantı durdurulur.
+ */
+export function sarrafiyeCanliBaslat(magaza: Magaza, devam: () => boolean): void {
+  if (canliBaglanti) return;
+  canliBaglanti = sarrafiyeCanli(magaza, () => {
+    const gecerli = devam() && magaza.ayarlar().kurKaynagi.tur === 'sarrafiye';
+    if (!gecerli) {
+      canliBaglanti?.durdur();
+      canliBaglanti = null;
+    }
+    return gecerli;
+  });
+}
+
+/** Canlı bağlantıyı kapat (sunucu kapanırken çağrılır). */
+export function sarrafiyeCanliDurdur(): void {
+  canliBaglanti?.durdur();
+  canliBaglanti = null;
+}
+
+/**
+ * Kaynağı indirir ve ayrıştırır; kaydetmez (önizleme için de kullanılır).
+ * Sarrafiye için katsayı tablosu okunur ve sitenin açılıştaki hesabı yapılır:
+ * taban olarak tablonun kendi `kur` satırı alınır (socket bağlanmadan önceki
+ * değer). Canlı fiyatlar kalıcı bağlantıyla gelir (aşağıdaki kurCek).
+ */
+export async function kaynakOku(ayar: KurKaynagiAyari): Promise<KaynakSonucu> {
+  if (ayar.tur === 'sarrafiye') {
+    const k = tabloAyristir(await indir(SARRAFIYE_TABLO_URL));
+    const taban = k.tabanKur;
+    if (!taban) hata('Bingöl tablosunda `kur` (taban) satırı bulunamadı.');
+    return fiyatHesapla(k, { altinAlis: taban!.alis, altinSatis: taban!.satis, usd: null, eur: null, ons: null }, ayar, new Date().toISOString());
+  }
   if (ayar.tur === 'bingolder') {
     const html = await indir(BINGOLDER_URL);
     // Yalnız sayfanın kullandığı tablo kimliği okunur; uzaktaki kod çalıştırılmaz.
@@ -49,13 +85,22 @@ async function indir(url: string): Promise<string> {
   return metin;
 }
 
-/** Kaynağı okuyup kurları kaydeder. */
+/** Kaynağı okuyup kurları kaydeder. Sarrafiye canlı olduğu için kalıcı socket
+ *  bağlantısı başlatır; yoklama yapılmaz, bağlantı her fiyat değişiminde yazar. */
 export async function kurCek(magaza: Magaza, devam = () => true): Promise<KaynakDurumu> {
   const ayar = magaza.ayarlar().kurKaynagi;
   kaynakDurumu.sonDeneme = new Date().toISOString();
   kaynakDurumu.guncellenen = [];
   try {
     if (ayar.tur === 'elle') hata('Otomatik kur kaynağı kapalı (elle giriş seçili).');
+    if (ayar.tur === 'sarrafiye') {
+      // Canlı kaynak: kalıcı socket bağlantısı başlatılır. Bağlantı her
+      // fiyat değişiminde yazar; kaynakDurumu'nu kendisi günceller.
+      sarrafiyeCanliBaslat(magaza, devam);
+      kaynakDurumu.sonBasari = kaynakDurumu.sonDeneme;
+      kaynakDurumu.hata = null;
+      return kaynakDurumu;
+    }
     const sonuc = await kaynakOku(ayar);
     if (!devam()) return kaynakDurumu;
     if (ayar.doviz === 'tcmb' || ayar.doviz === 'truncgil') sonuc.kurlar = sonuc.kurlar.filter(k => k.kod !== 'USD' && k.kod !== 'EUR');

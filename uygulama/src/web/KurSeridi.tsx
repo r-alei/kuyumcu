@@ -11,7 +11,7 @@ export function KurSeridi({ baglanti }: { baglanti: boolean }) {
   const doviz = durum?.ayarlar.kurKaynagi.doviz;
   const kaynakAdi = doviz === 'truncgil' ? 'Trunçgil · Piyasa' : doviz === 'tcmb' ? 'TCMB · Günlük' : 'Elle / CSV';
   const altin = durum?.ayarlar.kurKaynagi.tur;
-  const altinKaynakAdi = altin === 'bingolder' ? 'Bingöl Derneği · eski tablo' : altin === 'csv' ? 'CSV' : 'Elle giriş';
+  const altinKaynakAdi = altin === 'bingolder' ? 'Bingöl Derneği · eski tablo' : altin === 'sarrafiye' ? 'Bingöl Sarrafiye · canlı' : altin === 'csv' ? 'CSV' : 'Elle giriş';
 
   const max = durum?.ayarlar.kurMaxDakika ?? 60;
   return (

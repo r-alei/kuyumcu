@@ -2,6 +2,8 @@
 
 9 Ekim 2026. Kullanıcı altın fiyatlarının [bingol.sarrafiye.net](https://bingol.sarrafiye.net/) kaynağından alınmasını istedi. Kamuya açık HTML/JS, normal HTTP GET ve sitede açıkça yayımlanan Socket.IO bağlantısı incelendi. Tarayıcı otomasyonu, Origin/Referer taklidi, oturum, özel anahtar veya IP kısıtını aşma kullanılmadı. Canlı mağaza verisi ve çalışan sunucu değiştirilmedi.
 
+> **Güncelleme (9 Ekim 2026, aynı gün):** 403'ün arkasındaki asıl veri yolu bulundu ve üretim adaptörü tamamlandı. Katsayılar operatörlerin **halka açık Google tablosunun `bingol` sekmesinde** (proxy değil), canlı taban fiyatlar ise sitenin public JS'sinde yayımlanan Harem socket yayınından geliyor. Aşağıdaki tablo ilk araştırmanın sonucudur; tamamlanan iş ve doğrulama durumu için **`belgeler/41-sarrafiye-canli-socket-kaynagi.md`** okunmalıdır.
+
 ## Kanıtlanan veri yolu
 
 | Kaynak | Erişim sonucu | Anlamı |
@@ -30,7 +32,7 @@ Son hedefli alternatif incelemesinde arşiv JSON'un **2.801** kaydının alanlar
 - Eski Google kaynağı Ayarlar/Kurlar/Kur şeridinde açıkça eski tablo olarak adlandırıldı. Kur şeridinde altın ve döviz kaynağı ayrı gösterilir.
 - Altın yenileme başarısız olduğunda önceki denemenin güncellenen listesi temizlenir; son kayıtlı fiyat ve tarihler korunur. Kurlar ekranı son başarılı okuma ile son denemeyi ayırır.
 
-Üretim Sarrafiye canlı adaptörü tamamlanmadı. Mevcut kaynak seçimi/varsayılanı değiştirilmedi; TCMB, Trunçgil, CSV ve eski Dernek adaptörü korunur. Kullanıcı kendi API erişiminin olmadığını ve bulmamızı istediğini belirtti; ek araştırmayla canlı temel beslemesi bulundu, yerel katsayı erişimi halen eksik.
+Üretim Sarrafiye canlı adaptörü **tamamlandı** (9 Ekim 2026). Katsayılar özel proxy yerine halka açık `bingol` sekmesinden, canlı fiyatlar sitenin yayımladığı socket'ten okunuyor; ayrıntılar ve doğrulama durumu `belgeler/41-sarrafiye-canli-socket-kaynagi.md` içinde.
 
 ## Tam aktarımın kapanış koşulu
 

@@ -14,8 +14,6 @@ export function Ayarlar() {
   const [a, setA] = useState<AyarlarT | null>(null);
   const [deneme, setDeneme] = useState<KaynakDurumu['satirlar'] | null>(null);
   const [deneniyor, setDeneniyor] = useState(false);
-  const [sarrafiyeHata, setSarrafiyeHata] = useState<string | null>(null);
-  const [sarrafiyeDeneniyor, setSarrafiyeDeneniyor] = useState(false);
 
   useEffect(() => {
     if (durum && !a) setA(structuredClone(durum.ayarlar));
@@ -51,15 +49,6 @@ export function Ayarlar() {
     } finally {
       setDeneniyor(false);
     }
-  }
-
-  async function sarrafiyeDene() {
-    setSarrafiyeDeneniyor(true); setSarrafiyeHata(null);
-    try {
-      await api('/kurlar/dene', { govde: { ...a!.kurKaynagi, tur: 'sarrafiye', url: SARRAFIYE_URL } });
-    } catch (e) {
-      setSarrafiyeHata((e as Error).message);
-    } finally { setSarrafiyeDeneniyor(false); }
   }
 
   const k = a.kurKaynagi;
@@ -190,17 +179,12 @@ export function Ayarlar() {
 
       <section className="panel">
         <h2>Kur kaynağı</h2>
-        <div className="kur-kaynak-adayi">
-          <div><strong>{SARRAFIYE_KAYNAK}</strong> · <a href={SARRAFIYE_URL} target="_blank" rel="noreferrer">Fiyat sayfası ↗</a></div>
-          <p>Yeni kaynağa otomatik geçiş için veri erişimi ve canlı fiyatların doğrulanması bekleniyor. Bağlantı testi mevcut kaynak seçimini veya kayıtlı fiyatları değiştirmez.</p>
-          <button type="button" onClick={sarrafiyeDene} disabled={sarrafiyeDeneniyor}>{sarrafiyeDeneniyor ? 'Erişim kontrol ediliyor…' : 'Sarrafiye veri erişimini dene'}</button>
-          {sarrafiyeHata && <p role="alert" className="kirmizi-yazi">{sarrafiyeHata}</p>}
-        </div>
         <div className="izgara">
           <Alan etiket="Altın / CSV kaynağı">
-            <select value={k.tur} onChange={(e) => { setDeneme(null); guncelle((x) => { x.kurKaynagi.tur = e.target.value as typeof k.tur; if (e.target.value === 'bingolder') { x.kurKaynagi.url = BINGOLDER_URL; x.kurKaynagi.yenilemeDakika = 5; } }); }}>
+            <select value={k.tur} onChange={(e) => { setDeneme(null); guncelle((x) => { x.kurKaynagi.tur = e.target.value as typeof k.tur; if (e.target.value === 'bingolder' || e.target.value === 'sarrafiye') { x.kurKaynagi.url = e.target.value === 'bingolder' ? BINGOLDER_URL : SARRAFIYE_URL; x.kurKaynagi.yenilemeDakika = 5; } }); }}>
               <option value="elle">Elle giriş</option>
               <option value="csv">Otomatik: yayınlanmış Google E-Tablo (CSV)</option>
+              <option value="sarrafiye">{SARRAFIYE_KAYNAK}</option>
               <option value="bingolder">Bingöl Derneği · eski Google tablo kaynağı</option>
             </select>
           </Alan>
@@ -216,11 +200,11 @@ export function Ayarlar() {
             <small>Bu aralık altın/CSV içindir. Döviz bağımsız kontrol edilir: Trunçgil 30 saniye, TCMB 1 dakika.</small>
           </Alan>
         </div>
-        {k.tur !== 'elle' && <Alan etiket={k.tur === 'bingolder' ? 'Eski Dernek fiyat sayfası' : 'CSV bağlantısı'} ipucu={k.tur === 'bingolder' ? 'Bu eski Google tablo kaynağıdır; bingol.sarrafiye.net canlı beslemesi değildir. Kur × katsayı hesabı ve 5 TL yuvarlaması uygulanır. Döviz aktarılmaz.' : "Google E-Tablolar → Dosya → Paylaş → Web'de yayınla → CSV. Çıkan bağlantıyı buraya yapıştırın."}>
+        {k.tur !== 'elle' && <Alan etiket={k.tur === 'bingolder' ? 'Eski Dernek fiyat sayfası' : k.tur === 'sarrafiye' ? 'Canlı kaynak' : 'CSV bağlantısı'} ipucu={k.tur === 'bingolder' ? 'Bu eski Google tablo kaynağıdır; bingol.sarrafiye.net canlı beslemesi değildir. Kur × katsayı hesabı ve 5 TL yuvarlaması uygulanır. Döviz aktarılmaz.' : k.tur === 'sarrafiye' ? "Harem Altın'ın halka açık socket yayınından anlık ALTIN/USD/EUR fiyatları; katsayılar sitenin okuduğu aynı Google tablosundan alınır. Yuvarlama ve hesap siteyle birebirdir." : "Google E-Tablolar → Dosya → Paylaş → Web'de yayınla → CSV. Çıkan bağlantıyı buraya yapıştırın."}>
           <div className="satir-form">
-            <input value={k.tur === 'bingolder' ? BINGOLDER_URL : k.url} readOnly={k.tur === 'bingolder'} onChange={(e) => guncelle((x) => (x.kurKaynagi.url = e.target.value))} placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" />
-            <button onClick={kaynakDene} disabled={!k.url || deneniyor}>
-              {deneniyor ? 'Deneniyor…' : 'Bağlantıyı dene'}
+            <input value={k.tur === 'bingolder' ? BINGOLDER_URL : k.tur === 'sarrafiye' ? SARRAFIYE_URL : k.url} readOnly={k.tur === 'bingolder' || k.tur === 'sarrafiye'} onChange={(e) => guncelle((x) => (x.kurKaynagi.url = e.target.value))} placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" />
+            <button onClick={kaynakDene} disabled={(k.tur !== 'sarrafiye' && !k.url) || deneniyor} className={k.tur === 'sarrafiye' ? 'birincil' : ''}>
+              {deneniyor ? 'Deneniyor…' : k.tur === 'sarrafiye' ? 'Canlı fiyatları dene' : 'Bağlantıyı dene'}
             </button>
           </div>
         </Alan>}
@@ -245,7 +229,7 @@ export function Ayarlar() {
                     <td>{s.alis ? tlYaz(s.alis) : '—'}</td>
                     <td>{s.satis ? tlYaz(s.satis) : '—'}</td>
                     <td>
-                      {k.tur === 'bingolder' ? (s.kod ? BIRIMLER[s.kod as KurKod].ad : 'Bilgi amaçlı') : <select
+                      {k.tur === 'bingolder' || k.tur === 'sarrafiye' ? (s.kod ? BIRIMLER[s.kod as KurKod].ad : 'Bilgi amaçlı') : <select
                         value={secim}
                         onChange={(e) =>
                           guncelle((x) => {

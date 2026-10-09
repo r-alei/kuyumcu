@@ -196,7 +196,7 @@ export class Magaza {
     const k = a.kurKaynagi;
     k.doviz ??= 'tcmb';
     if (!['elle', 'tcmb', 'truncgil'].includes(k.doviz)) hata('Döviz kaynağı geçersiz.');
-    if (!['elle', 'csv', 'bingolder'].includes(k.tur)) hata('Kur kaynağı türü geçersiz.');
+    if (!['elle', 'csv', 'bingolder', 'sarrafiye'].includes(k.tur)) hata('Kur kaynağı türü geçersiz.');
     if (k.tur === 'csv' && !/^https:\/\//i.test(k.url ?? '')) hata('Kur kaynağı bağlantısı https:// ile başlamalı.');
     if (!Number.isFinite(k.yenilemeDakika) || k.yenilemeDakika < 1) hata('Yenileme aralığı en az 1 dakika olmalı.');
     this.db.prepare(`INSERT INTO ayar (anahtar, deger) VALUES ('genel', ?) ON CONFLICT(anahtar) DO UPDATE SET deger = excluded.deger`).run(JSON.stringify(a));

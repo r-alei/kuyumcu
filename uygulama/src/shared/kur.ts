@@ -1,4 +1,5 @@
 import type { Kur, KurKod } from './tipler';
+import { SARRAFIYE_KAYNAK } from './sarrafiye';
 
 export const TCMB_KAYNAK = 'TCMB · Günlük döviz';
 export const TCMB_MAX_DAKIKA = 7 * 24 * 60;
@@ -10,6 +11,7 @@ export function kurSureSiniri(kur: Kur, maxDakika: number): number {
   if (kur.kod === 'USD' || kur.kod === 'EUR') {
     if (kur.kaynak === TCMB_KAYNAK) return TCMB_MAX_DAKIKA;
     if (kur.kaynak === TRUNCGIL_KAYNAK) return Math.min(maxDakika, CANLI_DOVIZ_MAX_DAKIKA);
+    if (kur.kaynak === SARRAFIYE_KAYNAK) return Math.min(maxDakika, CANLI_DOVIZ_MAX_DAKIKA);
   }
   return maxDakika;
 }

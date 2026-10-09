@@ -25,21 +25,29 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
 const render = async (component: typeof Ayarlar | typeof Kurlar) => act(async () => root.render(createElement(DurumBaglam.Provider, { value: { durum, yenile: async () => {} }, children: createElement(component) })));
 
-it('ayarlar Sarrafiye denemesini mevcut kaynak seçimini kaydetmeden gönderir ve erişim engelini kalıcı gösterir', async () => {
+it('canlı kaynak seçilince bağlantı salt okunur olur ve önizleme kaydetmeden gönderilir', async () => {
   const gonderilen: { url: string; body: any }[] = [];
   vi.mocked(fetch).mockImplementation(async (url: any, opt?: any) => {
     if (url === '/api/kurlar/dene') {
       gonderilen.push({ url, body: JSON.parse(opt.body) });
-      return new Response(JSON.stringify({ hata: 'Bingöl Sarrafiye veri erişimini reddetti (403).' }), { status: 400 });
+      return new Response(JSON.stringify({ satirlar: [{ ad: 'Tam Ata Lira', alis: '43525', satis: '45180', kod: 'ATA' }] }), { status: 200 });
     }
     return new Response(JSON.stringify(url === '/api/yedekler' ? { liste: [] } : []));
   });
   await render(Ayarlar);
-  const button = [...host.querySelectorAll('button')].find(b => b.textContent === 'Sarrafiye veri erişimini dene')!;
+  const turSelect = host.querySelector('select option[value="sarrafiye"]')!.parentElement as HTMLSelectElement;
+  await act(async () => { turSelect.value = 'sarrafiye'; turSelect.dispatchEvent(new Event('change', { bubbles: true })); });
+  // Seçilince URL alanı salt okunur olur ve bizim taban adresimizi gösterir
+  const urlInput = [...host.querySelectorAll('input')].find(i => i.value.startsWith('https://'))!;
+  expect(urlInput.readOnly).toBe(true);
+  expect(urlInput.value).toBe(SARRAFIYE_URL);
+  const button = [...host.querySelectorAll('button')].find(b => b.textContent === 'Canlı fiyatları dene')!;
   await act(async () => button.click());
   expect(gonderilen).toEqual([{ url: '/api/kurlar/dene', body: { ...durum.ayarlar.kurKaynagi, tur: 'sarrafiye', url: SARRAFIYE_URL } }]);
-  expect(host.querySelector('[role="alert"]')?.textContent).toContain('erişimini reddetti (403)');
-  expect((host.querySelector('select option[value="bingolder"]')!.parentElement as HTMLSelectElement).value).toBe('bingolder');
+  // Önizleme tablosu hesaplanan satırları gösterir; ayar henüz kaydedilmedi
+  const tablolar = [...host.querySelectorAll('.tablo')];
+  const onizleme = tablolar.find(t => t.textContent?.includes('Kaynak satırı'))!;
+  expect(onizleme.querySelector('tbody')!.textContent).toContain('Tam Ata Lira');
   expect(vi.mocked(fetch).mock.calls.some(([url, opt]) => url === '/api/ayarlar' && opt?.method === 'PUT')).toBe(false);
 });
 
@@ -51,4 +59,12 @@ it('kur bandı ve tablo altın kaynağı ile döviz kaynağını ayırır; eski 
   expect(host.querySelector('.kur-kaynak-ozeti')?.textContent).toContain('eski Google tablo kaynağı');
   expect(host.querySelector('[role="alert"]')?.textContent).toContain('Son kayıtlı değerler ve tarihleri');
   expect(host.querySelector('.kur-kaynak-hucre')?.textContent).toContain('Eski kaynak');
+});
+
+it('canlı kaynak seçiliyken kur bandı ve tablo canlı socket der', async () => {
+  const canli: Durum = { ...durum, ayarlar: { ...durum.ayarlar, kurKaynagi: { ...durum.ayarlar.kurKaynagi, tur: 'sarrafiye' } } };
+  await act(async () => root.render(createElement(DurumBaglam.Provider, { value: { durum: canli, yenile: async () => {} }, children: createElement(KurSeridi, { baglanti: true }) })));
+  expect(host.querySelector('.piyasa-meta')?.textContent).toContain('Bingöl Sarrafiye · canlı');
+  await act(async () => root.render(createElement(DurumBaglam.Provider, { value: { durum: canli, yenile: async () => {} }, children: createElement(Kurlar) })));
+  expect(host.querySelector('.kur-kaynak-ozeti')?.textContent).toContain('canlı socket');
 });

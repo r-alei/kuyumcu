@@ -1,0 +1,718 @@
+[
+  "price_changed",
+  {
+    "meta": {
+      "time": 1791514391741
+    },
+    "data": {
+      "USDTRY": {
+        "code": "USDTRY",
+        "alis": "49.2860",
+        "satis": "49.3460",
+        "tarih": "09-10-2026 05:52:03",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": "down"
+        },
+        "dusuk": "49.3080",
+        "yuksek": "49.3820",
+        "kapanis": 49.256
+      },
+      "ALTIN": {
+        "code": "ALTIN",
+        "alis": "6624.640",
+        "satis": "6654.070",
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": "6581.100",
+        "yuksek": "6655.900",
+        "kapanis": 6542.58
+      },
+      "OMRUSD": {
+        "alis": 0,
+        "satis": 0,
+        "tarih": "",
+        "dusuk": null,
+        "yuksek": null,
+        "kapanis": 2.591,
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        }
+      },
+      "USDPURE": {
+        "code": "USDPURE",
+        "alis": "134.3920",
+        "satis": "134.8440",
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": "133.4350",
+        "yuksek": "134.8820",
+        "kapanis": 132.828
+      },
+      "EURTRY": {
+        "code": "EURTRY",
+        "alis": "55.2190",
+        "satis": "55.3590",
+        "tarih": "09-10-2026 05:52:03",
+        "dir": {
+          "alis_dir": "up",
+          "satis_dir": ""
+        },
+        "dusuk": "55.2550",
+        "yuksek": "55.3690",
+        "kapanis": 55.12
+      },
+      "ONS": {
+        "code": "ONS",
+        "alis": "4175.90",
+        "satis": "4176.40",
+        "tarih": "09-10-2026 05:53:11",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": "4132.50",
+        "yuksek": "4177.70",
+        "kapanis": 4107.4
+      },
+      "AEDUSD": {
+        "alis": 0,
+        "satis": 0,
+        "tarih": "",
+        "dusuk": null,
+        "yuksek": null,
+        "kapanis": 3.889,
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        }
+      },
+      "EURUSD": {
+        "code": "EURUSD",
+        "alis": 1.1204,
+        "satis": 1.1219,
+        "tarih": "09-10-2026 05:52:03",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": "up"
+        },
+        "dusuk": 1.1203,
+        "yuksek": 1.122,
+        "kapanis": 1.1191
+      },
+      "USDKG": {
+        "code": "USDKG",
+        "alis": "133720.0",
+        "satis": "134170.0",
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": "132770.0",
+        "yuksek": "134210.0",
+        "kapanis": 132160
+      },
+      "KWDUSD": {
+        "code": "KWDUSD",
+        "alis": "3.0720",
+        "satis": "3.2830",
+        "tarih": "08-10-2026 20:28:09",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        },
+        "dusuk": "3.2830",
+        "yuksek": "3.2830",
+        "kapanis": 3.283
+      },
+      "EURKG": {
+        "code": "EURKG",
+        "alis": 119200,
+        "satis": 119760,
+        "tarih": "09-10-2026 05:52:59",
+        "dir": {
+          "alis_dir": "up",
+          "satis_dir": "up"
+        },
+        "dusuk": 118660,
+        "yuksek": 119800,
+        "kapanis": 118300
+      },
+      "GBPTRY": {
+        "code": "GBPTRY",
+        "alis": 64.921,
+        "satis": 65.218,
+        "tarih": "09-10-2026 05:51:45",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": 65.119,
+        "yuksek": 65.248,
+        "kapanis": 64.955
+      },
+      "JODTRY": {
+        "code": "JODTRY",
+        "alis": 67.0279,
+        "satis": 70.5668,
+        "tarih": "09-10-2026 05:52:03",
+        "dir": {
+          "alis_dir": "up",
+          "satis_dir": "down"
+        },
+        "dusuk": 70.5123,
+        "yuksek": 70.6178,
+        "kapanis": 70.4378
+      },
+      "AYAR22": {
+        "code": "AYAR22",
+        "alis": "6026.420",
+        "satis": "6234.830",
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": "6166.240",
+        "yuksek": "6236.550",
+        "kapanis": 6130.03
+      },
+      "CHFTRY": {
+        "code": "CHFTRY",
+        "alis": 58.782,
+        "satis": 59.324,
+        "tarih": "09-10-2026 05:53:09",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": 59.194,
+        "yuksek": 59.344,
+        "kapanis": 58.994
+      },
+      "USDILS": {
+        "alis": 0,
+        "satis": 0,
+        "tarih": "",
+        "dusuk": null,
+        "yuksek": null,
+        "kapanis": 3.426,
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        }
+      },
+      "AUDTRY": {
+        "code": "AUDTRY",
+        "alis": 33.644,
+        "satis": 34.234,
+        "tarih": "09-10-2026 05:52:52",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        },
+        "dusuk": 34.126,
+        "yuksek": 34.24,
+        "kapanis": 34.095
+      },
+      "USDMAD": {
+        "alis": 0,
+        "satis": 0,
+        "tarih": "",
+        "dusuk": null,
+        "yuksek": null,
+        "kapanis": 8.744,
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        }
+      },
+      "KULCEALTIN": {
+        "code": "KULCEALTIN",
+        "alis": 6591.52,
+        "satis": 6674.03,
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": 6600.84,
+        "yuksek": 6675.87,
+        "kapanis": 6562.21
+      },
+      "CADTRY": {
+        "code": "CADTRY",
+        "alis": 34.359,
+        "satis": 34.674,
+        "tarih": "09-10-2026 05:52:59",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": ""
+        },
+        "dusuk": 34.616,
+        "yuksek": 34.683,
+        "kapanis": 34.495
+      },
+      "OMRTRY": {
+        "alis": 0,
+        "satis": 0,
+        "tarih": "",
+        "dusuk": null,
+        "yuksek": null,
+        "kapanis": 116.7869,
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        }
+      },
+      "XAUXAG": {
+        "code": "XAUXAG",
+        "alis": 67.67,
+        "satis": 74.27,
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": "down"
+        },
+        "dusuk": 74.14,
+        "yuksek": 74.89,
+        "kapanis": 73.75
+      },
+      "CEYREK_YENI": {
+        "code": "CEYREK_YENI",
+        "alis": 10798,
+        "satis": 10878,
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": ""
+        },
+        "dusuk": 10759,
+        "yuksek": 10881,
+        "kapanis": 10696
+      },
+      "SARTRY": {
+        "code": "SARTRY",
+        "alis": 12.836,
+        "satis": 13.266,
+        "tarih": "09-10-2026 05:52:03",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        },
+        "dusuk": 13.256,
+        "yuksek": 13.275,
+        "kapanis": 13.242
+      },
+      "USDQAR": {
+        "code": "USDQAR",
+        "alis": 3.6595,
+        "satis": 3.9215,
+        "tarih": "08-10-2026 20:28:09",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        },
+        "dusuk": 3.9215,
+        "yuksek": 3.9215,
+        "kapanis": 3.9215
+      },
+      "JPYTRY": {
+        "code": "JPYTRY",
+        "alis": 0.305,
+        "satis": 0.3122,
+        "tarih": "09-10-2026 05:52:38",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": "up"
+        },
+        "dusuk": 0.3121,
+        "yuksek": 0.313,
+        "kapanis": 0.3116
+      },
+      "CEYREK_ESKI": {
+        "code": "CEYREK_ESKI",
+        "alis": 10666,
+        "satis": 10751,
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": "down"
+        },
+        "dusuk": 10633,
+        "yuksek": 10754,
+        "kapanis": 10571
+      },
+      "JODUSD": {
+        "code": "JODUSD",
+        "alis": 1.36,
+        "satis": 1.43,
+        "tarih": "08-10-2026 20:28:09",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        },
+        "dusuk": 1.43,
+        "yuksek": 1.43,
+        "kapanis": 1.43
+      },
+      "USDCHF": {
+        "code": "USDCHF",
+        "alis": "0.8320",
+        "satis": "0.8390",
+        "tarih": "09-10-2026 05:53:09",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": "up"
+        },
+        "dusuk": "0.8380",
+        "yuksek": "0.8410",
+        "kapanis": 0.842
+      },
+      "YARIM_YENI": {
+        "code": "YARIM_YENI",
+        "alis": 21596,
+        "satis": 21749,
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": 21510,
+        "yuksek": 21755,
+        "kapanis": 21385
+      },
+      "YARIM_ESKI": {
+        "code": "YARIM_ESKI",
+        "alis": 21219,
+        "satis": 21370,
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": 21135,
+        "yuksek": 21375,
+        "kapanis": 21012
+      },
+      "KWDTRY": {
+        "code": "KWDTRY",
+        "alis": 151.4075,
+        "satis": 161.9824,
+        "tarih": "09-10-2026 05:52:03",
+        "dir": {
+          "alis_dir": "up",
+          "satis_dir": "down"
+        },
+        "dusuk": 161.8574,
+        "yuksek": 162.0994,
+        "kapanis": 161.6863
+      },
+      "AUDUSD": {
+        "code": "AUDUSD",
+        "alis": "0.6830",
+        "satis": "0.6940",
+        "tarih": "09-10-2026 05:52:52",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        },
+        "dusuk": "0.6920",
+        "yuksek": "0.6940",
+        "kapanis": 0.692
+      },
+      "TEK_YENI": {
+        "code": "TEK_YENI",
+        "alis": 43080,
+        "satis": 43371,
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": 42896,
+        "yuksek": 43383,
+        "kapanis": 42645
+      },
+      "TEK_ESKI": {
+        "code": "TEK_ESKI",
+        "alis": 42464,
+        "satis": 42772,
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": 42304,
+        "yuksek": 42784,
+        "kapanis": 42056
+      },
+      "ILSTRY": {
+        "alis": 0,
+        "satis": 0,
+        "tarih": "",
+        "dusuk": null,
+        "yuksek": null,
+        "kapanis": 15.2768,
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        }
+      },
+      "USDCAD": {
+        "code": "USDCAD",
+        "alis": "1.4230",
+        "satis": "1.4340",
+        "tarih": "09-10-2026 05:52:59",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        },
+        "dusuk": "1.4340",
+        "yuksek": "1.4380",
+        "kapanis": 1.439
+      },
+      "ATA_YENI": {
+        "code": "ATA_YENI",
+        "alis": 43855,
+        "satis": 44469,
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": 43982,
+        "yuksek": 44481,
+        "kapanis": 43724
+      },
+      "ATA_ESKI": {
+        "code": "ATA_ESKI",
+        "alis": 43809,
+        "satis": 44136,
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": 43653,
+        "yuksek": 44149,
+        "kapanis": 43430
+      },
+      "MADTRY": {
+        "alis": 0,
+        "satis": 0,
+        "tarih": "",
+        "dusuk": null,
+        "yuksek": null,
+        "kapanis": 5.2124,
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        }
+      },
+      "USDSAR": {
+        "code": "USDSAR",
+        "alis": "3.7200",
+        "satis": "3.8400",
+        "tarih": "08-10-2026 20:28:09",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        },
+        "dusuk": "3.8400",
+        "yuksek": "3.8400",
+        "kapanis": 3.84
+      },
+      "ATA5_YENI": {
+        "code": "ATA5_YENI",
+        "alis": 218613,
+        "satis": 221963,
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": 219530,
+        "yuksek": 222024,
+        "kapanis": 218245
+      },
+      "USDJPY": {
+        "code": "USDJPY",
+        "alis": "158.08300",
+        "satis": "161.59900",
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        },
+        "dusuk": "161.27700",
+        "yuksek": "161.64400",
+        "kapanis": 161.598
+      },
+      "ATA5_ESKI": {
+        "code": "ATA5_ESKI",
+        "alis": 218282,
+        "satis": 220632,
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": 218213,
+        "yuksek": 220693,
+        "kapanis": 216937
+      },
+      "GBPUSD": {
+        "code": "GBPUSD",
+        "alis": "1.3170",
+        "satis": "1.3220",
+        "tarih": "09-10-2026 05:51:45",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        },
+        "dusuk": "1.3200",
+        "yuksek": "1.3220",
+        "kapanis": 1.319
+      },
+      "GREMESE_YENI": {
+        "code": "GREMESE_YENI",
+        "alis": 106855,
+        "satis": 107912,
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": 106730,
+        "yuksek": 107942,
+        "kapanis": 106105
+      },
+      "GREMESE_ESKI": {
+        "code": "GREMESE_ESKI",
+        "alis": 105994,
+        "satis": 106914,
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": 105742,
+        "yuksek": 106944,
+        "kapanis": 105124
+      },
+      "AYAR14": {
+        "code": "AYAR14",
+        "alis": "3619.800",
+        "satis": "4825.150",
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "down",
+          "satis_dir": "down"
+        },
+        "dusuk": "4777.720",
+        "yuksek": "4826.330",
+        "kapanis": 4752.68
+      },
+      "GUMUSTRY": {
+        "code": "GUMUSTRY",
+        "alis": 89.032,
+        "satis": 97.517,
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "up",
+          "satis_dir": "up"
+        },
+        "dusuk": 95.818,
+        "yuksek": 97.513,
+        "kapanis": 96.643
+      },
+      "XAGUSD": {
+        "code": "XAGUSD",
+        "alis": 60.19,
+        "satis": 60.22,
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "up",
+          "satis_dir": ""
+        },
+        "dusuk": 59.19,
+        "yuksek": 60.22,
+        "kapanis": 59.78
+      },
+      "GUMUSUSD": {
+        "code": "GUMUSUSD",
+        "alis": 1806.4,
+        "satis": 1976.2,
+        "tarih": "09-10-2026 05:53:10",
+        "dir": {
+          "alis_dir": "up",
+          "satis_dir": "up"
+        },
+        "dusuk": 1943.2,
+        "yuksek": 1976.1,
+        "kapanis": 1962.1
+      },
+      "XPTUSD": {
+        "code": "XPTUSD",
+        "alis": 1676.9,
+        "satis": 1680.2,
+        "tarih": "09-10-2026 05:53:11",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        },
+        "dusuk": 1644.5,
+        "yuksek": 1681,
+        "kapanis": 1635.4
+      },
+      "XPDUSD": {
+        "code": "XPDUSD",
+        "alis": 1153.7,
+        "satis": 1157,
+        "tarih": "09-10-2026 05:53:08",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        },
+        "dusuk": 1131.7,
+        "yuksek": 1156.5,
+        "kapanis": 1123.5
+      },
+      "PLATIN": {
+        "code": "PLATIN",
+        "alis": 48910,
+        "satis": 54020,
+        "tarih": "09-10-2026 05:53:07",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": "up"
+        },
+        "dusuk": 52870,
+        "yuksek": 54040,
+        "kapanis": 52580
+      },
+      "PALADYUM": {
+        "code": "PALADYUM",
+        "alis": 27090,
+        "satis": 37200,
+        "tarih": "09-10-2026 05:53:08",
+        "dir": {
+          "alis_dir": "",
+          "satis_dir": ""
+        },
+        "dusuk": 36380,
+        "yuksek": 37180,
+        "kapanis": 36120
+      }
+    }
+  }
+]

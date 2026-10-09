@@ -88,7 +88,7 @@ export interface UrunGrubu {
 }
 
 export interface KurKaynagiAyari {
-  tur: 'elle' | 'csv' | 'bingolder';
+  tur: 'elle' | 'csv' | 'bingolder' | 'sarrafiye';
   /** Altın kaynağından bağımsız döviz kaynağı. */
   doviz?: 'elle' | 'tcmb' | 'truncgil';
   /** Google E-Tablolar "Web'de yayınla → CSV" bağlantısı. */
