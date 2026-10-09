@@ -287,7 +287,7 @@ export function Tezgah() {
       {fisAcik && sonFis && <FisCiktisi fis={sonFis} onKapat={() => setFisAcik(false)} />}
       <fieldset className="tezgah-islem-alani" disabled={gonderiliyor||!!bekleyenSatis}>
         <section className="sepet-bolumu satis-urun-alani" aria-label="Satış ürünleri">
-          <form onSubmit={okut} className="barkod-formu" aria-busy={okunuyor}>
+          <div className={`barkod-secici${aramaAcik ? ' acik' : ''}`}><form onSubmit={okut} className="barkod-formu" aria-busy={okunuyor}>
             <Simge ad="barkod" />
             <input ref={barkodRef} value={barkod} onChange={e => { setBarkod(e.target.value); setAramaGizli(false); }} maxLength={32}
               placeholder="Barkod okutun veya yazıp Enter'a basın" autoComplete="off" aria-label="Barkod"
@@ -310,7 +310,7 @@ export function Tezgah() {
               </li>)}</ul>
               {arama.dahaVar && <p>İlk 20 eşleşme gösteriliyor. Barkodu biraz daha yazın.</p>}
             </>}
-          </section>}
+          </section>}</div>
           {barkodHatasi && <div className="uyari" id="barkod-hatasi" role="alert">{barkodHatasi}</div>}
           {!sepet.length ? <div className="sepet-bos satis-bos">
             <NesneGorseli ad="durum-arama" />

@@ -77,10 +77,10 @@ export function Baslik({ baslik, sag }: { baslik: string; sag?: ReactNode }) {
   );
 }
 
-export function Kart({ etiket, deger, alt, vurgu }: { etiket: string; deger: ReactNode; alt?: ReactNode; vurgu?: boolean }) {
+export function Kart({ etiket, deger, alt, vurgu, simge }: { etiket: string; deger: ReactNode; alt?: ReactNode; vurgu?: boolean; simge?: ReactNode }) {
   return (
     <div className={`kart ${vurgu ? 'vurgu' : ''}`}>
-      <div className="kart-etiket">{etiket}</div>
+      {simge}<div className="kart-etiket">{etiket}</div>
       <div className="kart-deger">{deger}</div>
       {alt && <div className="kart-alt">{alt}</div>}
     </div>
@@ -115,11 +115,11 @@ export function Secenekler<T extends string>({ deger, onChange, secenekler, etik
 }
 
 /** Numaralı form bölümü: solda başlık ve kısa açıklama, sağda alanlar. */
-export function FormBolumu({ no, baslik, aciklama, children, sag }: { no?: number | string; baslik: string; aciklama?: ReactNode; children: ReactNode; sag?: ReactNode }) {
+export function FormBolumu({ no, baslik, aciklama, children, sag, simge }: { no?: number | string; baslik: string; aciklama?: ReactNode; children: ReactNode; sag?: ReactNode; simge?: ReactNode }) {
   return (
     <section className="form-bolumu">
       <header className="form-bolumu-baslik">
-        {no !== undefined && <span className="form-no">{no}</span>}
+        {simge ?? (no !== undefined && <span className="form-no">{no}</span>)}
         <div><h2>{baslik}</h2>{aciklama && <p>{aciklama}</p>}</div>
         {sag && <div className="form-bolumu-sag">{sag}</div>}
       </header>

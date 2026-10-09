@@ -1,3 +1,4 @@
+import { RenkliSimge } from '../Simge';
 // Has raporu ve altın pozisyonu.
 import { BIRIMLER, type BirimKod } from '../../shared/tipler';
 import type { GenelRapor } from '../../shared/rapor';
@@ -28,18 +29,18 @@ export function Raporlar() {
       />
 
       <div className="kartlar">
-        <Kart etiket="Has raporu (toplam değer)" deger={v.hasRaporu ? hasYaz(v.hasRaporu) : '—'} alt={v.eksikKur ? 'Bazı kurlar eksik veya eski; para kalemleri has’a çevrilemedi.' : 'Para kalemleri güncel kurla has’a çevrildi'} vurgu />
+        <Kart simge={<RenkliSimge ad="raporlar" />} etiket="Has raporu (toplam değer)" deger={v.hasRaporu ? hasYaz(v.hasRaporu) : '—'} alt={v.eksikKur ? 'Bazı kurlar eksik veya eski; para kalemleri has’a çevrilemedi.' : 'Para kalemleri güncel kurla has’a çevrildi'} vurgu />
         <Kart
-          etiket="Altın pozisyonu"
+          simge={<RenkliSimge ad="kurlar" ton="mavi" />} etiket="Altın pozisyonu"
           deger={<span className={pozisyon < 0 ? 'kirmizi-yazi' : ''}>{hasYaz(v.altinPozisyonu)}</span>}
           alt={pozisyon < 0 ? 'Açık pozisyon: altın fiyatı yükselirse zarar edersiniz.' : 'Elinizdeki altın, altın borçlarınızı karşılıyor.'}
         />
-        <Kart etiket="Stoktaki altın" deger={hasYaz(v.stok.toplamHas)} alt={`${v.stok.tekilAdet} tekil parça`} />
+        <Kart simge={<RenkliSimge ad="urunler" ton="mor" />} etiket="Stoktaki altın" deger={hasYaz(v.stok.toplamHas)} alt={`${v.stok.tekilAdet} tekil parça`} />
       </div>
 
       <div className="iki-kolon">
         <section className="panel">
-          <h2>Has raporu dökümü</h2>
+          <h2 className="simgeli-baslik"><RenkliSimge ad="raporlar" />Has raporu dökümü</h2>
           <table className="tablo">
             <tbody>
               {v.hasKalemleri.map((k) => (
@@ -63,7 +64,7 @@ export function Raporlar() {
         </section>
 
         <section className="panel">
-          <h2>Stok</h2>
+          <h2 className="simgeli-baslik"><RenkliSimge ad="urunler" ton="mor" />Stok</h2>
           <div className="liste-satir">
             <span>Tekil ürünler ({v.stok.tekilAdet} parça)</span>
             <strong>{hasYaz(v.stok.tekilHas)}</strong>

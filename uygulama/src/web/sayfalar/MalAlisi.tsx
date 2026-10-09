@@ -1,3 +1,4 @@
+import { RenkliSimge } from '../Simge';
 import { useState } from 'react';
 import { D, sayi } from '../../shared/sayi';
 import { BIRIMLER, FIYAT_YONTEMLERI, type Cari, type Fis, type FiyatYontemi, type UrunDurumlu } from '../../shared/tipler';
@@ -98,7 +99,7 @@ export function MalAlisi() {
     <form onSubmit={kaydet}><fieldset disabled={mesgul} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
       <div className="alis-duzen">
         <div>
-          <FormBolumu no={1} baslik="Tedarikçi ve belge" aciklama="Borç, seçtiğiniz birimde tedarikçinin defterine yazılır.">
+          <FormBolumu simge={<RenkliSimge ad="cariler" ton="mavi" />} no={1} baslik="Tedarikçi ve belge" aciklama="Borç, seçtiğiniz birimde tedarikçinin defterine yazılır.">
             <div className="form-izgara">
               <Alan etiket="Tedarikçi" genis ipucu={!cariler.hata && cariler.veri && !tedarikciler.length ? <>Önce <a href="#/cariler">Cariler</a> bölümünde toptancı kartı oluşturun.</> : undefined}>
                 <select required value={cariId} onChange={e => setCariId(e.target.value)}>
@@ -120,7 +121,7 @@ export function MalAlisi() {
             {birim !== 'TRY' && <p className="form-not"><Simge ad="bilgi" />Maliyet, alış anındaki geçerli satış kuruyla TL’ye çevrilir; borç {BIRIMLER[birim].ad.toLocaleLowerCase('tr')} olarak kalır.</p>}
           </FormBolumu>
 
-          <FormBolumu no={2} baslik="Alınan ürünler" aciklama="Bedel ve işçilik satırın toplamıdır. Barkod boş bırakılırsa otomatik verilir."
+          <FormBolumu simge={<RenkliSimge ad="urunler" />} no={2} baslik="Alınan ürünler" aciklama="Bedel ve işçilik satırın toplamıdır. Barkod boş bırakılırsa otomatik verilir."
             sag={<span className="ipucu">{satirlar.length} kalem</span>}>
             {satirlar.map((k, i) => {
               const partiMi = k.stokUrunId !== undefined;
@@ -209,7 +210,7 @@ export function MalAlisi() {
             </details>
           </FormBolumu>
 
-          <FormBolumu no={3} baslik="Ödeme ve ortak masraf" aciklama="Ödenmeyen kısım tedarikçi borcu olarak kalır. Ortak masraf ürünlerin bedeline oranla maliyete dağıtılır, ayrıca gider sayılmaz.">
+          <FormBolumu simge={<RenkliSimge ad="kasa" ton="yesil" />} no={3} baslik="Ödeme ve ortak masraf" aciklama="Ödenmeyen kısım tedarikçi borcu olarak kalır. Ortak masraf ürünlerin bedeline oranla maliyete dağıtılır, ayrıca gider sayılmaz.">
             <div className="form-izgara">
               <Alan etiket={`Şimdi ödenen`} ipucu={<button type="button" className="metin" onClick={() => setOdeme(toplam.toString())}>Tamamını öde ({miktarYaz(birim, toplam.toString())})</button>}>
                 <Ekli ek={ek}><input required inputMode="decimal" value={odeme} onChange={e => setOdeme(e.target.value)} /></Ekli>
@@ -237,7 +238,7 @@ export function MalAlisi() {
         </div>
 
         <aside className="alis-ozet" aria-label="Alış özeti">
-          <h2>Alış özeti</h2>
+          <h2 className="simgeli-baslik"><RenkliSimge ad="malalisi" />Alış özeti</h2>
           <p className={`ozet-tedarikci${tedarikci ? '' : ' bos-deger'}`}>{tedarikci?.ad ?? 'Tedarikçi seçilmedi'}</p>
           <div className="ozet-satir"><span>Kalem</span><strong>{satirlar.length}</strong></div>
           <div className="ozet-satir"><span>Toplam gram</span><strong>{gramYaz(toplamGram.toString())}</strong></div>

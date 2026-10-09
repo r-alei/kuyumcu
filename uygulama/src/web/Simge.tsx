@@ -29,3 +29,7 @@ const yollar: Record<string, ReactNode> = {
 export function Simge({ ad, className = '' }: { ad: string; className?: string }) {
   return <svg className={`simge-svg ${className}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{yollar[ad] ?? yollar.urunler}</svg>;
 }
+
+export function RenkliSimge({ ad, ton = 'altin' }: { ad: string; ton?: 'altin' | 'mavi' | 'yesil' | 'mor' }) {
+  return <span className={`renkli-simge ton-${ton}`} aria-hidden="true"><Simge ad={ad} /></span>;
+}

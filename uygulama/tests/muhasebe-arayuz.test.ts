@@ -8,7 +8,7 @@ import { uygulamaKur } from '../src/server/app';
 import { Cariler } from '../src/web/sayfalar/Cariler';
 import { Kasa } from '../src/web/sayfalar/Kasa';
 import { Fisler } from '../src/web/sayfalar/Fisler';
-import { DonemKapanisi, Muhasebe } from '../src/web/sayfalar/Muhasebe';
+import { DonemKapanisi, Muhasebe, ParaHesaplari } from '../src/web/sayfalar/Muhasebe';
 import { BildirimSaglayici, DurumBaglam } from '../src/web/ortak';
 import type { Durum } from '../src/web/api';
 
@@ -200,7 +200,7 @@ it('muhasebe özetinde alacak ve borcu ayrı gösterir; altın borcunu TL toplam
   expect(kartlar[1].querySelector('strong')?.textContent).toBe('200,00 ₺');
   expect(kartlar[2].querySelector('strong')?.textContent).toBe('400,00 ₺');
   expect(kartlar[0].textContent).toContain('1 kişide ayrıca altın / döviz bakiyesi');
-  expect([...host.querySelectorAll('.muhasebe-hizli-islemler a')].map(a => a.getAttribute('href'))).toEqual(['#/cariler', '#/kasa', '#/fisler']);
+  expect([...host.querySelectorAll('.muhasebe-hizli-islemler a')].map(a => a.getAttribute('href'))).toEqual(['#/kasa', '#/cariler', '#/fisler']);
 });
 
 it('dönem kapanışı ortak alt işlem alanıyla sayımı saklar; fiş veya ek para hareketi oluşturmaz', async () => {
@@ -289,4 +289,47 @@ it('kapanış geçmişi saklanan stok ve ayrı birim bakiyelerini gösterir; son
   expect(kopya.textContent).toContain('-0,500 has gr');
   expect(kopya.querySelector('pre')).toBeNull();
   expect(kopya.querySelectorAll('tbody tr')).toHaveLength(4);
+});
+
+
+it('cari dizininde tür, Türkçe arama ve çok birimli bakiye yönünü birlikte süzer; kişi listesinden detaya gidip döner', async () => {
+  const t = m.cariEkle({ ad: 'Işıl Toptancı', tur: 'toptanci', telefon: '5559876' }).id;
+  m.cariAcilis({ cariId: t, birim: 'HAS', yon: 'borc', miktar: '2', aciklama: 'Altın borcu' });
+  m.cariAcilis({ cariId, birim: 'USD', yon: 'alacak', miktar: '40', aciklama: 'Döviz alacağı' });
+  await render(createElement(Cariler));
+  const kisiler = () => [...host.querySelectorAll('.cari-listesi tbody tr')].map(r => r.textContent);
+  expect(kisiler()).toHaveLength(2);
+  expect(host.querySelector('.cari-detay')?.hasAttribute('hidden')).toBe(true);
+  await sec(host.querySelector('[aria-label="Cari türü"]')!, 'toptanci');
+  expect(kisiler()).toHaveLength(2); // ikisi türündeki kişi de toptancıdır
+  await sec(host.querySelector('[aria-label="Cari bakiye yönü"]')!, 'borc');
+  expect(kisiler()).toHaveLength(1);
+  expect(kisiler()[0]).toContain('Işıl');
+  expect(kisiler()[0]).toContain('2,000 has gr');
+  await yaz(host.querySelector('[aria-label="Cari ara"]')!, 'ışıl');
+  expect(kisiler()).toHaveLength(1);
+  await tikla(host.querySelector('.cari-listesi button')!);
+  await vi.waitFor(async () => { await act(async () => {}); expect(host.querySelector('.cari-odeme-formu')).not.toBeNull(); });
+  await tikla([...host.querySelectorAll('button')].find(b => b.textContent === 'Kişi listesine dön')!);
+  expect(host.querySelector('.cari-detay')?.hasAttribute('hidden')).toBe(true);
+  expect(host.querySelector('.cari-odeme-formu')).toBeNull();
+  expect(kisiler()).toHaveLength(1);
+  await yaz(host.querySelector('[aria-label="Cari ara"]')!, '9876');
+  expect(kisiler()).toHaveLength(1);
+  await sec(host.querySelector('[aria-label="Cari bakiye yönü"]')!, 'alacak');
+  expect(kisiler()).toHaveLength(0);
+});
+
+it('hesap kartlarında TL ve dövizi ayrı gösterir; düzenleme doğru hesabın politikasını açar', async () => {
+  m.kasaIslem({ tur: 'acilis', hesap: 'KASA', birim: 'TRY', miktar: '150', aciklama: 'TL devir' });
+  m.kasaIslem({ tur: 'acilis', hesap: 'KASA', birim: 'USD', miktar: '40', aciklama: 'USD devir' });
+  await render(createElement(ParaHesaplari));
+  const kasa = [...host.querySelectorAll('.hesap-karti')].find(c => c.textContent?.includes('Nakit kasası'))!;
+  expect(kasa).toBeDefined();
+  expect(kasa.querySelector('.hesap-bakiyeleri')?.textContent).toContain('150,00 ₺');
+  expect(kasa.querySelector('.hesap-bakiyeleri')?.textContent).toContain('40,00 USD');
+  await tikla(kasa.querySelector('button')!);
+  expect((alan('Ad') as HTMLInputElement).value).toBe(m.paraHesaplari().find(h => h.id === 'KASA')!.ad);
+  expect((alan('Tür') as HTMLSelectElement).disabled).toBe(true);
+  expect(host.textContent).toContain('Hesaplar arasında transfer');
 });

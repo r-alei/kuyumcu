@@ -152,3 +152,96 @@
 @media (prefers-reduced-motion: reduce) {
   button, a, input, select, textarea, summary::before { transition: none; }
 }
+
+/* 9 Ekim: belirgin vurgu, kutusuz alan seçimi ve günlük muhasebe hiyerarşisi. */
+@media screen {
+  .yan .calisma-secimi { display: flex; gap: 18px; padding: 0 10px; background: transparent; border: 0; border-radius: 0; }
+  .yan .calisma-secimi a { flex: 1; justify-content: center; padding: 10px 0; border-radius: 0; border-bottom: 2px solid transparent; }
+  .yan .calisma-secimi a.secili { background: transparent; box-shadow: none; color: var(--yazi); border-bottom-color: var(--altin); font-weight: 650; }
+  .yan a.aktif { background: #fff8e6; box-shadow: inset 3px 0 var(--altin); }
+  .renkli-simge { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex: 0 0 38px; border-radius: 11px; background: var(--altin-acik); color: var(--altin-koyu); }
+  .renkli-simge .simge-svg { width: 21px; height: 21px; }
+  .renkli-simge.ton-mavi { background: #eaf2ff; color: #2863c2; }
+  .renkli-simge.ton-yesil { background: #e6f6ef; color: #167250; }
+  .renkli-simge.ton-mor { background: #f1ecff; color: #7550bd; }
+  .muhasebe-ozet-karti > .renkli-simge { color: var(--altin-koyu); }
+  .muhasebe-ozet-karti > .ton-mavi { color: #2863c2; }
+  .muhasebe-ozet-karti > .ton-yesil { color: #167250; }
+  .muhasebe-ozet-karti > .ton-mor { color: #7550bd; }
+  .muhasebe-ozet-karti.altin, .kart.vurgu { background: var(--kart); border-color: var(--cizgi); border-top: 3px solid var(--altin); }
+  .muhasebe-ozet-karti { min-height: 172px; }
+  .kart > .renkli-simge { margin-bottom: 14px; }
+  .simgeli-baslik { display: flex; align-items: center; gap: 10px; }
+  .bolum-rehberi { display: flex; align-items: center; gap: 16px; margin: 0 0 24px; padding: 16px 20px; background: var(--kart); border: 1px solid var(--cizgi); border-radius: var(--yaricap); }
+  .bolum-rehberi > div { flex: 1; min-width: 0; }
+  .bolum-rehberi strong { font-size: 14px; }
+  .bolum-rehberi p { font-size: 13px; color: var(--soluk); line-height: 1.6; margin: 4px 0 0; }
+  .sayfa-baslik .sayfa-gorseli { width: 56px; height: 56px; }
+  .muhasebe-sayfasi .muhasebe-moduller { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .muhasebe-hizli-islemler > a, .muhasebe-moduller > a { min-height: 124px; }
+  /* Arama ve sonuçlar tek birleşik yüzey. Liste akışta kalır, sepeti örtmez. */
+  .barkod-secici { margin-bottom: 20px; border: 1px solid var(--alan-cizgi); border-radius: 10px; background: var(--kart); overflow: hidden; }
+  .barkod-secici:focus-within { border-color: var(--alan-odak); box-shadow: 0 0 0 3px var(--alan-halka); }
+  .satis-urun-alani .barkod-secici .barkod-formu { margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .barkod-secici .barkod-arama { margin: 0; padding: 4px 6px; border: 0; border-top: 1px solid var(--cizgi); border-radius: 0; }
+  .barkod-arama button { border-radius: 6px; }
+  .barkod-arama button:focus-visible { outline-offset: -3px; }
+  /* Cari dizini önce tam genişlikte; kişi seçildiğinde yan yana çalışma. */
+  .cari-calisma.dizin-gorunumu { grid-template-columns: minmax(0, 1fr); }
+  .cari-calisma.kisi-secili { grid-template-columns: minmax(300px, .8fr) minmax(0, 1.8fr); }
+  .cari-dizin-araclari input { width: 260px; }
+  .cari-secim { position: static; padding: 20px; }
+  .cari-secim .cari-listesi { display: table; width: 100%; max-height: none; }
+  .cari-listesi td:first-child button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 0; border: 0; background: transparent; color: var(--yazi); text-align: left; white-space: normal; }
+  .cari-avatar { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 34px; width: 34px; height: 34px; background: #eaf2ff; color: #2863c2; font-weight: 650; border-radius: 50%; }
+  .cari-listesi .rozetler { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cari-listesi .rozet.alacak { color: var(--yesil); background: var(--yesil-acik); }
+  .cari-listesi .rozet.borc { color: var(--kirmizi); background: var(--kirmizi-acik); }
+  .kisi-secili .cari-listesi th:nth-child(2), .kisi-secili .cari-listesi td:nth-child(2) { display: none; }
+  .cari-detay[hidden] { display: none; }
+  .cari-bolumler { background: transparent; padding: 0; gap: 6px; }
+  .cari-bolumler > button { flex: 0 1 auto; }
+  /* Hesaplar birbirine eklenmeyen para birimleriyle aynı boyda sunulur. */
+  .hesap-kartlari { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 20px 0; }
+  .hesap-karti { display: flex; flex-direction: column; min-width: 0; padding: 20px; border: 1px solid var(--cizgi); border-radius: var(--yaricap); }
+  .hesap-karti h3 { font-size: 17px; margin: 0; }
+  .hesap-kapali { background: var(--gumus); }
+  .hesap-kapali h3 { color: var(--soluk); }
+  .hesap-bakiyeleri { display: grid; gap: 10px; margin: 12px 0 20px; }
+  .hesap-bakiyeleri > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .hesap-bakiyeleri span, .hesap-karti footer small { font-size: 12px; color: var(--soluk); }
+  .hesap-bakiyeleri strong { font-size: 20px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .hesap-karti footer { margin-top: auto; display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+  .hesap-transfer { margin-top: 24px; padding: 16px; border-radius: 8px; background: var(--gumus); }
+  .raporlar-sayfasi > .kartlar { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+  .raporlar-sayfasi .kart { display: flex; flex-direction: column; min-height: 192px; }
+  .raporlar-sayfasi .kart-alt { margin-top: auto; padding-top: 12px; }
+  .raporlar-sayfasi > .iki-kolon { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .raporlar-sayfasi .iki-kolon > .panel { padding: 22px 24px; margin-bottom: 24px; border: 1px solid var(--cizgi); }
+  .fis-tablosu { min-width: 920px; }
+  .fis-tablosu td:last-child { width: 220px; }
+  .fis-tablosu .dugmeler { justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+  .fis-tablosu .dugmeler button { padding: 7px 10px; min-height: 34px; font-size: 12px; }
+  .fis-tablosu td:first-child { font-weight: 650; }
+  .fis-tablosu small { font-weight: 400; }
+  .fis-tablosu .tehlike { background: transparent; border-color: transparent; }
+  .fis-tur { display: inline-flex; padding: 4px 8px; border-radius: 5px; background: #eaf2ff; color: #2863c2; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .fis-tur-satis { background: var(--yesil-acik); color: var(--yesil); }
+  .fis-tur-malAlis { background: var(--altin-acik); color: var(--altin-koyu); }
+  .fis-tur-ters, .fis-tur-iade { background: var(--kirmizi-acik); color: var(--kirmizi); }
+  .sayfa-malalisi .form-no { background: var(--altin); color: var(--altin-dugme-yazi); }
+}
+@media screen and (max-width: 1200px) {
+  .hesap-kartlari, .muhasebe-sayfasi .muhasebe-moduller { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cari-calisma.kisi-secili { grid-template-columns: minmax(0, 1fr); }
+  .raporlar-sayfasi > .iki-kolon { grid-template-columns: minmax(0, 1fr); }
+}
+@media screen and (max-width: 760px) {
+  .hesap-kartlari, .muhasebe-sayfasi .muhasebe-moduller, .raporlar-sayfasi > .kartlar { grid-template-columns: minmax(0, 1fr); }
+  .cari-dizin-araclari input { width: 100%; }
+  .bolum-rehberi { align-items: flex-start; padding: 16px; flex-wrap: wrap; }
+  .raporlar-sayfasi .iki-kolon > .panel { padding: 18px 16px; }
+  .cari-listesi { min-width: 480px; }
+  .kisi-secili .cari-listesi { min-width: 360px; }
+  .muhasebe-ozet-grid { grid-template-columns: minmax(0, 1fr); }
+}

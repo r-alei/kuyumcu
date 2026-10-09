@@ -1,3 +1,4 @@
+import { RenkliSimge } from './Simge';
 import { useState } from 'react';
 import { api } from './api';
 import { Alan, tlYaz, useVeri } from './ortak';
@@ -11,7 +12,7 @@ export function MaliyetRaporu() {
   const veri = useVeri(() => api<Rapor>(`/maliyet-raporu?${new URLSearchParams({ ...(baslangic ? { baslangic } : {}), ...(bitis ? { bitis } : {}) })}`), [baslangic, bitis]);
   const r = veri.veri;
   return <section className="panel">
-    <div className="bolum-baslik"><div><h2>Satış ve alış maliyeti</h2><p className="aciklama">Satış anında saklanan alış maliyetiyle brüt fark. Alış masrafı maliyete dahildir; genel gider, POS komisyonu ve sonraki kur farkları düşülmediği için net kâr değildir.</p></div><button onClick={veri.yenile}>Yenile</button></div>
+    <div className="bolum-baslik"><div><h2 className="simgeli-baslik"><RenkliSimge ad="raporlar" ton="mavi" />Satış ve alış maliyeti</h2><p className="aciklama">Satış anında saklanan alış maliyetiyle brüt fark. Alış masrafı maliyete dahildir; genel gider, POS komisyonu ve sonraki kur farkları düşülmediği için net kâr değildir.</p></div><button onClick={veri.yenile}>Yenile</button></div>
     <div className="izgara"><Alan etiket="Başlangıç"><input type="date" value={baslangic} onChange={e => setBaslangic(e.target.value)} /></Alan><Alan etiket="Bitiş"><input type="date" value={bitis} onChange={e => setBitis(e.target.value)} /></Alan></div>
     {veri.hata && <p className="kirmizi-yazi">{veri.hata}</p>}
     {r && <>

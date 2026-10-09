@@ -40,8 +40,8 @@ const SAYFALAR = [
   { id: 'cariler', ad: 'Cariler (defter)', simge: 'cariler', bilesen: Cariler },
   { id: 'kasa', ad: 'Kasa ve gün sonu', simge: 'kasa', bilesen: Kasa },
   { id: 'hesaplar', ad: 'Kasa ve banka hesapları', simge: 'banka', bilesen: ParaHesaplari },
-  { id: 'pos', ad: 'POS ve taksitler', simge: 'kart', bilesen: PosIslemleri },
-  { id: 'giderler', ad: 'Gelir ve giderler', simge: 'giderler', bilesen: Giderler },
+  { id: 'pos', ad: 'Kart tahsilatları (POS)', simge: 'kart', bilesen: PosIslemleri },
+  { id: 'giderler', ad: 'İşletme gelir / giderleri', simge: 'giderler', bilesen: Giderler },
   { id: 'kapanis', ad: 'Dönem kapanışı', simge: 'kilit', bilesen: DonemKapanisi },
   { id: 'raporlar', ad: 'Raporlar', simge: 'raporlar', bilesen: Raporlar },
   { id: 'fisler', ad: 'Fişler', simge: 'fisler', bilesen: Fisler },
@@ -128,7 +128,7 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
                 <strong>{durum?.ayarlar.dukkanAdi ?? 'Kuyumcu'}</strong>
               </div>
             </div>
-            {muhasebeYetkisi && <div className="calisma-secimi" aria-label="Çalışma alanı">
+            {muhasebeYetkisi && <div className="calisma-secimi" role="navigation" aria-label="Çalışma alanı">
               <a href="#/urunler" className={!muhasebe ? 'secili' : ''} aria-current={!muhasebe ? 'true' : undefined}>Mağaza</a>
               <a href="#/muhasebe" className={muhasebe ? 'secili' : ''} aria-current={muhasebe ? 'true' : undefined}>Muhasebe</a>
             </div>}

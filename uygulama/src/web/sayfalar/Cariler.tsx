@@ -1,3 +1,4 @@
+import { RenkliSimge } from '../Simge';
 // Cariler (defter): müşteri/toptancı kartları, çok birimli bakiye, ekstre ve al/ver.
 import { useEffect, useState } from 'react';
 import { D, Decimal, hassasiyetKontrol, pozitif } from '../../shared/sayi';
@@ -33,6 +34,8 @@ export function Cariler() {
   const bildir = useBildirim();
   const liste = useVeri(() => api<CariBakiyeli[]>('/cariler'), []);
   const [arama, setArama] = useState('');
+  const [tur, setTur] = useState('tumu');
+  const [bakiyeFiltre, setBakiyeFiltre] = useState('tumu');
   const [secili, setSecili] = useState<string | null>(null);
   const [yeni, setYeni] = useState<Partial<Cari> | null>(null);
 
@@ -51,7 +54,11 @@ export function Cariler() {
   }
 
   const q = arama.toLocaleLowerCase('tr-TR');
-  const gorunen = (liste.veri ?? []).filter((c) => !q || c.ad.toLocaleLowerCase('tr-TR').includes(q) || c.telefon.includes(q));
+  const gorunen = (liste.veri ?? []).filter(c =>
+    (!q || c.ad.toLocaleLowerCase('tr-TR').includes(q) || c.telefon.includes(q)) &&
+    (tur === 'tumu' || c.tur === tur || c.tur === 'ikisi') &&
+    (bakiyeFiltre === 'tumu' || Object.values(c.bakiye).some(m => bakiyeFiltre === 'alacak' ? D(m!).gt(0) : D(m!).lt(0)))
+  );
 
   return (
     <div className="muhasebe-sayfasi cari-sayfasi">
@@ -96,9 +103,15 @@ export function Cariler() {
         </form>
       )}
 
-      <div className="cari-calisma">
+      <div className="cari-dizin-araclari liste-arac-cubugu" role="group" aria-label="Cari filtreleri">
+        <label>Ad veya telefon<input aria-label="Cari ara" placeholder="Kişi veya firma arayın…" value={arama} onChange={e => setArama(e.target.value)} /></label>
+        <label>Kişi türü<select aria-label="Cari türü" value={tur} onChange={e => setTur(e.target.value)}><option value="tumu">Tüm kişiler</option><option value="musteri">Müşteriler</option><option value="toptanci">Toptancılar</option></select></label>
+        <label>Bakiye yönü<select aria-label="Cari bakiye yönü" value={bakiyeFiltre} onChange={e => setBakiyeFiltre(e.target.value)}><option value="tumu">Tüm bakiyeler</option><option value="alacak">Bize borçlu olanlar</option><option value="borc">Borçlu olduklarımız / avans</option></select></label>
+        <div className="arac-kisa-yollar">{secili && <button onClick={() => setSecili(null)}>Kişi listesine dön</button>}<button onClick={liste.yenile}>Yenile</button></div>
+      </div>
+      <div className={`cari-calisma${secili ? ' kisi-secili' : ' dizin-gorunumu'}`}>
         <section className="muhasebe-yuzey cari-secim">
-          <div className="muhasebe-araclar"><input aria-label="Cari ara" placeholder="Ad veya telefon ara…" value={arama} onChange={(e) => setArama(e.target.value)} /><span className="rozet notr">{gorunen.length} kişi</span></div>
+          <div className="bolum-baslik"><h2 className="simgeli-baslik"><RenkliSimge ad="cariler" ton="mavi" />Müşteri ve tedarikçiler</h2><span className="rozet notr">{liste.veri && !liste.hata ? `${gorunen.length} kişi` : '—'}</span></div>
           {liste.hata ? (
             <div className="uyari" role="alert"><p>{liste.hata}</p><button onClick={liste.yenile}>Tekrar dene</button></div>
           ) : liste.veri === null ? (
@@ -106,23 +119,12 @@ export function Cariler() {
           ) : !gorunen.length ? (
             <Bos>Cari yok.</Bos>
           ) : (
-            <ul className="cari-listesi">
-              {gorunen.map((c) => (
-                <li key={c.id} className={c.id === secili ? 'aktif' : ''}><button type="button" aria-pressed={c.id === secili} onClick={() => setSecili(c.id)}>
-                  <div>
-                    <strong>{c.ad}</strong>
-                    <small>
-                      {TURLER[c.tur]}
-                      {c.telefon && ` · ${c.telefon}`}
-                    </small>
-                  </div>
-                  <BakiyeRozetleri bakiye={c.bakiye} />
-                </button></li>
-              ))}
-            </ul>
+            <div className="tablo-kaydir"><table className="tablo cari-listesi"><thead><tr><th>Kişi / firma</th><th>Tür / telefon</th><th>Bakiyeler</th></tr></thead><tbody>
+              {gorunen.map(c => <tr key={c.id} className={c.id === secili ? 'urun-secili' : ''}><td><button type="button" aria-pressed={c.id === secili} onClick={() => setSecili(c.id)}><span className="cari-avatar" aria-hidden="true">{c.ad.trim().slice(0,1).toLocaleUpperCase('tr-TR')}</span><strong>{c.ad}</strong></button></td><td>{TURLER[c.tur]}<small>{c.telefon || 'Telefon eklenmemiş'}</small></td><td><BakiyeRozetleri bakiye={c.bakiye} /></td></tr>)}
+            </tbody></table></div>
           )}
         </section>
-        <section className="cari-detay">{secili ? <CariDetay id={secili} key={secili} onDegisti={liste.yenile} onDuzenle={(c) => setYeni(c)} /> : <div className="muhasebe-yuzey"><Bos>Tahsilat, ödeme ve kalan borcu görmek için bir kişi seçin.</Bos></div>}</section>
+        <section className="cari-detay" hidden={!secili}>{secili ? <CariDetay id={secili} key={secili} onDegisti={liste.yenile} onDuzenle={(c) => setYeni(c)} /> : <div className="muhasebe-yuzey"><Bos>Tahsilat, ödeme ve kalan borcu görmek için bir kişi seçin.</Bos></div>}</section>
       </div>
     </div>
   );

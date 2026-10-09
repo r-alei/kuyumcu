@@ -1,3 +1,4 @@
+import { RenkliSimge } from '../Simge';
 // Kasa: güncel bakiye, gelir/gider/açılış, gün sonu ve sayım karşılaştırması.
 import { useEffect, useState } from 'react';
 import { KASA_TURLERI, type KasaGirdisi } from '../../shared/fis';
@@ -89,10 +90,10 @@ export function Kasa() {
 
       {g && (
         <div className="muhasebe-ozet-grid">
-          <section className="muhasebe-ozet-karti altin"><span>Kasa bakiyesi · {tarih}</span><strong>{tlYaz(g.tarihSonuKasa.TRY ?? '0')}</strong><div className="muhasebe-doviz">{PARA_BIRIMLERI.filter(b => b !== 'TRY').map(b => <span key={b}>{miktarYaz(b, g.tarihSonuKasa[b] ?? '0')}</span>)}</div></section>
-          <section className="muhasebe-ozet-karti"><span>Banka bakiyesi · {tarih}</span><strong>{tlYaz(g.tarihSonuBanka.TRY ?? '0')}</strong><div className="muhasebe-doviz">{PARA_BIRIMLERI.filter(b => b !== 'TRY').map(b => <span key={b}>{miktarYaz(b, g.tarihSonuBanka[b] ?? '0')}</span>)}</div></section>
-          <section className="muhasebe-ozet-karti"><span>Net satış · {g.satisAdedi} satış</span><strong>{tlYaz(g.satisToplam)}</strong><small>Brüt {tlYaz(g.brutSatisToplam)} · İptal {tlYaz(g.iptalSatisToplam)} · İade {tlYaz(g.iadeSatisToplam)}</small></section>
-          <section className="muhasebe-ozet-karti"><span>Kaydedilen işlemler</span><strong>{g.fisAdedi} fiş</strong><a href="#/fisler">İşlem geçmişine git →</a></section>
+          <section className="muhasebe-ozet-karti altin"><RenkliSimge ad="kasa" /><span>Kasa bakiyesi · {tarih}</span><strong>{tlYaz(g.tarihSonuKasa.TRY ?? '0')}</strong><div className="muhasebe-doviz">{PARA_BIRIMLERI.filter(b => b !== 'TRY').map(b => <span key={b}>{miktarYaz(b, g.tarihSonuKasa[b] ?? '0')}</span>)}</div></section>
+          <section className="muhasebe-ozet-karti"><RenkliSimge ad="banka" ton="mavi" /><span>Banka bakiyesi · {tarih}</span><strong>{tlYaz(g.tarihSonuBanka.TRY ?? '0')}</strong><div className="muhasebe-doviz">{PARA_BIRIMLERI.filter(b => b !== 'TRY').map(b => <span key={b}>{miktarYaz(b, g.tarihSonuBanka[b] ?? '0')}</span>)}</div></section>
+          <section className="muhasebe-ozet-karti"><RenkliSimge ad="kurlar" ton="yesil" /><span>Net satış · {g.satisAdedi} satış</span><strong>{tlYaz(g.satisToplam)}</strong><small>Brüt {tlYaz(g.brutSatisToplam)} · İptal {tlYaz(g.iptalSatisToplam)} · İade {tlYaz(g.iadeSatisToplam)}</small></section>
+          <section className="muhasebe-ozet-karti"><RenkliSimge ad="fisler" ton="mor" /><span>Kaydedilen işlemler</span><strong>{g.fisAdedi} fiş</strong><a href="#/fisler">İşlem geçmişine git →</a></section>
         </div>
       )}
 

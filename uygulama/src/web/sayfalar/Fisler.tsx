@@ -1,3 +1,4 @@
+import { RenkliSimge } from '../Simge';
 // Fişler: bütün işlemlerin listesi, ayrıntısı ve iptal (ters fiş).
 import { Fragment, useState } from 'react';
 import { BIRIMLER, FIS_TURLERI, type Fis, type FisTur } from '../../shared/tipler';
@@ -70,7 +71,8 @@ export function Fisler() {
 
   return (
     <div className="muhasebe-sayfasi fisler-sayfasi">
-      <Baslik baslik="Fişler" />
+      <Baslik baslik="Fişler" sag={<button onClick={liste.yenile}>Yenile</button>} />
+      <div className="bolum-rehberi"><RenkliSimge ad="fisler" ton="mavi" /><div><strong>İşlem geçmişi</strong><p>Satış, tahsilat, alış ve diğer kayıtları bulun. Ayrıntıdan hareketleri inceleyin; satış fişini açıp yazdırın.</p></div>{liste.veri && !liste.hata && <span className="rozet notr">{liste.veri.toplam} fiş</span>}</div>
       <div className="liste-arac-cubugu" role="group" aria-label="Fiş filtreleri">
         <label>Başlangıç <input aria-label="Fiş başlangıç tarihi" type="date" value={tarih} onChange={(e) => {setTarih(e.target.value);setSayfa(1);}} /></label>
         <label>Bitiş <input aria-label="Fiş bitiş tarihi" type="date" value={bitis} onChange={(e) => {setBitis(e.target.value);setSayfa(1);}} /></label>
@@ -85,7 +87,7 @@ export function Fisler() {
         ) : !liste.veri.kayitlar.length ? (
           <Bos>Fiş yok.</Bos>
         ) : (
-          <table className="tablo">
+          <div className="tablo-kaydir"><table className="tablo fis-tablosu">
             <thead>
               <tr>
                 <th>No</th>
@@ -105,7 +107,7 @@ export function Fisler() {
                       <small>{zamanYaz(f.zaman)}</small>
                     </td>
                     <td>
-                      {FIS_TURLERI[f.tur]}{f.degisimId && <small>Ürün değişimine bağlı</small>}
+                      <span className={`fis-tur fis-tur-${f.tur}`}>{FIS_TURLERI[f.tur]}</span>{f.degisimId && <small>Ürün değişimine bağlı</small>}
                       {f.tersFisId && <small className="kirmizi-yazi">İptal edildi</small>}
                     </td>
                     <td>
@@ -187,7 +189,7 @@ export function Fisler() {
                 </Fragment>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
         {liste.veri && <div className="liste-sayfalama" aria-label="Fiş sayfaları"><span>{liste.veri.toplam} fiş · Sayfa {liste.veri.sayfa} / {liste.veri.sayfaAdedi}</span><button disabled={liste.veri.sayfa<=1} onClick={()=>{setSayfa(liste.veri!.sayfa-1);setAcik(null);}}>Önceki</button><button disabled={liste.veri.sayfa>=liste.veri.sayfaAdedi} onClick={()=>{setSayfa(liste.veri!.sayfa+1);setAcik(null);}}>Sonraki</button></div>}
       </section>
