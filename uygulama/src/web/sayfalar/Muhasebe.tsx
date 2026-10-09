@@ -43,7 +43,8 @@ function ParaBolumu({ bolum }: { bolum: 'gider' | 'pos' | 'hesaplar' | 'kapanis'
   const degisti = () => setSurum(s => s + 1);
   const baslik = { gider: 'Gelir ve giderler', pos: 'POS ve taksitler', hesaplar: 'Kasa ve banka hesapları', kapanis: 'Dönem kapanışı' }[bolum];
   return <div className={`muhasebe-sayfasi muhasebe-bolum bolum-${bolum}`}>
-    <Baslik baslik={baslik} sag={<div className="muhasebe-araclar"><a className="muhasebe-kisa-yol" href="#/muhasebe">Muhasebe özeti</a>{bolum === 'kapanis' && <><a className="muhasebe-kisa-yol" href="#/kasa">Kasa ve gün sonu</a><input aria-label="Kapanış tarihi" type="date" value={tarih} onChange={e => setTarih(e.target.value)} /></>}</div>} />
+    <Baslik baslik={baslik} sag={<a className="muhasebe-kisa-yol" href="#/muhasebe">Muhasebe özeti</a>} />
+    {bolum === 'kapanis' && <div className="liste-arac-cubugu" role="group" aria-label="Kapanış araçları"><label>Kapanış tarihi<input aria-label="Kapanış tarihi" type="date" value={tarih} onChange={e => setTarih(e.target.value)} /></label><div className="arac-kisa-yollar"><a className="muhasebe-kisa-yol" href="#/kasa">Kasa ve gün sonu</a></div></div>}
     {bolum === 'gider' && <GiderPaneli surum={surum} onDegisti={degisti} />}
     {bolum === 'pos' && <PosPaneli surum={surum} onDegisti={degisti} />}
     {bolum === 'hesaplar' && <ParaHesapPaneli surum={surum} onDegisti={degisti} />}

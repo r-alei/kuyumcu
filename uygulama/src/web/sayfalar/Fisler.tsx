@@ -69,23 +69,19 @@ export function Fisler() {
   };
 
   return (
-    <>
-      <Baslik
-        baslik="Fişler"
-        sag={
-          <div className="dugmeler">
-            <label>Başlangıç <input aria-label="Fiş başlangıç tarihi" type="date" value={tarih} onChange={(e) => {setTarih(e.target.value);setSayfa(1);}} /></label>
-            <label>Bitiş <input aria-label="Fiş bitiş tarihi" type="date" value={bitis} onChange={(e) => {setBitis(e.target.value);setSayfa(1);}} /></label>
-            <label>Fiş no <input aria-label="Fiş numarası" inputMode="numeric" value={fisNo} onChange={e=>{if(/^\d{0,9}$/.test(e.target.value)){setFisNo(e.target.value.replace(/^0+/,''));setSayfa(1);}}} /></label>
-            {(tarih||bitis||fisNo) && <button onClick={() => {setTarih('');setBitis('');setFisNo('');setSayfa(1);}}>Filtreleri temizle</button>}
-          </div>
-        }
-      />
+    <div className="muhasebe-sayfasi fisler-sayfasi">
+      <Baslik baslik="Fişler" />
+      <div className="liste-arac-cubugu" role="group" aria-label="Fiş filtreleri">
+        <label>Başlangıç <input aria-label="Fiş başlangıç tarihi" type="date" value={tarih} onChange={(e) => {setTarih(e.target.value);setSayfa(1);}} /></label>
+        <label>Bitiş <input aria-label="Fiş bitiş tarihi" type="date" value={bitis} onChange={(e) => {setBitis(e.target.value);setSayfa(1);}} /></label>
+        <label>Fiş no <input aria-label="Fiş numarası" inputMode="numeric" value={fisNo} onChange={e=>{if(/^\d{0,9}$/.test(e.target.value)){setFisNo(e.target.value.replace(/^0+/,''));setSayfa(1);}}} /></label>
+        {(tarih||bitis||fisNo) && <button onClick={() => {setTarih('');setBitis('');setFisNo('');setSayfa(1);}}>Filtreleri temizle</button>}
+      </div>
       <section className="panel">
         {liste.hata ? (
           <div className="uyari" role="alert"><p>{liste.hata}</p><button onClick={liste.yenile}>Tekrar dene</button></div>
         ) : liste.veri === null ? (
-          <p>Fişler yükleniyor…</p>
+          <p role="status">Fişler yükleniyor…</p>
         ) : !liste.veri.kayitlar.length ? (
           <Bos>Fiş yok.</Bos>
         ) : (
@@ -193,9 +189,9 @@ export function Fisler() {
             </tbody>
           </table>
         )}
-        {liste.veri && <div className="dugmeler" aria-label="Fiş sayfaları"><span>{liste.veri.toplam} fiş · Sayfa {liste.veri.sayfa} / {liste.veri.sayfaAdedi}</span><button disabled={liste.veri.sayfa<=1} onClick={()=>{setSayfa(liste.veri!.sayfa-1);setAcik(null);}}>Önceki</button><button disabled={liste.veri.sayfa>=liste.veri.sayfaAdedi} onClick={()=>{setSayfa(liste.veri!.sayfa+1);setAcik(null);}}>Sonraki</button></div>}
+        {liste.veri && <div className="liste-sayfalama" aria-label="Fiş sayfaları"><span>{liste.veri.toplam} fiş · Sayfa {liste.veri.sayfa} / {liste.veri.sayfaAdedi}</span><button disabled={liste.veri.sayfa<=1} onClick={()=>{setSayfa(liste.veri!.sayfa-1);setAcik(null);}}>Önceki</button><button disabled={liste.veri.sayfa>=liste.veri.sayfaAdedi} onClick={()=>{setSayfa(liste.veri!.sayfa+1);setAcik(null);}}>Sonraki</button></div>}
       </section>
       {ciktiFis && <FisCiktisi fis={ciktiFis} onKapat={() => setCiktiFis(null)} />}
-    </>
+    </div>
   );
 }

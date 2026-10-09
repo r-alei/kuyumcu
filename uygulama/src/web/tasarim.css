@@ -1,34 +1,4 @@
-/* Altın vurgular, gümüş gri yüzeyler. Durum renkleri yalnız sonuç ve uyarılar içindir. */
-:root {
-  font-family: 'Inter Variable', 'Segoe UI', Arial, sans-serif;
-  --grafit: #34373d;
-  --grafit-hover: #454950;
-  /* Eski bileşenlerdeki değişken adları da ortak gri palete bağlanır. */
-  --lacivert: var(--grafit);
-  --lacivert-2: var(--grafit-hover);
-  --altin: #d4af37;
-  --altin-koyu: #765b12;
-  --altin-acik: #faf3da;
-  --altin-dugme: #d4af37;
-  --altin-dugme-hover: #c5a02c;
-  --altin-dugme-yazi: #342b18;
-  --gumus: #eef0f3;
-  --gumus-hover: #e5e8ed;
-  --zemin: #f5f6f8;
-  --kart: #ffffff;
-  --cizgi: #d9dde3;
-  --yazi: #30343b;
-  --soluk: #646b76;
-  --yesil: #397154;
-  --yesil-acik: #eaf0e7;
-  --kirmizi: #ac4b3d;
-  --kirmizi-acik: #faece7;
-  --golge: none;
-  --yaricap: 4px;
-  --aralik-kucuk: 8px;
-  --aralik-orta: 16px;
-  --aralik-bolum: 24px;
-}
+/* Önceki sayfa yerleşimleri. Ortak kurallar ortak-tasarim.css içindedir. */
 html { scrollbar-gutter: stable; }
 body { background: var(--zemin); }
 .simge-svg { width: 21px; height: 21px; flex-shrink: 0; vertical-align: middle; }

@@ -1,0 +1,14 @@
+/* Sayfaların iş akışı yerleşimleri ile ortak görünümün önceliği açıkça ayrılır.
+   Yeni ortak kuralların sonucu seçici özgüllüğü yarışına bağlı değildir. */
+@layer ekranlar, ortak;
+@import './degiskenler.css';
+@import './stil.css' layer(ekranlar);
+@import './tasarim.css' layer(ekranlar);
+@import './piyasa.css' layer(ekranlar);
+@import './form.css' layer(ekranlar);
+@import './calisma.css' layer(ekranlar);
+@import './kurlar.css' layer(ekranlar);
+@import './gorseller.css' layer(ekranlar);
+@import './tezgah.css' layer(ekranlar);
+@import './muhasebe.css' layer(ekranlar);
+@import './ortak-tasarim.css' layer(ortak);

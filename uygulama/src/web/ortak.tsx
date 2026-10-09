@@ -69,7 +69,7 @@ export function Baslik({ baslik, sag }: { baslik: string; sag?: ReactNode }) {
   const sayfa = useContext(SayfaGorselBaglam);
   return (
     <header className="sayfa-baslik">
-      <div className="baslik-kimligi"><SayfaGorseli sayfa={sayfa} /><div className="baslik-metin">
+      <div className="baslik-kimligi"><SayfaGorseli sayfa={sayfa} boyut={48} /><div className="baslik-metin">
         <h1>{baslik}</h1>
       </div></div>
       {sag && <div className="baslik-sag">{sag}</div>}

@@ -1,11 +1,4 @@
-/* Temel yerleşim. Ortak renk paleti tasarim.css içinde tanımlanır. */
-:root {
-  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
-  color: var(--yazi);
-  background: var(--zemin);
-  font-size: 15px;
-}
-
+/* Temel yerleşim. Ortak değişkenler degiskenler.css içindedir. */
 * { box-sizing: border-box; }
 body { margin: 0; }
 a { color: var(--altin-koyu); }

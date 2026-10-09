@@ -1,0 +1,45 @@
+/* Uygulamanın tek renk, ölçü ve odak kaynağı. */
+:root {
+  font-family: 'Inter Variable', 'Segoe UI', Arial, sans-serif;
+  font-size: 14px;
+  color: var(--yazi);
+  background: var(--zemin);
+  --grafit: #303843;
+  --grafit-hover: #414b59;
+  --lacivert: var(--grafit);
+  --lacivert-2: var(--grafit-hover);
+  --altin: #d4af37;
+  --altin-koyu: #785b10;
+  --altin-acik: #fcf6e5;
+  --altin-dugme: #d4af37;
+  --altin-dugme-hover: #c5a02c;
+  --altin-dugme-yazi: #30270f;
+  --gumus: #f0f2f5;
+  --gumus-hover: #e9edf2;
+  --zemin: #f7f8fa;
+  --kart: #ffffff;
+  --cizgi: #e1e5eb;
+  --yazi: #273241;
+  --soluk: #616d7e;
+  --yesil: #24724b;
+  --yesil-acik: #edf7f0;
+  --kirmizi: #b43c3c;
+  --kirmizi-acik: #fdf0ef;
+  --golge: 0 1px 2px #18283b05;
+  --yaricap: 10px;
+  --yaricap-alan: 6px;
+  --aralik-kucuk: 8px;
+  --aralik-orta: 16px;
+  --aralik-bolum: 24px;
+  --alan-zemin: var(--kart);
+  --alan-cizgi: #cbd2dc;
+  --alan-cizgi-hover: #8c99ab;
+  --alan-odak: #947214;
+  --alan-halka: #d4af3738;
+  --alan-pasif: var(--gumus);
+  --alan-yukseklik: 44px;
+  --alan-yaricap: var(--yaricap-alan);
+  --yuzey: var(--kart);
+  --yuzey-cizgi: var(--cizgi);
+  --muhasebe-bosluk: var(--aralik-bolum);
+}

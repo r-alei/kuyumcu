@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
 
 const yollar: Record<string, ReactNode> = {
+  genel: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
+  giderler: <path d="M7 3v17m-4-4 4 4 4-4M17 21V4m-4 4 4-4 4 4" />,
+  kilit: <><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></>,
   kart: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h4" /></>,
   banka: <><path d="m3 8 9-5 9 5H3ZM4 21h16M6 11v7M12 11v7M18 11v7" /></>,
   tezgah: <><path d="M3 9h18l-2-5H5L3 9Zm1 0v11h16V9M8 20v-6h4v6" /><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" /></>,

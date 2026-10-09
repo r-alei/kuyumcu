@@ -82,8 +82,8 @@ export function Kasa() {
 
   return (
     <div className="muhasebe-sayfasi kasa-sayfasi">
-      <Baslik baslik="Kasa ve gün sonu" sag={<div className="muhasebe-araclar"><a className="muhasebe-kisa-yol" href="#/fisler">Fiş geçmişi</a><a className="muhasebe-kisa-yol" href="#/kapanis">Dönem kapanışı</a><button className="birincil" aria-expanded={hareketAcik} onClick={() => setHareketAcik(x => !x)}>{hareketAcik ? 'Hareket formunu kapat' : '+ Kasa hareketi'}</button></div>} />
-      <div className="muhasebe-arac-cubugu"><label>Rapor tarihi<input aria-label="Gün sonu tarihi" type="date" value={tarih} disabled={mesgul} onChange={(e) => setTarih(e.target.value)} /></label><button type="button" disabled={mesgul || tarih === bugun()} onClick={() => setTarih(bugun())}>Bugün</button><span>{tarih === bugun() ? 'Bugünün hareketleri' : 'Seçilen tarihteki defter bakiyesi'}</span><button type="button" disabled={mesgul} onClick={gs.yenile}>Yenile</button></div>
+      <Baslik baslik="Kasa ve gün sonu" sag={<button className="birincil" aria-expanded={hareketAcik} onClick={() => setHareketAcik(x => !x)}>{hareketAcik ? 'Hareket formunu kapat' : '+ Kasa hareketi'}</button>} />
+      <div className="muhasebe-arac-cubugu" role="group" aria-label="Gün sonu araçları"><label>Rapor tarihi<input aria-label="Gün sonu tarihi" type="date" value={tarih} disabled={mesgul} onChange={(e) => setTarih(e.target.value)} /></label><button type="button" disabled={mesgul || tarih === bugun()} onClick={() => setTarih(bugun())}>Bugün</button><button type="button" disabled={mesgul} onClick={gs.yenile}>Yenile</button><span>{tarih === bugun() ? 'Bugünün hareketleri' : 'Seçilen tarihteki defter bakiyesi'}</span><div className="arac-kisa-yollar"><a className="muhasebe-kisa-yol" href="#/fisler">Fiş geçmişi</a><a className="muhasebe-kisa-yol" href="#/kapanis">Dönem kapanışı</a></div></div>
       {gs.hata && <div className="uyari" role="alert">{gs.hata}<button onClick={gs.yenile}>Tekrar dene</button></div>}
       {!g && !gs.hata && <p className="muhasebe-yuzey" role="status">Gün sonu raporu yükleniyor…</p>}
 

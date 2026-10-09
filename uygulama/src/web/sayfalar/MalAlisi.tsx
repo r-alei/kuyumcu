@@ -79,7 +79,7 @@ export function MalAlisi() {
     finally { setPartiMesgul(false); }
   }
 
-  return <>
+  return <div className="muhasebe-sayfasi malalisi-sayfasi">
     <Baslik baslik="Mal alışı" />
 
     {sonuc && <section className="form-bolumu basari-panel" role="status">
@@ -256,5 +256,5 @@ export function MalAlisi() {
         </aside>
       </div>
     </fieldset></form>
-  </>;
+  </div>;
 }

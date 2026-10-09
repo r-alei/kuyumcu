@@ -29,23 +29,23 @@ const ParaHesaplari = ertelenenSayfa<object>(() => import('./sayfalar/Muhasebe')
 const DonemKapanisi = ertelenenSayfa<object>(() => import('./sayfalar/Muhasebe').then(m => ({ default: m.DonemKapanisi })));
 
 const SAYFALAR = [
-  { id: 'tezgah', ad: 'Tezgâh', simge: '◈', bilesen: Tezgah },
+  { id: 'tezgah', ad: 'Tezgâh', simge: 'tezgah', bilesen: Tezgah },
   { id: 'urunekle', ad: 'Ürün ekle', simge: 'arti', bilesen: Urunler },
   { id: 'urunler', ad: 'Ürün listesi', simge: 'urunler', bilesen: Urunler },
   { id: 'etiketler', ad: 'Barkod ve etiket', simge: 'barkod', bilesen: Urunler },
-  { id: 'kurlar', ad: 'Kurlar', simge: '◉', bilesen: Kurlar },
-  { id: 'sayim', ad: 'Stok sayımı', simge: '☐', bilesen: Sayim },
-  { id: 'malalisi', ad: 'Mal alışı', simge: '◇', bilesen: MalAlisi },
-  { id: 'muhasebe', ad: 'Genel görünüm', simge: 'raporlar', bilesen: Muhasebe },
-  { id: 'cariler', ad: 'Cariler (defter)', simge: '◎', bilesen: Cariler },
-  { id: 'kasa', ad: 'Kasa ve gün sonu', simge: '▤', bilesen: Kasa },
-  { id: 'hesaplar', ad: 'Kasa ve banka hesapları', simge: 'kasa', bilesen: ParaHesaplari },
-  { id: 'pos', ad: 'POS ve taksitler', simge: 'kasa', bilesen: PosIslemleri },
-  { id: 'giderler', ad: 'Gelir ve giderler', simge: 'fisler', bilesen: Giderler },
-  { id: 'kapanis', ad: 'Dönem kapanışı', simge: 'sayim', bilesen: DonemKapanisi },
-  { id: 'raporlar', ad: 'Raporlar', simge: '▦', bilesen: Raporlar },
-  { id: 'fisler', ad: 'Fişler', simge: '≡', bilesen: Fisler },
-  { id: 'ayarlar', ad: 'Ayarlar', simge: '⚙', bilesen: Ayarlar },
+  { id: 'kurlar', ad: 'Kurlar', simge: 'kurlar', bilesen: Kurlar },
+  { id: 'sayim', ad: 'Stok sayımı', simge: 'sayim', bilesen: Sayim },
+  { id: 'malalisi', ad: 'Mal alışı', simge: 'malalisi', bilesen: MalAlisi },
+  { id: 'muhasebe', ad: 'Genel görünüm', simge: 'genel', bilesen: Muhasebe },
+  { id: 'cariler', ad: 'Cariler (defter)', simge: 'cariler', bilesen: Cariler },
+  { id: 'kasa', ad: 'Kasa ve gün sonu', simge: 'kasa', bilesen: Kasa },
+  { id: 'hesaplar', ad: 'Kasa ve banka hesapları', simge: 'banka', bilesen: ParaHesaplari },
+  { id: 'pos', ad: 'POS ve taksitler', simge: 'kart', bilesen: PosIslemleri },
+  { id: 'giderler', ad: 'Gelir ve giderler', simge: 'giderler', bilesen: Giderler },
+  { id: 'kapanis', ad: 'Dönem kapanışı', simge: 'kilit', bilesen: DonemKapanisi },
+  { id: 'raporlar', ad: 'Raporlar', simge: 'raporlar', bilesen: Raporlar },
+  { id: 'fisler', ad: 'Fişler', simge: 'fisler', bilesen: Fisler },
+  { id: 'ayarlar', ad: 'Ayarlar', simge: 'ayarlar', bilesen: Ayarlar },
 ] as const;
 
 type SayfaId = (typeof SAYFALAR)[number]['id'];
@@ -135,7 +135,7 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
             {menu.map((s) => (
               <div className="menu-ogesi" key={s.id}>
               <a href={`#/${s.id}`} className={s.id === etkinSayfa ? 'aktif' : ''} aria-current={s.id === etkinSayfa ? 'page' : undefined}>
-                <Simge ad={['urunekle','etiketler','muhasebe','hesaplar','pos','giderler','kapanis'].includes(s.id) ? s.simge : s.id} />
+                <Simge ad={s.simge} />
                 {s.ad}
               </a>
               </div>

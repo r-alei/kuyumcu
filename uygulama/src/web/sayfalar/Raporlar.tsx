@@ -16,12 +16,12 @@ const liste = (x: Partial<Record<BirimKod, string>>) =>
 
 export function Raporlar() {
   const r = useVeri(() => api<GenelRapor>('/rapor'), []);
-  if (!r.veri) return <div className="panel">{r.hata ?? 'Yükleniyor…'}</div>;
+  if (!r.veri) return <div className="muhasebe-sayfasi"><Baslik baslik="Varlık ve satış raporları" /><div className="panel" role={r.hata ? 'alert' : 'status'}>{r.hata ?? 'Rapor yükleniyor…'}{r.hata && <button onClick={r.yenile}>Tekrar dene</button>}</div></div>;
   const v = r.veri;
   const pozisyon = Number(v.altinPozisyonu);
 
   return (
-    <>
+    <div className="muhasebe-sayfasi raporlar-sayfasi">
       <Baslik
         baslik="Varlık ve satış raporları"
         sag={<button onClick={r.yenile}>Yenile</button>}
@@ -97,6 +97,6 @@ export function Raporlar() {
       </div>
       <KarRaporu/>
       <MaliyetRaporu />
-    </>
+    </div>
   );
 }

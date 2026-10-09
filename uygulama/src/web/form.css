@@ -1,17 +1,4 @@
-/* Beyaz alanlar: tek ince gri sınır, altın odak. */
-:root {
-  --alan-zemin: #ffffff;
-  --alan-cizgi: #d9dde3;
-  --alan-cizgi-hover: #a0a8b4;
-  --alan-odak: #947214;
-  --alan-halka: #d4af3726;
-  --alan-pasif: #eef0f3;
-  --alan-yukseklik: 44px;
-  --alan-yaricap: 5px;
-  --yuzey: #ffffff;
-  --yuzey-cizgi: #d9dde3;
-}
-
+/* Form yerleşimleri. Ortak değişkenler degiskenler.css içindedir. */
 /* --- Temel alanlar ---------------------------------------------------------
    :where() ile özgüllük tek etiket düzeyinde tutulur; .barkod-formu gibi özel alanlar kendi görünümünü korur. */
 input:where(:not([type='checkbox'], [type='radio'], [type='file'], [type='range'])), select, textarea {

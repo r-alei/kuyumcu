@@ -7,6 +7,7 @@ import { Magaza } from '../src/server/magaza';
 import { uygulamaKur } from '../src/server/app';
 import { Cariler } from '../src/web/sayfalar/Cariler';
 import { Kasa } from '../src/web/sayfalar/Kasa';
+import { Fisler } from '../src/web/sayfalar/Fisler';
 import { DonemKapanisi, Muhasebe } from '../src/web/sayfalar/Muhasebe';
 import { BildirimSaglayici, DurumBaglam } from '../src/web/ortak';
 import type { Durum } from '../src/web/api';
@@ -249,4 +250,43 @@ it('kapanış listesi alınamazsa seçilen tarihe açık diye kesin durum atamaz
   expect(host.querySelector('.bolum-baslik .rozet')?.textContent).toBe('Tarih kilidi doğrulanamadı');
   expect(host.querySelector<HTMLFieldSetElement>('.kapanis-formu fieldset')!.disabled).toBe(true);
   expect(host.textContent).not.toContain('Seçilen tarih açık');
+});
+
+it('fiş araçlarında numarayla filtreleme sayfayı başa alır; temizleme ve tarih filtresi birlikte çalışır', async () => {
+  for (let i = 0; i < 55; i++) m.kasaIslem({ tur: 'acilis', hesap: 'KASA', birim: 'TRY', miktar: '1', aciklama: `Kayıt ${i}` });
+  await render(createElement(Fisler));
+  const sayfalama = () => host.querySelector('[aria-label="Fiş sayfaları"]')!;
+  await tikla([...sayfalama().querySelectorAll('button')].find(b => b.textContent === 'Sonraki')!);
+  expect(sayfalama().textContent).toContain('Sayfa 2 / 2');
+  await yaz(host.querySelector<HTMLInputElement>('[aria-label="Fiş numarası"]')!, '0003');
+  expect(sayfalama().textContent).toContain('1 fiş · Sayfa 1 / 1');
+  expect(host.querySelector('.tablo tbody tr td')?.textContent).toContain('#3');
+  await yaz(host.querySelector<HTMLInputElement>('[aria-label="Fiş başlangıç tarihi"]')!, '2099-01-01');
+  expect(host.querySelector('.bos')?.textContent).toBe('Fiş yok.');
+  await tikla([...host.querySelectorAll('button')].find(b => b.textContent === 'Filtreleri temizle')!);
+  expect(sayfalama().textContent).toContain('55 fiş · Sayfa 1 / 2');
+  expect(host.querySelector<HTMLInputElement>('[aria-label="Fiş numarası"]')?.value).toBe('');
+  expect(host.querySelector<HTMLInputElement>('[aria-label="Fiş başlangıç tarihi"]')?.value).toBe('');
+});
+
+it('kapanış geçmişi saklanan stok ve ayrı birim bakiyelerini gösterir; sonraki kayıtları geçmişe katmaz', async () => {
+  const u = m.urunEkle({ ad: 'Kapanıştaki yüzük', grupId: null, ayar: '22', gram: '1', yontem: 'sabit', deger: '1000' }).urun;
+  m.kasaIslem({ tur: 'acilis', hesap: 'KASA', birim: 'TRY', miktar: '150', aciklama: 'Devir' });
+  m.cariAcilis({ cariId, birim: 'USD', yon: 'alacak', miktar: '40', aciklama: 'Döviz alacağı' });
+  m.cariAcilis({ cariId, birim: 'HAS', yon: 'borc', miktar: '0.5', aciklama: 'Altın borcu' });
+  const kapanis = m.kapanisKaydet({ baslangic: bugun(), bitis: bugun(), sayim: [{ hesap: 'KASA', birim: 'TRY', miktar: '150' }], aciklama: 'Sayım', farkAciklama: '' });
+  m.kapanisAc(kapanis.id, 'Sonraki kayıtların geçmiş kopyasını değiştirmediğini kontrol');
+  m.urunGuncelle(u.id, { ad: 'Yeni ürün adı' });
+  m.kasaIslem({ tur: 'acilis', hesap: 'KASA', birim: 'TRY', miktar: '50', aciklama: 'Sonraki hareket' });
+  await render(createElement(DonemKapanisi));
+  const kopya = host.querySelector('.kapanis-kopyasi')!;
+  expect(kopya.textContent).toContain('Kapanıştaki yüzük');
+  expect(kopya.textContent).not.toContain('Yeni ürün adı');
+  expect(kopya.textContent).toContain(u.barkod);
+  expect(kopya.textContent).toContain('150,00 ₺');
+  expect(kopya.textContent).not.toContain('200,00 ₺');
+  expect(kopya.textContent).toContain('40,00 USD');
+  expect(kopya.textContent).toContain('-0,500 has gr');
+  expect(kopya.querySelector('pre')).toBeNull();
+  expect(kopya.querySelectorAll('tbody tr')).toHaveLength(4);
 });
