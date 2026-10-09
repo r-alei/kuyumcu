@@ -95,7 +95,11 @@ it('tüm 24 kalemi listeler; üst şeritte yalnız gram, dolar ve euro alış/sa
     durum.ayarlar.kurKaynagi,durum.sunucuZamani,{ALTIN:durum.sunucuZamani,USDTRY:durum.sunucuZamani,EURTRY:durum.sunucuZamani,ONS:durum.sunucuZamani});
   const canli:Durum={...durum,ayarlar:{...durum.ayarlar,kurKaynagi:{...durum.ayarlar.kurKaynagi,tur:'sarrafiye'}},kaynak:{...durum.kaynak,hata:null,baglanti:'bagli',satirlar:hesap.satirlar,duyuru:'<script>tehlike</script>'}};
   await tabloAc(canli);
-  expect(host.querySelectorAll('.bingol-piyasa-grubu tbody tr')).toHaveLength(24);
+  expect(host.querySelectorAll('[data-kalem]')).toHaveLength(24);
+  expect(host.querySelectorAll('table')).toHaveLength(1);
+  expect(host.querySelectorAll('input,select')).toHaveLength(0);
+  expect(host.querySelectorAll('.bingol-tek-tablo tbody tr')).toHaveLength(9);
+  expect(host.querySelector('h1,h2,h3')).toBeNull();
   expect(host.textContent).toContain('USD / ons'); expect(host.textContent).toContain('40 gr Bilezik');
   expect(host.querySelector('.bingol-duyuru script')).toBeNull();
   expect(host.querySelector('.bingol-duyuru')!.textContent).toContain('<script>tehlike</script>');
@@ -104,5 +108,7 @@ it('tüm 24 kalemi listeler; üst şeritte yalnız gram, dolar ve euro alış/sa
   expect(host.querySelectorAll('.serit-kur')).toHaveLength(3);
   expect([...host.querySelectorAll('.kur-ad')].map(s=>s.textContent)).toEqual(['Gram Altın','Dolar','Euro']);
   expect(host.querySelector('select')).toBeNull();
+  expect(host.querySelectorAll('time')).toHaveLength(1);
+  expect(host.querySelector('.piyasa-meta')!.textContent).not.toContain('Bingöl');
   expect([...host.querySelectorAll('.serit-kur strong')].map(s=>s.textContent)).toEqual(['6.545 ₺','6.845 ₺','48,599 ₺','50,401 ₺','54,599 ₺','56,401 ₺']);
 });
