@@ -1,6 +1,8 @@
 # Proje haritası ve sohbet devri
 
-Durum tarihi: **8 Ekim 2026**. Bu belge yeni bir AI'ın projeyi tekrar baştan keşfetmeden devam etmesi için hazırlanmıştır. Kullanıcı kararları ile kaynakta/testte doğrulanan mevcut durum ayrıdır. Etkin uygulama tek mağazaya yönelik yerel alfadır; saha için tamamlanmış veya AltınBarkod'un birebir eşdeğeri olduğu iddia edilmez.
+Durum tarihi: **9 Ekim 2026**. Bu belge yeni bir AI'ın projeyi tekrar baştan keşfetmeden devam etmesi için hazırlanmıştır. Kullanıcı kararları ile kaynakta/testte doğrulanan mevcut durum ayrıdır. Etkin uygulama tek mağazaya yönelik yerel alfadır; saha için tamamlanmış veya AltınBarkod'un birebir eşdeğeri olduğu iddia edilmez.
+
+Son görev [40 numaralı kayıtta](40-odeme-fis-ve-muhasebe-duzenlemesi.md): görünür parçalı ödeme, cari açmadan kişi/not, atomik hızlı müşteri borcu, fiş önizleme/yazdırma, kısmi barkod listesi, ödeme sırasında borca tahsis ve muhasebe/kasa/kapanış düzeni. **Bingöl Sarrafiye canlı kur geçişi tamamlanmadı**: temel canlı besleme bulundu, Bingöl özel katsayı servisi 403 veriyor. [Kaynak araştırması](sarrafiye-kaynak-erisim-arastirmasi.md) kanıt ve açık erişim ihtiyacını içerir; mevcut kaynak ayarı/veri değiştirilmedi.
 
 ## İlk beş bilgi
 
@@ -8,7 +10,7 @@ Durum tarihi: **8 Ekim 2026**. Bu belge yeni bir AI'ın projeyi tekrar baştan k
 2. Ana amaç ürün kaydı, ürün listeleme, barkod ve etiket. Satış, cari ve ön muhasebe modülleri kodda mevcut.
 3. **Tezgâh ilk menü öğesi**; ardından Ürün ekle → Ürün listesi → Barkod ve etiket → Kurlar → Stok sayımı. Muhasebe kendi çalışma alanındadır. İlk açılışın varsayılan rotası hâlâ `#/urunler`.
 4. Son satış düzeni: tek ürün tablosu, altta toplam ve Ödemeye geç; ödeme geniş modal pencerede. Uzun sağ ödeme paneline veya ayrı ürün kartlarına dönülmez.
-5. Son doğrulama: **43 test dosyası / 318 başarılı test**, `npm run build` başarılı. Mantık düzeltmeleri [30](30-mantik-duzeltmeleri-ve-dogrulama.md), etiket kuyruğu [31](31-etiket-adetleri-ve-baski-kuyrugu.md), filtre/seçim [32](32-urun-filtreleri-sayfalama-ve-secim-devami.md), tekil ürün Excel/CSV aktarımı [33 numaralı kayıtta](33-urun-excel-csv-aktarimi.md). Cari dönem/Excel/CSV ekstresi [34 numaralı kayıtta](34-cari-tarih-filtresi-ve-ekstre-ciktisi.md). Fiziksel baskı ve gerçek tarayıcı/Excel kontrolü açık.
+5. Son doğrulama: **9 Ekim 2026, 52 test dosyası / 370 başarılı test**, `npm run build` başarılı; [40 numaralı teslim](40-odeme-fis-ve-muhasebe-duzenlemesi.md). Mantık düzeltmeleri [30](30-mantik-duzeltmeleri-ve-dogrulama.md), etiket kuyruğu [31](31-etiket-adetleri-ve-baski-kuyrugu.md), filtre/seçim [32](32-urun-filtreleri-sayfalama-ve-secim-devami.md), tekil ürün Excel/CSV aktarımı [33 numaralı kayıtta](33-urun-excel-csv-aktarimi.md). Cari dönem/Excel/CSV ekstresi [34 numaralı kayıtta](34-cari-tarih-filtresi-ve-ekstre-ciktisi.md). Fiziksel baskı ve gerçek tarayıcı/Excel kontrolü açık.
 
 Bu devrin teslim commit'ini bulmak için `git log -1 --oneline -- belgeler/28-proje-haritasi-ve-sohbet-devri.md` kullan. Gelecekte dosya güncellenirse bu komut en son devir kaydını gösterir; tarih ve test kanıtını da birlikte değerlendir.
 
@@ -44,22 +46,22 @@ Aşağıdaki kod yolları `uygulama/src/web/` altındadır.
 
 | Rota | Alan | Giriş dosyası / ilgili parçalar | Ne var? |
 | --- | --- | --- | --- |
-| `#/tezgah` | Mağaza | `sayfalar/Tezgah.tsx`, `tezgah.css`, `HesapSecimi.tsx`, `PosSecimi.tsx` | Barkod, tek tablo, satış taslağı, ödeme dialog'u, nakit/kart/havale, döviz, hurda, cari kalan, para üstü |
+| `#/tezgah` | Mağaza | `sayfalar/Tezgah.tsx`, `tezgah.css`, `HesapSecimi.tsx`, `PosSecimi.tsx`, `FisCiktisi.tsx` | Kısmi barkod listesi, tek tablo, taslak, parçalı ödeme/not, cari olmadan kişi, atomik hızlı borç kaydı, fiş önizleme/yazdırma |
 | `#/urunekle` | Mağaza | `sayfalar/Urunler.tsx`, görünüm `ekle`, `calisma.css` | Ürün/grup/barkod, ayar/gram/fiyat yöntemi, stok kaynağı, temsili görsel ve fiyat özeti, kaydet/sil |
 | `#/urunler` | Mağaza | `sayfalar/Urunler.tsx`, görünüm `liste`; `UrunAktarimPaneli.tsx` | Tekil/parti, grup/ayar/gram filtreleri ve 50'lik sayfalar, etiket seçimi, düzenleme/silme, parti stok düzeltme; tekil ürün Excel/CSV açılış aktarımı/çıktı |
 | `#/etiketler` | Mağaza | `sayfalar/Urunler.tsx`, görünüm `etiket`; `Etiket.tsx`, `EtiketKuyrugu.tsx` | Ürün seçimi, ürün başına adet/kuyruk, Code 128, mm ölçülü kopya önizlemesi, toplu tarayıcı baskısı |
 | `#/kurlar` | Mağaza | `sayfalar/Kurlar.tsx`, `kurlar.css`, `KurSeridi.tsx`, `kurDegisimi.ts` | Altın/döviz alış-satış tablosu, gerçek geçmiş grafikleri, kaynak/zaman/hata, yenileme, elle satır düzenleme |
 | `#/sayim` | Mağaza | `sayfalar/Sayim.tsx` | Sayım açma, barkod/miktar, karşılaştırma, onay/iptal |
 | `#/muhasebe` | Muhasebe | `sayfalar/Muhasebe.tsx` | Diğer muhasebe bölümlerine görselli bağlantılar |
-| `#/cariler` | Muhasebe | `sayfalar/Cariler.tsx`, `CariMutabakatPaneli.tsx` | Cari kartlar, defter, al/ver, açılış, mahsup ve vade |
-| `#/kasa` | Muhasebe | `sayfalar/Kasa.tsx` | Kasa hareketleri, açılış, gün sonu |
+| `#/cariler` | Muhasebe | `sayfalar/Cariler.tsx`, `CariMutabakatPaneli.tsx`, `muhasebe.css` | Kişi ödeme/teslim/kalan özeti, tahsilat anında kısmi borç tahsisi, ekstre/açık kalem/açılış sekmeleri ve vade |
+| `#/kasa` | Muhasebe | `sayfalar/Kasa.tsx`, `muhasebe.css` | Tarihli kasa/banka/net satış özeti, hareketler, ana kasa sayımı ve beklenen bakiye onayı |
 | `#/hesaplar` | Muhasebe | `sayfalar/Muhasebe.tsx` → `ParaHesapPaneli.tsx` | Kasa/banka kartları, desteklenen birimler, transfer |
 | `#/pos` | Muhasebe | `sayfalar/Muhasebe.tsx` → `PosPaneli.tsx` | Terminal, komisyon/bloke/taksit, POS bekleyen alacağı ve banka yatışı kayıtları; fiziksel banka çekim entegrasyonu değildir |
 | `#/giderler` | Muhasebe | `sayfalar/Muhasebe.tsx` → `GiderPaneli.tsx`, `SabitGiderPaneli.tsx` | Gelir/gider sınıfları, işletme giderleri ve aylık planlar |
 | `#/malalisi` | Muhasebe | `sayfalar/MalAlisi.tsx`, `form.css` | Tedarikçi, borç birimi, tekil/parti alış ve maliyet |
 | `#/raporlar` | Muhasebe | `sayfalar/Raporlar.tsx`, `MaliyetRaporu.tsx`, `KarRaporu.tsx` | Has varlığı, altın pozisyonu, maliyet ve kâr |
 | `#/kapanis` | Muhasebe | `sayfalar/Muhasebe.tsx` → `KapanisPaneli.tsx` | Tarihli defter, kapanış ve yeniden açma |
-| `#/fisler` | Muhasebe | `sayfalar/Fisler.tsx`, `IadeFormu.tsx`, `DegisimFormu.tsx`, `BelgeEkleri.tsx` | Fiş geçmişi, ters fiş, iade/değişim, belge ekleri |
+| `#/fisler` | Muhasebe | `sayfalar/Fisler.tsx`, `FisCiktisi.tsx`, `fisYazdir.ts`, `IadeFormu.tsx`, `DegisimFormu.tsx`, `BelgeEkleri.tsx` | Fiş geçmişi, tarihsel ödenen/kalan, ödeme kanalları, önizleme/yazdırma, ters fiş, iade/değişim, belge ekleri |
 | `#/ayarlar` | Ortak | `sayfalar/Ayarlar.tsx`, `KullaniciPaneli.tsx`, `YedekPaneli.tsx` | Dükkân, ürün grupları/milyem, etiket, kur kaynakları, kullanıcılar ve yedekler |
 
 Giriş/ilk yönetici kurulumunun ayrı hash rotası yok: bütün uygulamayı **`KimlikKapisi.tsx`** sarar. Roller `src/shared/kimlik.ts`, sunucu denetimi `src/server/kimlik.ts`/`app.ts`. Arayüzde yönetici tüm sayfaları, muhasebe rolü Ayarlar dışındakileri, kasiyer Tezgâh/Kurlar'ı görür; esas yetki sunucudadır.
@@ -93,11 +95,12 @@ flowchart LR
 | Diğer saf iş kuralları | `src/shared/` | Alış, FIFO/rapor, iade, cari mahsup, kapanış, hesap, POS, gider, sayım |
 | Sayım / maliyet / cari / belge | `src/server/sayim.ts`, `partiMaliyeti.ts`, `cariMutabakat.ts`, `belgeEkleri.ts` | Özel kalıcılık bileşenleri |
 | Cari dönem / çıktı | `src/shared/cariEkstre.ts`, `src/server/cariEkstreDosyasi.ts`, `src/web/CariEkstrePaneli.tsx` | İstanbul fiş tarihi, devir/dönem/kapanış; ekran özeti doğrulanmış CSV/XLSX |
-| Kur akışı | `src/server/kurKaynagi.ts`, `doviz.ts`, `tcmb.ts`, `truncgil.ts`; `src/shared/bingolder.ts`, `kurCsv.ts`, `kur.ts` | Kaynak adaptörleri, periyot, doğrulama ve geçerlilik |
+| Kur akışı | `src/server/kurKaynagi.ts`, `doviz.ts`, `tcmb.ts`, `truncgil.ts`, `sarrafiye.ts`; `src/shared/bingolder.ts`, `kurCsv.ts`, `kur.ts`, `sarrafiye.ts` | Mevcut adaptörler/periyot/geçerlilik; Sarrafiye yalnız değişiklik yapmayan erişim denemesi, canlı aktarım tamamlanmadı |
+| Kişi ödeme / fiş çıktısı | `src/shared/cariOdemeOzeti.ts`, `src/web/FisCiktisi.tsx`, `fisYazdir.ts`, `fis.css` | Satış peşini ve sonraki farklı birimli para/altın teslimleri ayrı; güvenli mağaza işlem fişi, fiziksel baskı açık |
 | Yedek / ağ güvenliği | `src/server/yedek.ts`, `agGuvenligi.ts`, `src/web/YedekPaneli.tsx` | Saatlik tutarlı kopya, ikinci hedef, saklama/kurtarma; LAN için TLS zorunluluğu |
 | Demo | `src/server/ornekVeri.ts`, `ornekDoldur.ts` | Tek transaction, tekrar çoğaltmayan `[ÖRNEK]` paketi |
 
-API yolları kaynak dosyadan çıkarıldı: [91 endpoint'in tam listesi](api-yol-haritasi.json). Her öğe HTTP yöntemi, yol ve `app.ts` satırını içerir; UTF-8/LF satır sonlarıyla hesaplanan kaynak SHA-256 da kayıtlıdır. API dosyası değişirse bu envanteri güncelle. JSON'daki satır numaraları yalnız o kaynak sürümü içindir.
+API yolları kaynak dosyadan çıkarıldı: [93 endpoint'in tam listesi](api-yol-haritasi.json). Her öğe HTTP yöntemi, yol ve `app.ts` satırını içerir; UTF-8/LF satır sonlarıyla hesaplanan kaynak SHA-256 da kayıtlıdır. API dosyası değişirse bu envanteri güncelle. JSON'daki satır numaraları yalnız o kaynak sürümü içindir. Son iki ek: `/api/barkod/ara`, `/api/cariler/:id/odeme-ozeti`.
 
 Temel uç grupları: `/api/oturum*`, `/kullanicilar`, `/denetim`, `/durum`, `/ayarlar`, `/urunler*`, `/barkod*`, `/kurlar*`, `/cariler*`, `/fis/*`, `/fisler`, `/sayimlar*`, `/para-hesaplari*`, `/pos/*`, `/gider-kategorileri*`, `/sabit-giderler*`, `/rapor`, `/maliyet-raporu`, `/kar-raporu`, `/gunsonu`, `/kapanislar`, `/tarihli-defter`, `/yedekler*`. Bu kısa listede yollar `/api` öneki altında değerlendirilir; tam imzalar JSON'dadır.
 
@@ -117,7 +120,7 @@ WOLVOX araştırması için resmî [konu başlıklarına ayrılmış yardım/vid
 - Tezgâhta ürünler ortak tabloda; altta temizleme/toplam/Ödemeye geç. Ödeme pencere içinde, büyük yöntem düğmeleri ve sabit başlık/alt işlem alanıyla. Küçük ekranda pencere içeriği tek sütun.
 - Gerçek ürün fotoğrafı eklemek şu an hedef değil. Temsili takı görselleri gerçek stok parçasının fotoğrafı gibi sunulmaz.
 
-CSS giriş sırası `main.tsx`: `stil.css` → `tasarim.css` → `piyasa.css` → `form.css` → `calisma.css` → `kurlar.css` → `gorseller.css` → `tezgah.css`. Genel token/layout, form, ürün/etiket, kur, görsel ve satış değişikliklerini kendi dosyalarında yap; sonradan gelen override'ları dikkate al.
+CSS giriş sırası `main.tsx`: `stil.css` → `tasarim.css` → `piyasa.css` → `form.css` → `calisma.css` → `kurlar.css` → `gorseller.css` → `tezgah.css` → `muhasebe.css`. `FisCiktisi.tsx` ayrıca `fis.css` yükler. Genel token/layout, form, ürün/etiket, kur, görsel ve satış değişikliklerini kendi dosyalarında yap; sonradan gelen override'ları dikkate al.
 
 ## Görsellerin yeri
 
@@ -152,6 +155,8 @@ Kullanıcı isteğiyle önceden beş `[ÖRNEK]` ürün (dört stokta, biri satı
 
 ## Doğrulama kaydı ve ilgili testler
 
+9 Ekim 2026, Node v24.18.1: `npm run build` başarılı; `npm test` **52 dosya / 370 test başarılı**, 48,41 saniye, en çok 2 işçi ve değişmeyen süre sınırları. Yeni ödeme/fiş/kısmi barkod/muhasebe/kasa onayı/kur erişim testleri [40 numaralı kayıtta](40-odeme-fis-ve-muhasebe-duzenlemesi.md). Canlı veri/sunucu yeniden başlatılmadı; tarayıcı pikseli, mobil klavye, fiziksel cihazlar, saha ve Sarrafiye fiyat eşleşmesi doğrulanmış sayılmaz. Aşağıdaki 8 Ekim kanıtları o sürüme aittir.
+
 8 Ekim 2026, Node v24.18.1:
 
 - `npm run build` başarılı. Giriş JS 293,41 kB; giriş + varsayılan ürün ekranı 392,19 kB; bütün JS 558,27 kB. 500 kB tek parça uyarısı kalktı; gerçek cihaz açılış süresi ölçülmedi. Yöntem ve gzip ayrımı [35 numaralı kayıtta](35-js-bolumleme-ve-yukleme-dayanikliligi.md).
@@ -172,6 +177,8 @@ Kullanıcı isteğiyle önceden beş `[ÖRNEK]` ürün (dört stokta, biri satı
 Bu kayıt test edilen sürümün kanıtıdır. Yeni kod değişikliğinde uygun kapsamı tekrar doğrula; her yeni sohbette kaynak envanterini ve başarılı bütün testleri nedensiz tekrar üretme. DOM/API sonucu piksel doğrulaması değildir.
 
 ## Açık işler ve karar sınırı
+
+9 Ekim 2026: [40 numaralı teslim](40-odeme-fis-ve-muhasebe-duzenlemesi.md) ödeme/not/kişi/fiş/barkod ve muhasebe düzenlemelerini içerir. 39 numaralı ikinci kullanım ihtiyacı (normal tahsilatta aynı birimli borca tahsis) giderildi; HAS–TL dönüşümlü kapama ve hurda ticari sonuç modeli ayrı açık işlerdir. Bildirilen canlı nakit/POS onay sorununun kesin nedeni yeniden üretilmedi; kod/DOM/API satış testleri ve görünür alan doğrulaması eklenmiştir. Sarrafiye özel katsayıları 403 nedeniyle okunamıyor, tam kur geçişi engelli. Canlı temel fiyatın bulunması Bingöl fiyat eşleşmesi kanıtı değildir. Gerçek tarayıcı/mobil/fiziksel/saha doğrulaması ve çalışan süreçte bu sürümün etkinliği ayrıca açık.
 
 8 Ekim 2026 ilk iş günü incelemesi: [39 numaralı kayıt](39-kuyumcu-is-gunu-senaryolari-ve-bulgular.md) ve `tests/kuyumcu-is-gunu.test.ts` eklendi. İki günlük alış/karma satış/tahsilat/POS/iade/kapanış zincirinde bağımsız tutarlar eşleşti; iade ürününün yeniden satış maliyeti korundu. Üç somut kapsam/kullanım ihtiyacı: HAS borcunu gerçek TL tahsilatla kapayacak dönüşüm komutu yok; normal Al/ver formu borç tahsisini ikinci mahsup işlemine bırakıyor; hurda toptancı çıkışı stok/HAS hesabında izleniyor ama ticari satış/maliyet sonucunu kapsamıyor. Hesap hatasıyla eksik akış ayrıldı. 7 dosya/70 test (ilk dört senaryo dahil), son yeni dosyada 5/5 senaryo ve typecheck başarılı. Üretim kodu/canlı veri değişmedi; tam paket/build yeniden çalıştırılmadı, saha/tarayıcı kanıtı yok.
 
@@ -217,6 +224,7 @@ Araştırma anında etiket önizleme/baskı hesabı farklıydı ve uzun barkod g
 - **37:** Kullanıcı eski Logo referansını bıraktı; WOLVOX Cloud + Paraşüt/Zoho/QuickBooks/Xero resmî kaynak haritası ve ortak görevle güncel arayüz araştırma yöntemi. Canlı karşılaştırma henüz tamamlanmadı.
 - **38:** Kuyumcu için koşullu yeterlilik, ön muhasebe/resmî muhasebe ayrımı, tarihsel maliyet/has/ekonomik sonuç sınırları, ihtiyaç temelli kapsam ve paralel pilot ölçütleri. Salt araştırma; saha verimi henüz ölçülmedi.
 - **39:** Beş çalıştırılmış API/bellek içi iş günü senaryosu; temel zincir hesapları, HAS–TL kapama eksikliği, ayrı tahsis işlemi ve hurda ticari sonuç sınırı. Üretim kodu değişmedi; saha verimi ölçülmedi.
+- **40:** Parçalı ödeme/kişi/not, hızlı cariyle atomik borç, kalıcı fiş çıktısı, kısmi barkod listesi, tahsilatta borca tahsis, kişi ödeme özeti ve muhasebe/kasa/kapanış düzeni. Sarrafiye canlı kur geçişi erişim engeli nedeniyle tamamlanmadı; kaynak kanıtı ek araştırma kaydında.
 - **27:** son Tezgâh tasarımının ve modal davranışının ayrıntısı.
 - **26 + görsel manifesti:** üretim planı, kaynaklar ve yerleşim.
 - **25:** mühendislik sorunlarının kanıtları ve kapanış koşulları; renk/test sayısı gibi tarihsel bölümler için bu devri esas al.

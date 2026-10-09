@@ -41,7 +41,7 @@
 .satis-sepet-toplami > strong { font-size: 24px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .satis-odemeye-gec { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; padding-inline: 28px; }
 .satis-odemeye-gec .simge-svg { width: 18px; height: 18px; }
-.satis-odeme-penceresi { width: calc(100% - 48px); max-width: 960px; max-height: 88dvh; padding: 0; border: 0; border-radius: 14px; background: var(--kart); color: var(--yazi); box-shadow: 0 20px 80px #20242e40; }
+.satis-odeme-penceresi { width: calc(100% - 48px); max-width: 960px; max-height: 88dvh; overflow: hidden; padding: 0; border: 0; border-radius: 14px; background: var(--kart); color: var(--yazi); box-shadow: 0 20px 80px #20242e40; }
 .satis-odeme-penceresi::backdrop { background: #25293180; backdrop-filter: blur(3px); }
 .satis-odeme-alani { margin: 0; padding: 0; }
 .satis-odeme-alani > fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -51,7 +51,8 @@
 .satis-pencere-basligi span { display: block; color: var(--soluk); font-size: 12px; margin-top: 5px; }
 .satis-pencere-basligi .simge-dugme { font-size: 26px; min-width: 42px; min-height: 42px; }
 .satis-pencere-govdesi { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; padding: 0 28px 20px; min-height: 0; overflow: hidden; }
-.satis-odeme-girisleri, .satis-odeme-sonucu { min-width: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.satis-odeme-girisleri, .satis-odeme-sonucu { min-width: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.satis-odeme-girisleri::-webkit-scrollbar, .satis-odeme-sonucu::-webkit-scrollbar, .satis-pencere-govdesi::-webkit-scrollbar { display: none; }
 .satis-odeme-girisleri { padding-right: 6px; }
 .satis-odeme-sonucu { background: var(--gumus); border-radius: 10px; padding: 22px; }
 .satis-toplam { margin-bottom: 20px; }
@@ -105,13 +106,27 @@
 .satis-sonucu { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; border: 0; border-radius: 8px; font-size: 13px; }
 .satis-sonucu > .simge-svg { width: 24px; height: 24px; flex: 0 0 auto; color: var(--yesil); }
 .satis-sonucu span { display: block; font-size: 12px; margin-top: 5px; }
+.satis-sonucu > .dugmeler { margin-left: auto; flex-wrap: wrap; }
+.satis-sonucu a { font-size: 12px; }
+.satis-musteri-bilgisi { margin-bottom: 16px; }
+.satis-vadeli-secim > button { width: 100%; }
+.satis-odeme-alani textarea { width: 100%; min-height: 64px; resize: vertical; }
+.barkod-arama { margin: -8px 0 20px; padding: 6px; background: var(--kart); border: 1px solid var(--gumus); border-radius: 10px; }
+.barkod-arama ul { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }
+.barkod-arama li + li { border-top: 1px solid var(--gumus); }
+.barkod-arama button { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 16px; border: 0; background: transparent; text-align: left; padding: 12px; }
+.barkod-arama button:hover, .barkod-arama button[aria-selected="true"] { background: var(--altin-acik); }
+.barkod-arama button > span:last-child { text-align: right; flex: 0 0 auto; color: var(--soluk); font-size: 12px; }
+.barkod-arama strong { display: block; font-size: 13px; }
+.barkod-arama small { display: block; margin-top: 4px; color: var(--soluk); font-size: 11px; }
+.barkod-arama p { font-size: 12px; color: var(--soluk); margin: 10px 12px; }
 
 .satis-odeme-penceresi .satis-hizli-odemeler button { min-height: 96px; font-size: 14px; gap: 12px; }
 .satis-odeme-penceresi .satis-hizli-odemeler .simge-svg { width: 28px; height: 28px; }
 @media (max-width: 760px) {
   .satis-odeme-penceresi { width: calc(100% - 24px); max-height: 94dvh; }
   .satis-pencere-duzeni { max-height: 94dvh; }
-  .satis-pencere-govdesi { display: block; overflow-y: auto; padding: 0 18px 18px; }
+  .satis-pencere-govdesi { display: block; overflow-y: auto; scrollbar-width: none; padding: 0 18px 18px; }
   .satis-odeme-girisleri, .satis-odeme-sonucu { overflow: visible; scrollbar-gutter: auto; }
   .satis-odeme-girisleri { padding: 0; }
   .satis-odeme-sonucu { margin-top: 16px; padding: 18px; }

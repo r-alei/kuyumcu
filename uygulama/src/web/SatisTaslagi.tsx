@@ -11,10 +11,11 @@ export interface OdemeSatiri { posTerminalId?: string; taksit?: number; hesapId?
 interface Taslak {
   sepet: SepetSatiri[]; hurdalar: HurdaSatiri[]; odemeler: OdemeSatiri[];
   cariId: string; kalanBirimi: 'TRY' | 'HAS'; paraUstuHesapId?: string;
+  musteriAd: string; musteriTelefon: string; aciklama: string; hizliCari: boolean;
   bekleyenSatis?: SatisGirdisi;
 }
-const bos = (): Taslak => ({ sepet: [], hurdalar: [], odemeler: [], cariId: '', kalanBirimi: 'TRY' });
-const dolu = (t: Taslak) => !!(t.sepet.length || t.hurdalar.length || t.odemeler.length || t.cariId || t.bekleyenSatis);
+const bos = (): Taslak => ({ sepet: [], hurdalar: [], odemeler: [], cariId: '', kalanBirimi: 'TRY', musteriAd: '', musteriTelefon: '', aciklama: '', hizliCari: false });
+const dolu = (t: Taslak) => !!(t.sepet.length || t.hurdalar.length || t.odemeler.length || t.cariId || t.musteriAd || t.musteriTelefon || t.aciklama || t.hizliCari || t.bekleyenSatis);
 const anahtar = (kullaniciId: string) => 'kuyumcu-satis-taslagi-v1:' + kullaniciId;
 const metin = (s: unknown): s is string => typeof s === 'string' && s.length <= 500;
 function oku(id: string): Taslak {
@@ -22,9 +23,11 @@ function oku(id: string): Taslak {
     const ham=sessionStorage.getItem(anahtar(id)) ?? 'null';if(ham.length>1_000_000)throw new Error('Taslak boyutu geçersiz');
     const kayit = JSON.parse(ham);
     if (!kayit) return bos();
-    const t = kayit.taslak as Taslak;
+    // Önceki taslaklar yeni isteğe bağlı müşteri/not alanları olmadan da sürer.
+    const t = { ...bos(), ...kayit.taslak } as Taslak;
     if (kayit.surum !== 1 || !Number.isFinite(kayit.zaman) || kayit.zaman > Date.now() || !t || (Date.now()-kayit.zaman > 8*3600_000 && !t.bekleyenSatis) ||
       !['TRY','HAS'].includes(t.kalanBirimi) || !metin(t.cariId) || (t.paraUstuHesapId !== undefined && !metin(t.paraUstuHesapId)) ||
+      !metin(t.musteriAd) || t.musteriAd.length > 100 || !metin(t.musteriTelefon) || t.musteriTelefon.length > 50 || !metin(t.aciklama) || typeof t.hizliCari !== 'boolean' ||
       ![t.sepet,t.hurdalar,t.odemeler].every(a=>Array.isArray(a)&&a.length<=200) ||
       !t.sepet.every(s=>s?.urun && metin(s.urun.id) && metin(s.urun.barkod) && metin(s.urun.ad) && ['tekil','adet','gram'].includes(s.urun.tur) && D(s.urun.miktar).gte(0) && s.fiyat && metin(s.fiyat.tutar) && D(s.fiyat.tutar).gt(0) && Number.isFinite(s.miktar) && s.miktar>0) ||
       !t.hurdalar.every(h=>h&&[h.ayar,h.gram,h.milyem].every(metin)) ||

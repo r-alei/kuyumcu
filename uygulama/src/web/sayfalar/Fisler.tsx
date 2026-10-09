@@ -8,6 +8,8 @@ import { BelgeEkleri } from '../BelgeEkleri';
 import { DegisimFormu } from '../DegisimFormu';
 import type { OlcuDuzeltmesi } from '../../shared/urunOlcu';
 import { gramYaz, hasYaz } from '../ortak';
+import { FisCiktisi, SatisFisDetayi, satisFisOdemeBilgisi } from '../FisCiktisi';
+import { D } from '../../shared/sayi';
 
 interface FisOzeti {
   degisimId?: string | null;
@@ -33,6 +35,15 @@ export function Fisler() {
   const liste = useVeri(() => api<{kayitlar:FisOzeti[];toplam:number;sayfa:number;sayfaAdedi:number}>(`/fisler?limit=50&sayfa=${sayfa}${tarih ? `&baslangic=${tarih}` : ''}${bitis ? `&bitis=${bitis}` : ''}${fisNo ? `&no=${fisNo}` : ''}`), [tarih,bitis,fisNo,sayfa]);
   const [acik, setAcik] = useState<string | null>(null);
   const detay = useVeri(() => (acik ? api<Fis>(`/fis/${acik}`) : Promise.resolve(null)), [acik]);
+  const [ciktiFis, setCiktiFis] = useState<Fis | null>(null);
+  const [ciktiYukleniyor, setCiktiYukleniyor] = useState(false);
+
+  async function fisGoster(id: string) {
+    setCiktiYukleniyor(true);
+    try { setCiktiFis(await api<Fis>(`/fis/${id}`)); }
+    catch (e) { bildir((e as Error).message, 'hata'); }
+    finally { setCiktiYukleniyor(false); }
+  }
 
   async function iptal(f: FisOzeti) {
     const neden = prompt(`${f.degisimId ? 'Bağlı değişimin iade ve satış fişleri birlikte' : 'Fiş #'+f.no} iptal edilecek. Tüm hareketlerin tersi kaydedilir, asıl fiş silinmez.\n\nİptal nedeni:`);
@@ -85,6 +96,7 @@ export function Fisler() {
                 <th>Tür</th>
                 <th>Cari / açıklama</th>
                 <th className="sag">Tutar</th>
+                <th className="sag">Ödeme · satış anı</th>
                 <th />
               </tr>
             </thead>
@@ -101,11 +113,15 @@ export function Fisler() {
                       {f.tersFisId && <small className="kirmizi-yazi">İptal edildi</small>}
                     </td>
                     <td>
-                      {f.cariAd ?? (f.tur === 'satis' ? 'Perakende' : '—')}
+                      {f.ozet.musteri?.ad ?? f.cariAd ?? (f.tur === 'satis' ? 'Perakende' : '—')}
                       <small>{f.aciklama}</small>
                     </td>
                     <td className="sag tutar">{tutar(f)}</td>
+                    <td className="sag">{f.tur === 'satis' ? <><span>{tlYaz(satisFisOdemeBilgisi(f).yeniOdemeTL)} alındı</span>{D(satisFisOdemeBilgisi(f).iadeKarsiligiTL).gt(0) && <small>{tlYaz(satisFisOdemeBilgisi(f).iadeKarsiligiTL)} iade karşılığı</small>}<small>{f.ozet.kalanYazilan ? `${miktarYaz(f.ozet.kalanYazilan.birim, D(f.ozet.kalanYazilan.miktar).abs().toString())} ${D(f.ozet.kalanYazilan.miktar).lt(0) ? 'müşteri alacağı' : 'kalan'}` : 'Kalan yok'}{D(String(f.ozet.paraUstu ?? '0')).gt(0) ? ` · ${tlYaz(f.ozet.paraUstu)} para üstü` : ''}</small></> : '—'}</td>
                     <td className="sag">
+                      <div className="dugmeler">
+                      <button onClick={e => { e.stopPropagation(); setAcik(acik === f.id ? null : f.id); }} aria-expanded={acik === f.id}>Ayrıntı</button>
+                      {f.tur === 'satis' && <button disabled={ciktiYukleniyor} onClick={e => { e.stopPropagation(); void fisGoster(f.id); }}>Fişi göster</button>}
                       {!f.tersFisId && f.tur !== 'ters' && (
                         <button
                           className="tehlike"
@@ -117,11 +133,13 @@ export function Fisler() {
                           {f.degisimId ? 'Değişimi iptal et' : 'İptal et'}
                         </button>
                       )}
+                      </div>
                     </td>
                   </tr>
                   {acik === f.id && detay.veri?.id === f.id && (
                     <tr key={f.id + '-d'} className="detay-satir">
-                      <td colSpan={5}>
+                      <td colSpan={6}>
+                        <SatisFisDetayi fis={detay.veri} />
                         <div className="iki-kolon">
                           <div>
                             <h3>Defter hareketleri</h3>
@@ -177,6 +195,7 @@ export function Fisler() {
         )}
         {liste.veri && <div className="dugmeler" aria-label="Fiş sayfaları"><span>{liste.veri.toplam} fiş · Sayfa {liste.veri.sayfa} / {liste.veri.sayfaAdedi}</span><button disabled={liste.veri.sayfa<=1} onClick={()=>{setSayfa(liste.veri!.sayfa-1);setAcik(null);}}>Önceki</button><button disabled={liste.veri.sayfa>=liste.veri.sayfaAdedi} onClick={()=>{setSayfa(liste.veri!.sayfa+1);setAcik(null);}}>Sonraki</button></div>}
       </section>
+      {ciktiFis && <FisCiktisi fis={ciktiFis} onKapat={() => setCiktiFis(null)} />}
     </>
   );
 }

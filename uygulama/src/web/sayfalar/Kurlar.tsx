@@ -93,12 +93,12 @@ export function Kurlar() {
     </div>} />
     <details className="kur-kaynak-ozeti"><summary>Kaynak bilgisi</summary>
       <p><strong>Döviz</strong> {dovizOtomatik ? <>{canliDoviz ? 'Trunçgil · Serbest piyasa' : 'TCMB günlük gösterge'} · Son kontrol: {zamanYaz(durum.dovizKaynak?.sonBasari)}</> : 'Elle giriş / seçili CSV kaynağı'}</p>
-      <p><strong>Altın</strong> {durum.ayarlar.kurKaynagi.tur === 'bingolder' ? 'Bingöl Kuyumcular Derneği' : altinOtomatik ? 'CSV kaynağı' : 'Elle giriş'} {altinOtomatik && <>· Son okuma: {zamanYaz(durum.kaynak.sonBasari)}</>}</p>
+      <p><strong>Altın</strong> {durum.ayarlar.kurKaynagi.tur === 'bingolder' ? 'Bingöl Derneği · eski Google tablo kaynağı' : altinOtomatik ? 'CSV kaynağı' : 'Elle giriş'} {altinOtomatik && <>· Son başarılı okuma: {zamanYaz(durum.kaynak.sonBasari)} · Son deneme: {zamanYaz(durum.kaynak.sonDeneme)}</>}</p>
       {tcmb && <small>TCMB iş günlerinde günlük bülten yayımlar. Tatillerde son bülten tarihi korunur; 7 günden eski bülten işlemde kabul edilmez. Altın ve elle girilen kurlarda sınır {durum.ayarlar.kurMaxDakika} dakikadır.</small>}
       {canliDoviz && <small>Kaynak 30 saniyede bir kontrol edilir. Kaynak zamanı tablodadır; tekrar okumak bu zamanı yenilemez. İşlemde kabul edilen veri yaşı en fazla {Math.min(10, durum.ayarlar.kurMaxDakika)} dakikadır.</small>}
     </details>
     {dovizOtomatik && durum.dovizKaynak?.hata && <p role="alert" className="kirmizi-yazi">{durum.dovizKaynak.hata} Son kayıtlı değerler gösteriliyor.</p>}
-    {altinOtomatik && durum.kaynak.hata && <p role="alert" className="kirmizi-yazi">{durum.kaynak.hata}</p>}
+    {altinOtomatik && durum.kaynak.hata && <p role="alert" className="kirmizi-yazi">{durum.kaynak.hata} Son kayıtlı değerler ve tarihleri gösteriliyor.</p>}
     <div className="kur-filtreler" aria-label="Kur türü">{(['hepsi', 'altin', 'doviz'] as const).map(f => <button key={f} aria-pressed={filtre === f} onClick={() => setFiltre(f)}>{f === 'hepsi' ? 'Tümü' : f === 'altin' ? 'Altın' : 'Döviz'}</button>)}</div>
     {duzenle && <div className="kur-duzenleme-notu">Yalnız değiştirdiğiniz satırlar kaydedilir. {dovizOtomatik && <>USD/EUR {canliDoviz ? 'Trunçgil' : 'TCMB'} kaynağından gelir; elle giriş için <a href="#/ayarlar">döviz kaynağını</a> değiştirin.</>}</div>}
     <div className="kur-tablo-kapsayici"><table className="kur-piyasa-tablosu">

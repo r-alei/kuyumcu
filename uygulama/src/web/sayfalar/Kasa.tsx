@@ -1,11 +1,11 @@
 // Kasa: güncel bakiye, gelir/gider/açılış, gün sonu ve sayım karşılaştırması.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KASA_TURLERI, type KasaGirdisi } from '../../shared/fis';
-import { D, trSayiMetni } from '../../shared/sayi';
+import { D, hassasiyetKontrol, negatifOlmayan } from '../../shared/sayi';
 import { BIRIMLER, PARA_BIRIMLERI, type BirimKod } from '../../shared/tipler';
 import { api } from '../api';
 import type { ParaHesabi } from '../../shared/paraHesabi';
-import { Alan, Baslik, Bos, Kart, miktarYaz, tlYaz, useBildirim, useVeri } from '../ortak';
+import { Alan, Baslik, Bos, miktarYaz, tlYaz, useBildirim, useVeri } from '../ortak';
 
 interface GunSonu {
   hesapAdlari:Record<string,string>;
@@ -35,9 +35,15 @@ export function Kasa() {
   const [surum,setSurum]=useState(0);
   const hesaplar=useVeri(()=>api<ParaHesabi[]>('/para-hesaplari'),[surum]);
   const [sayilan, setSayilan] = useState('');
+  const [sayimAciklama, setSayimAciklama] = useState('');
+  const [mesgul, setMesgul] = useState(false);
+  const [hareketAcik, setHareketAcik] = useState(false);
+  useEffect(() => { setSayilan(''); setSayimAciklama(''); }, [tarih]);
 
   async function kaydet(e: React.FormEvent) {
     e.preventDefault();
+    if (mesgul) return;
+    setMesgul(true);
     try {
       const fis = await api('/fis/kasa', { govde: f });
       bildir(`Fiş #${fis.no} kaydedildi.`);
@@ -45,49 +51,59 @@ export function Kasa() {
       gs.yenile();setSurum(s=>s+1);
     } catch (err) {
       bildir((err as Error).message, 'hata');
-    }
+    } finally { setMesgul(false); }
   }
 
-  const g = gs.veri;
+  const g = gs.veri?.tarih === tarih && !gs.hata ? gs.veri : null;
   const beklenenTl = D(g?.guncelAnaKasa.TRY ?? '0');
-  const fark = (() => {
-    const m = sayilan ? trSayiMetni(sayilan) : null;
-    return m === null ? null : D(m).minus(beklenenTl);
+  const sayimKontrol = (() => {
+    if (!sayilan) return { miktar: null, hata: null };
+    try { return { miktar: hassasiyetKontrol(negatifOlmayan(sayilan, 'Sayılan tutar'), 2, 'Sayılan tutar'), hata: null }; }
+    catch (err) { return { miktar: null, hata: (err as Error).message }; }
   })();
+  const fark = sayimKontrol.miktar?.minus(beklenenTl) ?? null;
 
   async function farkiIsle() {
     if(tarih!==bugun()){bildir('Sayım farkı bugüne yazılır; önce bugünü seçin.','hata');return;}
-    if (!fark || fark.isZero()) return;
+    if (mesgul || !g || !fark || fark.isZero()) return;
+    if (!sayimAciklama.trim()) { bildir('Sayım farkı için gerekçe yazın.', 'hata'); return; }
+    setMesgul(true);
     try {
-      await api('/fis/kasa', { govde: { tur: 'duzeltme', hesap: 'KASA', birim: 'TRY', miktar: fark.toFixed(2), aciklama: `Kasa sayımı (${tarih})` } });
+      await api('/fis/kasa', { govde: { tur: 'duzeltme', hesap: 'KASA', birim: 'TRY', miktar: fark.toFixed(2), beklenenBakiye: beklenenTl.toFixed(2), aciklama: `Kasa sayımı (${tarih}) · ${sayimAciklama.trim()}` } });
       bildir('Sayım farkı kasaya işlendi.');
       setSayilan('');
+      setSayimAciklama('');
       gs.yenile();setSurum(s=>s+1);
     } catch (err) {
       bildir((err as Error).message, 'hata');
-    }
+      gs.yenile();
+    } finally { setMesgul(false); }
   }
 
   return (
-    <>
-      <Baslik baslik="Kasa ve gün sonu" sag={<input type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />} />
+    <div className="muhasebe-sayfasi kasa-sayfasi">
+      <Baslik baslik="Kasa ve gün sonu" sag={<div className="muhasebe-araclar"><a className="muhasebe-kisa-yol" href="#/fisler">Fiş geçmişi</a><a className="muhasebe-kisa-yol" href="#/kapanis">Dönem kapanışı</a><button className="birincil" aria-expanded={hareketAcik} onClick={() => setHareketAcik(x => !x)}>{hareketAcik ? 'Hareket formunu kapat' : '+ Kasa hareketi'}</button></div>} />
+      <div className="muhasebe-arac-cubugu"><label>Rapor tarihi<input aria-label="Gün sonu tarihi" type="date" value={tarih} disabled={mesgul} onChange={(e) => setTarih(e.target.value)} /></label><button type="button" disabled={mesgul || tarih === bugun()} onClick={() => setTarih(bugun())}>Bugün</button><span>{tarih === bugun() ? 'Bugünün hareketleri' : 'Seçilen tarihteki defter bakiyesi'}</span><button type="button" disabled={mesgul} onClick={gs.yenile}>Yenile</button></div>
+      {gs.hata && <div className="uyari" role="alert">{gs.hata}<button onClick={gs.yenile}>Tekrar dene</button></div>}
+      {!g && !gs.hata && <p className="muhasebe-yuzey" role="status">Gün sonu raporu yükleniyor…</p>}
 
       {g && (
-        <div className="kartlar">
-          {PARA_BIRIMLERI.map((b) => (
-            <Kart key={b} etiket={`Kasa toplamı · ${BIRIMLER[b].ad} · ${tarih}`} deger={miktarYaz(b, g.tarihSonuKasa[b] ?? '0')} alt={g.tarihSonuBanka[b] ? `Banka: ${miktarYaz(b, g.tarihSonuBanka[b])}` : undefined} vurgu={b === 'TRY'} />
-          ))}
-          <Kart etiket={`Net satış (${g.tarih})`} deger={tlYaz(g.satisToplam)} alt={`Brüt: ${tlYaz(g.brutSatisToplam)} · Satış iptali: ${tlYaz(g.iptalSatisToplam)} · İade: ${tlYaz(g.iadeSatisToplam)} · ${g.satisAdedi} satış · ${g.fisAdedi} fiş`} />
+        <div className="muhasebe-ozet-grid">
+          <section className="muhasebe-ozet-karti altin"><span>Kasa bakiyesi · {tarih}</span><strong>{tlYaz(g.tarihSonuKasa.TRY ?? '0')}</strong><div className="muhasebe-doviz">{PARA_BIRIMLERI.filter(b => b !== 'TRY').map(b => <span key={b}>{miktarYaz(b, g.tarihSonuKasa[b] ?? '0')}</span>)}</div></section>
+          <section className="muhasebe-ozet-karti"><span>Banka bakiyesi · {tarih}</span><strong>{tlYaz(g.tarihSonuBanka.TRY ?? '0')}</strong><div className="muhasebe-doviz">{PARA_BIRIMLERI.filter(b => b !== 'TRY').map(b => <span key={b}>{miktarYaz(b, g.tarihSonuBanka[b] ?? '0')}</span>)}</div></section>
+          <section className="muhasebe-ozet-karti"><span>Net satış · {g.satisAdedi} satış</span><strong>{tlYaz(g.satisToplam)}</strong><small>Brüt {tlYaz(g.brutSatisToplam)} · İptal {tlYaz(g.iptalSatisToplam)} · İade {tlYaz(g.iadeSatisToplam)}</small></section>
+          <section className="muhasebe-ozet-karti"><span>Kaydedilen işlemler</span><strong>{g.fisAdedi} fiş</strong><a href="#/fisler">İşlem geçmişine git →</a></section>
         </div>
       )}
 
-      <div className="iki-kolon">
-        <section className="panel">
-          <h2>Gün sonu · {tarih}</h2>
-          {!g || !Object.keys(g.hesaplar).length ? (
+      <div className={`kasa-calisma${hareketAcik ? ' hareket-acik' : ''}`}>
+        <div>
+        {g && <section className="panel muhasebe-yuzey">
+          <div className="bolum-baslik"><h2>Hesap hareketleri</h2><span className="rozet notr">{tarih}</span></div>
+          {!Object.keys(g.hesaplar).length ? (
             <Bos>Bu tarihte kasa/banka hareketi yok.</Bos>
           ) : (
-            <table className="tablo">
+            <div className="tablo-kaydir"><table className="tablo">
               <thead>
                 <tr>
                   <th>Hesap</th>
@@ -110,29 +126,21 @@ export function Kasa() {
                   )),
                 )}
               </tbody>
-            </table>
+            </table></div>
           )}
-
-          <h3>Bugünün ana kasa sayımı (TL)</h3>{tarih!==bugun()&&<p className="aciklama">Geçmiş raporu görüntülüyorsunuz. Yeni sayım farkı yazmak için bugünü seçin.</p>}
-          <div className="satir-form">
-            <input inputMode="decimal" disabled={tarih!==bugun()} placeholder="Bugün sayılan nakit TL" value={sayilan} onChange={(e) => setSayilan(e.target.value)} />
-            <span className="satir-sonuc">
-              Beklenen {tlYaz(beklenenTl.toFixed(2))}
-              {fark && (
-                <>
-                  {' '}
-                  · Fark <strong className={fark.isZero() ? 'yesil-yazi' : 'kirmizi-yazi'}>{tlYaz(fark.toFixed(2))}</strong>
-                </>
-              )}
-            </span>
-            <button disabled={tarih!==bugun()||!fark || fark.isZero()} onClick={farkiIsle}>
-              Farkı işle
-            </button>
-          </div>
-        </section>
-
-        <form className="panel" onSubmit={kaydet}>
-          <h2>Bugüne kasa hareketi · {bugun()}</h2><p className="aciklama">Açılış ve sayım düzeltmesini burada kaydedin. İşletme hareketleri için <a href="#/giderler">Gelir ve giderler</a>, defteri kapatmak için <a href="#/kapanis">Dönem kapanışı</a> ekranını kullanın.</p>
+        </section>}
+        {g && <section className="panel muhasebe-yuzey kasa-sayim"><div className="bolum-baslik"><h2>Ana kasa sayımı</h2><span className="rozet notr">Bugün · TL</span></div>
+          {tarih !== bugun() ? <p className="aciklama">Geçmiş gün raporu açık. Güncel ana kasayı saymak için <button type="button" onClick={() => setTarih(bugun())}>Bugünü seç</button></p> : <>
+            <div className="kasa-sayim-ozet"><span>Defterdeki nakit<strong>{tlYaz(beklenenTl.toFixed(2))}</strong></span><span>Sayım farkı<strong className={fark?.isZero() ? 'yesil-yazi' : 'kirmizi-yazi'}>{fark ? tlYaz(fark.toFixed(2)) : '—'}</strong></span></div>
+            <form onSubmit={e => { e.preventDefault(); void farkiIsle(); }}><fieldset disabled={mesgul}><div className="izgara"><Alan etiket="Sayılan nakit (TL)"><input inputMode="decimal" required value={sayilan} onChange={e => setSayilan(e.target.value)} placeholder="Kasadaki gerçek tutar" /></Alan><Alan etiket="Farkın gerekçesi"><input required maxLength={400} value={sayimAciklama} onChange={e => setSayimAciklama(e.target.value)} placeholder="Farkı deftere yazacaksanız belirtin" /></Alan></div>
+              {sayimKontrol.hata && <p className="uyari" role="alert">{sayimKontrol.hata}</p>}
+              <div className="muhasebe-form-alt"><span>Farkı işlemek gerekçeli düzeltme fişi oluşturur.</span><button disabled={!fark || fark.isZero() || !sayimAciklama.trim()} className="birincil">{mesgul ? 'Kaydediliyor…' : 'Sayım farkını işle'}</button></div></fieldset></form>
+          </>}
+        </section>}
+        </div>
+        {hareketAcik && <form className="panel muhasebe-yuzey kasa-hareket-formu" onSubmit={kaydet}>
+          <div className="bolum-baslik"><h2>Kasa hareketi</h2><span className="rozet notr">Bugün · {bugun()}</span></div><p className="aciklama">Açılış ve gerekçeli düzeltme kaydedin. İşletme gelir ve giderleri <a href="#/giderler">Gelir ve giderler</a> ekranındadır.</p>
+          <fieldset disabled={mesgul || !hesaplar.veri || !!hesaplar.hata}>
           <div className="izgara">
             <Alan etiket="Tür">
               <select value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value as KasaGirdisi['tur'] })}>
@@ -144,7 +152,8 @@ export function Kasa() {
               </select>
             </Alan>
             <Alan etiket="Hesap">
-              <select value={f.hesap} onChange={e=>{const h=hesaplar.veri?.find(h=>h.id===e.target.value);setF({...f,hesap:e.target.value,birim:h?.birimler.includes(f.birim as any)?f.birim:h?.birimler[0]??'TRY',miktar:''});}}>
+              <select required value={f.hesap} onChange={e=>{const h=hesaplar.veri?.find(h=>h.id===e.target.value);setF({...f,hesap:e.target.value,birim:h?.birimler.includes(f.birim as any)?f.birim:h?.birimler[0]??'TRY',miktar:''});}}>
+                <option value="">Hesap seçin</option>
                 {(hesaplar.veri??[]).filter(h=>h.aktif).map(h=><option key={h.id} value={h.id}>{h.ad}</option>)}
               </select>
             </Alan>
@@ -161,14 +170,13 @@ export function Kasa() {
               <input value={f.miktar} onChange={(e) => setF({ ...f, miktar: e.target.value })} required inputMode="decimal" />
             </Alan>
             <Alan etiket="Açıklama">
-              <input value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} required placeholder="Örn. kira, elektrik, devir" />
+              <input maxLength={500} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} required placeholder="Örn. ilk açılış, sayım farkı gerekçesi" />
             </Alan>
           </div>
-          <div className="dugmeler sag">
-            <button className="birincil">Kaydet</button>
-          </div>
-        </form>
+          <div className="muhasebe-form-alt"><span>Yeni hareket bugünün defterine yazılır.</span><button className="birincil">{mesgul ? 'Kaydediliyor…' : 'Hareketi kaydet'}</button></div>
+          </fieldset>{hesaplar.hata && <div className="uyari" role="alert">{hesaplar.hata}<button type="button" onClick={hesaplar.yenile}>Hesapları tekrar yükle</button></div>}
+        </form>}
       </div>
-    </>
+    </div>
   );
 }

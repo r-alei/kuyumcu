@@ -28,7 +28,7 @@ beforeEach(() => {
   root = createRoot(host);
   vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(
     url === '/api/oturum' ? { gerekli: false, kurulum: false, kullanici: null } :
-    url === '/api/durum' ? durum : url === '/api/urunler' ? [urun] : []
+    url === '/api/durum' ? durum : url === '/api/urunler' ? [urun] : url.startsWith('/api/gunsonu?') ? { tarih: new URL(url, 'http://test').searchParams.get('tarih'), tarihSonuKasa: {}, tarihSonuBanka: {}, satisToplam: '0.00', fisAdedi: 0 } : []
   ), { status: 200 })));
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); sessionStorage.clear(); });
@@ -145,7 +145,7 @@ it('ilk açılışta ürün listesini, ürün kaydını ve ayrı muhasebe görü
   expect(host.querySelector('h1')?.textContent).toBe('Ürün ekle');
   expect(host.querySelector('input[placeholder="Otomatik"]')).not.toBeNull();
   await git('muhasebe');
-  expect(host.querySelector('h1')?.textContent).toBe('Hesaplar ve kayıtlar');
+  expect(host.querySelector('h1')?.textContent).toBe('Muhasebe');
   expect(host.querySelector('nav.yan a[href="#/giderler"]')).not.toBeNull();
   expect(host.querySelector('nav.yan a[href="#/urunekle"]')).toBeNull();
 });
@@ -272,8 +272,10 @@ it('tezgâh boş satırları atarken hurda/döviz tutarı ve has dönüşüm kur
   await tikla('+ Hurda ekle'); await tikla('+ Hurda ekle');
   await yaz(document.body.querySelectorAll<HTMLInputElement>('input[placeholder="Gram"]')[1], '1');
   await yaz(document.body.querySelectorAll<HTMLInputElement>('input[placeholder^="Milyem"]')[1], '1000');
-  await tikla('+ Parçalı / döviz ödeme'); await tikla('+ Parçalı / döviz ödeme');
+  await tikla('+ Ödeme satırı ekle'); await tikla('+ Ödeme satırı ekle');
+  await yaz(document.body.querySelectorAll<HTMLInputElement>('input[placeholder="Miktar"]')[0], '');
   const odeme = document.body.querySelectorAll('.odeme-bolumu .satir-form')[1];
+  await sec(odeme.querySelectorAll('select')[0], 'nakit');
   await sec(odeme.querySelectorAll('select')[1], 'USD');
   await yaz(odeme.querySelector('input[placeholder="Miktar"]')!, '100');
   await act(async () => { (document.body.querySelector('.satis-musteri summary') as HTMLElement).click(); });

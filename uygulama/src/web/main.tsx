@@ -11,6 +11,7 @@ import './calisma.css';
 import './kurlar.css';
 import './gorseller.css';
 import './tezgah.css';
+import './muhasebe.css';
 
 createRoot(document.getElementById('kok')!).render(
   <StrictMode>

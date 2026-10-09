@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { BIRIMLER, FIYAT_YONTEMLERI, KUR_KODLARI, ZIYNET_BIRIMLERI, type Ayarlar as AyarlarT, type FiyatYontemi, type KurKod } from '../../shared/tipler';
 import { api, type KaynakDurumu } from '../api';
 import { BINGOLDER_URL } from '../../shared/bingolder';
+import { SARRAFIYE_URL, SARRAFIYE_KAYNAK } from '../../shared/sarrafiye';
 import { Alan, Baslik, tlYaz, useBildirim, useDurum } from '../ortak';
 import { YedekPaneli } from '../YedekPaneli';
 import { KullaniciPaneli } from '../KullaniciPaneli';
@@ -13,6 +14,8 @@ export function Ayarlar() {
   const [a, setA] = useState<AyarlarT | null>(null);
   const [deneme, setDeneme] = useState<KaynakDurumu['satirlar'] | null>(null);
   const [deneniyor, setDeneniyor] = useState(false);
+  const [sarrafiyeHata, setSarrafiyeHata] = useState<string | null>(null);
+  const [sarrafiyeDeneniyor, setSarrafiyeDeneniyor] = useState(false);
 
   useEffect(() => {
     if (durum && !a) setA(structuredClone(durum.ayarlar));
@@ -48,6 +51,15 @@ export function Ayarlar() {
     } finally {
       setDeneniyor(false);
     }
+  }
+
+  async function sarrafiyeDene() {
+    setSarrafiyeDeneniyor(true); setSarrafiyeHata(null);
+    try {
+      await api('/kurlar/dene', { govde: { ...a!.kurKaynagi, tur: 'sarrafiye', url: SARRAFIYE_URL } });
+    } catch (e) {
+      setSarrafiyeHata((e as Error).message);
+    } finally { setSarrafiyeDeneniyor(false); }
   }
 
   const k = a.kurKaynagi;
@@ -178,12 +190,18 @@ export function Ayarlar() {
 
       <section className="panel">
         <h2>Kur kaynağı</h2>
+        <div className="kur-kaynak-adayi">
+          <div><strong>{SARRAFIYE_KAYNAK}</strong> · <a href={SARRAFIYE_URL} target="_blank" rel="noreferrer">Fiyat sayfası ↗</a></div>
+          <p>Yeni kaynağa otomatik geçiş için veri erişimi ve canlı fiyatların doğrulanması bekleniyor. Bağlantı testi mevcut kaynak seçimini veya kayıtlı fiyatları değiştirmez.</p>
+          <button type="button" onClick={sarrafiyeDene} disabled={sarrafiyeDeneniyor}>{sarrafiyeDeneniyor ? 'Erişim kontrol ediliyor…' : 'Sarrafiye veri erişimini dene'}</button>
+          {sarrafiyeHata && <p role="alert" className="kirmizi-yazi">{sarrafiyeHata}</p>}
+        </div>
         <div className="izgara">
           <Alan etiket="Altın / CSV kaynağı">
             <select value={k.tur} onChange={(e) => { setDeneme(null); guncelle((x) => { x.kurKaynagi.tur = e.target.value as typeof k.tur; if (e.target.value === 'bingolder') { x.kurKaynagi.url = BINGOLDER_URL; x.kurKaynagi.yenilemeDakika = 5; } }); }}>
               <option value="elle">Elle giriş</option>
               <option value="csv">Otomatik: yayınlanmış Google E-Tablo (CSV)</option>
-              <option value="bingolder">Bingöl Kuyumcular Derneği</option>
+              <option value="bingolder">Bingöl Derneği · eski Google tablo kaynağı</option>
             </select>
           </Alan>
           <Alan etiket="USD / EUR kaynağı" ipucu="Trunçgil: gün içi piyasa alış/satış, 30 saniyede bir kontrol; kaynak verisi en fazla 10 dakika eski olabilir. TCMB: günlük döviz alış/satış; bülten sınırı 7 gün. Her iki kaynak 4 haneyle aktarılır.">
@@ -198,7 +216,7 @@ export function Ayarlar() {
             <small>Bu aralık altın/CSV içindir. Döviz bağımsız kontrol edilir: Trunçgil 30 saniye, TCMB 1 dakika.</small>
           </Alan>
         </div>
-        {k.tur !== 'elle' && <Alan etiket={k.tur === 'bingolder' ? 'Dernek fiyat sayfası' : 'CSV bağlantısı'} ipucu={k.tur === 'bingolder' ? 'Sayfadaki Kur ve ziynet fiyatları alınır. Kur × katsayı hesabı ve 5 TL yuvarlaması uygulanır. Döviz aktarılmaz.' : "Google E-Tablolar → Dosya → Paylaş → Web'de yayınla → CSV. Çıkan bağlantıyı buraya yapıştırın."}>
+        {k.tur !== 'elle' && <Alan etiket={k.tur === 'bingolder' ? 'Eski Dernek fiyat sayfası' : 'CSV bağlantısı'} ipucu={k.tur === 'bingolder' ? 'Bu eski Google tablo kaynağıdır; bingol.sarrafiye.net canlı beslemesi değildir. Kur × katsayı hesabı ve 5 TL yuvarlaması uygulanır. Döviz aktarılmaz.' : "Google E-Tablolar → Dosya → Paylaş → Web'de yayınla → CSV. Çıkan bağlantıyı buraya yapıştırın."}>
           <div className="satir-form">
             <input value={k.tur === 'bingolder' ? BINGOLDER_URL : k.url} readOnly={k.tur === 'bingolder'} onChange={(e) => guncelle((x) => (x.kurKaynagi.url = e.target.value))} placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" />
             <button onClick={kaynakDene} disabled={!k.url || deneniyor}>

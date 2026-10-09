@@ -42,9 +42,18 @@ function tamsayiKontrol(birim: BirimKod, d: Decimal, alan: string) {
 // Satış (tezgâh)
 // ---------------------------------------------------------------------------
 
+export interface SatisMusterisi {
+  ad: string;
+  telefon?: string;
+}
+
 export interface SatisGirdisi {
   paraUstuHesapId?:string;
   cariId: string | null;
+  /** Borç oluşturmadan, işlem fişinde saklanacak müşteri bilgisi. */
+  musteri?: SatisMusterisi;
+  /** Pozitif kalan için satışla birlikte açılacak müşteri hesabı. */
+  hizliCari?: SatisMusterisi;
   kalemler: { urunId: string; miktar?: string; beklenenTutar?: string }[];
   hurdalar: { ayar: string; gram: string; milyem?: string; aciklama?: string; beklenenTutar?: string }[];
   odemeler: { posTerminalId?:string; taksit?:number; hesapId?: string; yontem: 'nakit' | 'banka' | 'pos'; birim: BirimKod; miktar: string; beklenenTutar?: string }[];
@@ -267,6 +276,8 @@ export function cariAcilisTaslagi(g: CariAcilisGirdisi): FisTaslagi {
 }
 
 export interface KasaGirdisi {
+  /** Sayım farkını kaydederken ekranda karşılaştırılan bakiye. */
+  beklenenBakiye?: string;
   tur: 'gelir' | 'gider' | 'acilis' | 'duzeltme';
   hesap: string;
   birim: BirimKod;

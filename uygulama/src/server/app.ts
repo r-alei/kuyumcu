@@ -115,6 +115,7 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   app.get('/api/cariler', async () => magaza.cariler());
   app.post('/api/cariler', async (i) => yaz(i, () => magaza.cariEkle(i.body as Govde)));
   app.get('/api/cariler/:id/mutabakat', async i => magaza.cariMutabakat((i.params as Govde).id));
+  app.get('/api/cariler/:id/odeme-ozeti', async i => magaza.cariOdemeOzeti((i.params as Govde).id));
   app.get('/api/cariler/:id', async (i) => { const q = i.query as Govde; return magaza.cariEkstre((i.params as Govde).id, q.baslangic, q.bitis); });
   app.get('/api/cariler/:id/ekstre/indir', async (i, r) => {
     const q = i.query as Govde, e = magaza.cariEkstre((i.params as Govde).id, q.baslangic, q.bitis);
@@ -173,6 +174,7 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   app.delete('/api/urunler/:id', async i => yaz(i, () => magaza.urunSil((i.params as Govde).id)));
   app.get('/api/urunler/:id', async (i) => magaza.urun((i.params as Govde).id));
   app.get('/api/barkod/yeni', async () => ({ barkod: magaza.yeniBarkod() }));
+  app.get('/api/barkod/ara', async i => magaza.barkodAra((i.query as Govde).q));
   app.get('/api/barkod/:kod', async (i) => magaza.barkodSorgu((i.params as Govde).kod));
 
   // --- Fişler --------------------------------------------------------------

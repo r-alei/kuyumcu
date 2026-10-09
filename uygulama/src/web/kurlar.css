@@ -44,3 +44,5 @@
 .kur-kaynak-detay summary { cursor: pointer; font-size: 12px; color: var(--soluk); }
 .kur-kaynak-detay .tablo { margin-top: 14px; }
 @media (max-width: 760px) { .kur-piyasa-tablosu th, .kur-piyasa-tablosu td { padding: 10px 12px; } }
+.kur-kaynak-adayi { margin: 0 0 20px; padding: 14px 16px; background: var(--gumus, #eef0f3); border-radius: 8px; }
+.kur-kaynak-adayi p { margin: 8px 0; max-width: 780px; }

@@ -18,6 +18,7 @@ const kaynakAlanlari = {
   makas: nesne(Object.fromEntries(KUR_KODLARI.map(k => [k, nesne({ alis: sayi, satis: sayi }, ['alis', 'satis'])])), []),
 };
 const cariAlanlari = { ad: id, tur: { enum: ['musteri', 'toptanci', 'ikisi'] }, telefon: { type: 'string', maxLength: 50 }, notlar: { type: 'string', maxLength: 2000 } };
+const satisMusterisi = nesne({ ad: id, telefon: { type: 'string', maxLength: 50 } }, ['ad']);
 const urunAlanlari = { ad: id, barkod: { type: 'string', maxLength: 32 }, grupId: nullable(metin), ayar: id, gram: sayi, yontem: nullable(fiyatYontemi), deger: nullable(metin) };
 const aktarimSatirlari={type:'array',minItems:1,maxItems:500,items:{type:'array',minItems:8,maxItems:8,items:metin}};
 export const istekSemalari: Record<string, any> = {
@@ -28,16 +29,16 @@ export const istekSemalari: Record<string, any> = {
     kalemler: dizi(nesne({ ...urunAlanlari, stokUrunId: id, miktar: sayi, bedel: sayi, iscilik: sayi }, ['ad', 'grupId', 'ayar', 'gram', 'bedel', 'iscilik']), 1),
     odeme: sayi, odemeYontemi: yontem, masrafTL: sayi, masrafHesap: { enum: ['KASA', 'BANKA'] }, belgeNo: metin, aciklama: metin,
   }, ['cariId', 'birim', 'kalemler', 'odeme', 'odemeYontemi', 'masrafTL', 'masrafHesap', 'belgeNo', 'aciklama']),
-  '/api/fis/satis': nesne({ paraUstuHesapId:id, cariId: { anyOf: [id, { type: 'null' }] }, kalemler: dizi(nesne({ urunId: id, miktar: sayi, beklenenTutar: sayi }, ['urunId']), 1),
+  '/api/fis/satis': nesne({ paraUstuHesapId:id, cariId: { anyOf: [id, { type: 'null' }] }, musteri: satisMusterisi, hizliCari: satisMusterisi, kalemler: dizi(nesne({ urunId: id, miktar: sayi, beklenenTutar: sayi }, ['urunId']), 1),
     hurdalar: dizi(nesne({ ayar: id, gram: sayi, milyem: sayi, aciklama: metin, beklenenTutar: sayi }, ['ayar', 'gram'])),
     odemeler: dizi(nesne({ posTerminalId:id,taksit:{type:'integer',minimum:1,maximum:36},hesapId:id, yontem:{enum:['nakit','banka','pos']}, birim, miktar: sayi, beklenenTutar: sayi }, ['yontem', 'birim', 'miktar'])), kalanBirimi: { enum: ['TRY', 'HAS'] }, beklenenHasSatis: sayi, aciklama: metin }, ['kalemler', 'kalanBirimi']),
   '/api/fis/cari': nesne({ hesapId:id, tahsisler: dizi(nesne({ fisId: id, miktar: sayi }, ['fisId','miktar'])), cariId: id, yon: { enum: ['al', 'ver'] }, tur: { enum: ['para', 'altin', 'hurda'] }, birim, miktar: sayi, yontem, ayar: id, milyem: sayi, stokUrunId: id, aciklama: metin }, ['cariId', 'yon', 'tur', 'miktar']),
-  '/api/fis/kasa': nesne({ tur: { enum: ['gelir', 'gider', 'acilis', 'duzeltme'] }, hesap: id, birim, miktar: sayi, aciklama: metin }, ['tur', 'hesap', 'birim', 'miktar', 'aciklama']),
+  '/api/fis/kasa': nesne({ beklenenBakiye: sayi, tur: { enum: ['gelir', 'gider', 'acilis', 'duzeltme'] }, hesap: id, birim, miktar: sayi, aciklama: metin }, ['tur', 'hesap', 'birim', 'miktar', 'aciklama']),
   '/api/fis/stok-duzeltme': nesne({ urunId: id, miktar: sayi, aciklama: metin }, ['urunId', 'miktar', 'aciklama']),
   '/api/fis/:id/ters': nesne({ aciklama: metin }, []),
   '/api/urunler': nesne({ ad: id, barkod: metin, grupId: { anyOf: [metin, { type: 'null' }] }, ayar: id, gram: sayi, yontem: { enum: ['milyem', 'gramTl', 'sabit', null] }, deger: { anyOf: [metin, { type: 'null' }] }, borc: { anyOf: [nesne({ cariId: id, birim, miktar: sayi }, ['cariId', 'birim', 'miktar']), { type: 'null' }] } }, ['ad', 'ayar', 'gram']),
   '/api/cariler': nesne(cariAlanlari, ['ad', 'tur']),
-  '/api/kurlar/dene': nesne(kaynakAlanlari, ['tur', 'url', 'yenilemeDakika', 'eslesme', 'makas']),
+  '/api/kurlar/dene': nesne({ ...kaynakAlanlari, tur: { enum: ['elle', 'csv', 'bingolder', 'sarrafiye'] } }, ['tur', 'url', 'yenilemeDakika', 'eslesme', 'makas']),
   '/api/kurlar/cek': nesne({}, []),
   'PUT /api/cariler/:id': nesne({ ...cariAlanlari, id, olusturma: metin }, ['ad', 'tur']),
   'PUT /api/urunler/:id': { ...nesne({ ...urunAlanlari, olcuDuzeltme: nesne({ aciklama: metin, beklenen: nesne({ ayar: id, gram: sayi, milyem: { type: 'integer', minimum: 1, maximum: 1000 } }, ['ayar','gram','milyem']) }, ['aciklama','beklenen']) }, []), minProperties: 1 },
@@ -80,6 +81,7 @@ istekSemalari['/api/sayimlar/:id/iptal']=nesne({aciklama:metin},['aciklama']);
 istekSemalari['/api/fis/vade'] = nesne({ fisId: id, birim, tarih, aciklama: metin }, ['fisId','birim','tarih','aciklama']);
 istekSemalari['/api/stok-partileri/hurda'] = nesne({ ayar: id, milyem: sayi }, ['ayar','milyem']);
 export const sorguSemalari: Record<string, any> = {
+  '/api/barkod/ara': nesne({ q: { type: 'string', minLength: 1, maxLength: 32 } }, ['q']),
   '/api/urunler/disa-aktar':nesne({bicim:{enum:['csv','xlsx']},sablon:{enum:['0','1']}},['bicim']),
   '/api/urunler': nesne({ q: { type: 'string', maxLength: 200 }, stokta: { enum: ['0', '1'] } }, []),
   '/api/fisler': nesne({ tarih, baslangic: tarih, bitis: tarih, cariId: id, sayfa: { type: 'string', pattern: '^[1-9][0-9]{0,8}$' }, no: { type: 'string', pattern: '^[1-9][0-9]{0,8}$' }, limit: { type: 'string', pattern: '^(?:[1-9][0-9]{0,2}|1000)$' } }, []),

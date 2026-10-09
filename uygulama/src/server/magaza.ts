@@ -5,6 +5,7 @@ import type { PosTerminal, PosTaksit, PosYatisGirdisi } from '../shared/pos';
 // Her yazma işlemi tek bir veritabanı işlemi (transaction) içinde yapılır: ya hepsi kaydedilir ya hiçbiri.
 import { createHash, randomUUID } from 'node:crypto';
 import type { AktarimOnizleme } from '../shared/urunAktarim';
+import type { CariOdemeOzeti } from '../shared/cariOdemeOzeti';
 import { ayniOlcu, olcuDuzeltmesi, urunOlcusu, type OlcuDuzeltmeOnayi, type OlcuDuzeltmesi } from '../shared/urunOlcu';
 import { DatabaseSync } from 'node:sqlite';
 import { kurAl, urunFiyati, type FiyatSonucu } from '../shared/fiyat';
@@ -34,6 +35,8 @@ import {
   KUR_KODLARI,
   VARSAYILAN_AYARLAR,
   ZIYNET_BIRIMLERI,
+  birimMi,
+  paraMi,
   cariHesap,
   type Ayarlar,
   type Bakiyeler,
@@ -46,6 +49,7 @@ import {
   type Kur,
   type KurKod,
   type Kurlar,
+  type ParaBirimi,
   type StokHareketi,
   type Urun,
   type UrunDurumlu,
@@ -68,6 +72,7 @@ type Satir = Record<string, unknown>;
 const simdiIso = () => new Date().toISOString();
 const bugun = (d = new Date()) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
 const metin = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+const degisimIadeTutari = (ozet: unknown) => ozet ? D(String(JSON.parse(String(ozet)).toplam)).toFixed(2) : '0.00';
 
 export interface UrunGirdisi {
   barkod?: string;
@@ -309,6 +314,46 @@ export class Magaza {
     return this.cari(id);
   }
 
+  /** Tahsilatı satış, sonradan alınan para ve fiziksel altın olarak ayrı tutar. */
+  cariOdemeOzeti(id: string): CariOdemeOzeti {
+    this.cari(id);
+    const kayitlar = this.db.prepare(`SELECT f.tur, f.ozet, i.ozet AS degisim_iade_ozet FROM fis f
+      LEFT JOIN degisim_bag d ON d.satis_id=f.id LEFT JOIN fis i ON i.id=d.iade_id
+      WHERE f.cari_id=? AND f.tur IN ('satis','cari') AND f.ters_fis_id IS NULL ORDER BY f.no`).all(id) as Satir[];
+    let satisAdedi = 0, alinanTL = SIFIR, paraUstuTL = SIFIR, degisimIadeTL = SIFIR;
+    const paralar = new Map<ParaBirimi, { tahsilat: ReturnType<typeof D>; odeme: ReturnType<typeof D> }>();
+    const altinlar = new Map<BirimKod, { alinan: ReturnType<typeof D>; verilen: ReturnType<typeof D> }>();
+    for (const kayit of kayitlar) {
+      const o = JSON.parse(String(kayit.ozet)) as Record<string, unknown>;
+      if (kayit.tur === 'satis') {
+        satisAdedi++;
+        const degisimIade = D(degisimIadeTutari(kayit.degisim_iade_ozet));
+        alinanTL = alinanTL.plus(D(String(o.odenen)).minus(degisimIade));
+        degisimIadeTL = degisimIadeTL.plus(degisimIade);
+        paraUstuTL = paraUstuTL.plus(String(o.paraUstu ?? '0'));
+        continue;
+      }
+      if (o.yon !== 'al' && o.yon !== 'ver') hata('Cari ödeme fişinin yönü geçersiz.');
+      const birim = o.tur === 'hurda' ? 'HAS' : o.birim;
+      if (!birimMi(birim)) return hata('Cari ödeme fişinin birimi geçersiz.');
+      const miktar = D(String(o.tur === 'hurda' ? o.has : o.miktar));
+      if (o.tur === 'para' && paraMi(birim)) {
+        const p = paralar.get(birim) ?? { tahsilat: SIFIR, odeme: SIFIR };
+        const alan = o.yon === 'al' ? 'tahsilat' : 'odeme';
+        p[alan] = p[alan].plus(miktar); paralar.set(birim, p);
+      } else if ((o.tur === 'altin' || o.tur === 'hurda') && !paraMi(birim)) {
+        const a = altinlar.get(birim) ?? { alinan: SIFIR, verilen: SIFIR };
+        const alan = o.yon === 'al' ? 'alinan' : 'verilen';
+        a[alan] = a[alan].plus(miktar); altinlar.set(birim, a);
+      } else hata('Cari ödeme fişinin işlem türü ve birimi uyuşmuyor.');
+    }
+    return {
+      cariId: id, satisAdedi, satisAnindaAlinanTL: alinanTL.toFixed(2), degisimIadeKarsiligiTL: degisimIadeTL.toFixed(2), paraUstuTL: paraUstuTL.toFixed(2),
+      sonrakiParaHareketleri: [...paralar].map(([birim, p]) => ({ birim, tahsilat: p.tahsilat.toFixed(BIRIMLER[birim].ondalik), odeme: p.odeme.toFixed(BIRIMLER[birim].ondalik) })),
+      sonrakiAltinTeslimleri: [...altinlar].map(([birim, a]) => ({ birim, alinan: a.alinan.toFixed(BIRIMLER[birim].ondalik), verilen: a.verilen.toFixed(BIRIMLER[birim].ondalik) })),
+    };
+  }
+
   /** Cari ekstresi: her hareket ve birim bazında yürüyen bakiye. */
   cariEkstre(id: string, baslangic?: string, bitis?: string) {
     if ((baslangic && !takvimTarihi(baslangic)) || (bitis && !takvimTarihi(bitis)) || (baslangic && bitis && baslangic > bitis)) hata('Geçerli bir tarih aralığı seçin.');
@@ -403,6 +448,25 @@ export class Magaza {
     const t = this.db.prepare('SELECT miktar FROM stok_hareket WHERE urun_id = ?').all(id) as Satir[];
     u.miktar = t.reduce((a, x) => a.plus(String(x.miktar)), SIFIR).toString();
     return u;
+  }
+
+  /** Kısmi barkod araması; satışa uygun stok ve en çok 20 sonuç. Miktarlar Decimal ile toplanır. */
+  barkodAra(girdi: string): { urunler: UrunDurumlu[]; dahaVar: boolean } {
+    const kod = girdi.trim().toUpperCase();
+    if (!kod || kod.length > 32) hata('Barkod araması 1–32 karakter olmalı.');
+    const satirlar = this.db.prepare(`SELECT u.*,
+      (SELECT group_concat(s.miktar, '|') FROM stok_hareket s WHERE s.urun_id=u.id) AS stok_miktarlari
+      FROM urun u WHERE u.tur IN ('tekil','adet') AND instr(u.barkod, ?) > 0
+      AND NOT EXISTS (SELECT 1 FROM urun_silme s WHERE s.urun_id=u.id)
+      ORDER BY CASE WHEN u.barkod=? THEN 0 WHEN substr(u.barkod,1,length(?))=? THEN 1 ELSE 2 END, u.barkod`).iterate(kod, kod, kod, kod);
+    const urunler: UrunDurumlu[] = [];
+    for (const r of satirlar as Iterable<Satir>) {
+      const miktar = String(r.stok_miktarlari ?? '').split('|').filter(Boolean).reduce((a, v) => a.plus(v), SIFIR);
+      if (miktar.lte(0)) continue;
+      if (urunler.length === 20) return { urunler, dahaVar: true };
+      urunler.push({ ...this.urunSatir(r), miktar: miktar.toString() });
+    }
+    return { urunler, dahaVar: false };
   }
 
   /** Barkod okutma: ürün + güncel kurla fiyat. Fiyat hesaplanamazsa sebebi döner. */
@@ -700,8 +764,16 @@ export class Magaza {
   }
 
   satis(g: SatisGirdisi, nakitDegisim = false): Fis {
-    if (g.cariId) this.cari(g.cariId);
     return this.islem(() => {
+      if ([g.cariId, g.musteri, g.hizliCari].filter(Boolean).length > 1) hata('Kayıtlı cari, müşteri bilgisi veya hızlı müşteri kaydından yalnız birini seçin.');
+      if (nakitDegisim && g.hizliCari) hata('Nakit ürün değişiminde hızlı müşteri kaydı kullanılamaz.');
+      const kisi = g.musteri ?? g.hizliCari;
+      if (kisi && (typeof kisi.ad !== 'string' || !kisi.ad.trim() || kisi.ad.length > 100 || (kisi.telefon !== undefined && (typeof kisi.telefon !== 'string' || kisi.telefon.length > 50)))) hata('Müşteri adı gerekli (en çok 100 karakter); telefon en çok 50 karakter olabilir.');
+      const musteri = g.cariId ? this.cari(g.cariId) : kisi ? { ad: kisi.ad.trim(), telefon: kisi.telefon?.trim() ?? '' } : null;
+      if (g.hizliCari) {
+        const cari = this.cariEkle({ ad: musteri!.ad, telefon: musteri!.telefon, tur: 'musteri' });
+        g = { ...g, cariId: cari.id };
+      }
       const urunler = new Map((g.kalemler ?? []).map((k) => { this.urunAktifKontrol(k.urunId); return [k.urunId, this.urun(k.urunId)]; }));
       g={...g,odemeler:(g.odemeler??[]).map(o=>{
         if(o.yontem==='pos'){const p=this.posTerminal(o.posTerminalId??'');if(!p.aktif||o.birim!=='TRY'||o.hesapId||!Number.isInteger(o.taksit??1)||(o.taksit??1)<1||(o.taksit??1)>36)hata('Etkin POS terminali, TL ve 1–36 taksit seçin.');this.hesapSec(p.bankaId,'banka','TRY');return{...o,hesapId:'POS:'+p.id};}
@@ -710,6 +782,9 @@ export class Magaza {
         if(o.hesapId)hata('Fiziksel altın ödemesinde para hesabı seçilmez.');return o;
       })};
       const t = satisTaslagi(nakitDegisim ? { ...g, cariId: null } : g, urunler, this.ayarlar(), this.kurlar());
+      if (g.hizliCari && !D(String(t.ozet.kalan)).gt(0)) hata('Hızlı müşteri kaydı yalnız ödenmeyen kalan borç için kullanılır. Tam ödemede müşteri bilgisini fişe ekleyin.');
+      t.ozet.musteri = musteri ? { ad: musteri.ad, telefon: musteri.telefon } : null;
+      t.ozet.dukkanAdi = this.ayarlar().dukkanAdi;
       if(D(String(t.ozet.paraUstu)).gt(0))this.hesapSec(g.paraUstuHesapId,'kasa','TRY');
       t.ozet.satirlar = (t.ozet.satirlar as { urunId: string; miktar: string }[]).map(k => {
         const c = cikisMaliyeti(this.db, k.urunId, k.miktar);
@@ -841,7 +916,17 @@ export class Magaza {
   }
 
   kasaIslem(g: KasaGirdisi): Fis {
-    return this.islem(()=>{const k=this.paraKart(g.hesap);this.hesapSec(k.id,k.tur,g.birim);const t=kasaTaslagi({...g,hesap:k.tur==='kasa'?'KASA':'BANKA'});t.hareketler=t.hareketler.map(h=>({...h,hesap:k.id}));t.ozet.hesap=k.id;t.ozet.hesapAd=k.ad;return this.fisYaz('kasa',null,t,g.aciklama?.trim()??'');});
+    return this.islem(()=>{
+      const k=this.paraKart(g.hesap);this.hesapSec(k.id,k.tur,g.birim);
+      if (g.beklenenBakiye !== undefined) {
+        const beklenen = hassasiyetKontrol(sayi(g.beklenenBakiye, 'Beklenen bakiye'), BIRIMLER[g.birim].ondalik, 'Beklenen bakiye');
+        const guncel = D(this.bakiyeler()[k.id]?.[g.birim] ?? '0');
+        if (!beklenen.eq(guncel)) hata('Sayım karşılaştırmasından sonra hesap bakiyesi değişti. Raporu yenileyin ve sayımı tekrar kontrol edin.');
+      }
+      const t=kasaTaslagi({...g,hesap:k.tur==='kasa'?'KASA':'BANKA'});t.hareketler=t.hareketler.map(h=>({...h,hesap:k.id}));t.ozet.hesap=k.id;t.ozet.hesapAd=k.ad;
+      if (g.beklenenBakiye !== undefined) t.ozet.beklenenBakiye = g.beklenenBakiye;
+      return this.fisYaz('kasa',null,t,g.aciklama?.trim()??'');
+    });
   }
 
   stokDuzeltme(g: { urunId: string; miktar: string; aciklama: string }): Fis {
@@ -893,20 +978,28 @@ export class Magaza {
     ).map((s) => ({ urunId: String(s.urun_id), miktar: String(s.miktar), aciklama: `${String(s.ad)} (${String(s.barkod)}) · ${String(s.aciklama)}` }));
     return {
       id: String(r.id),
-      degisimId: (this.db.prepare('SELECT id FROM degisim_bag WHERE iade_id=? OR satis_id=?').get(String(r.id),String(r.id))?.id as string | undefined) ?? null,
+      ...this.fisDegisimOzeti(String(r.id), r.ozet),
       no: Number(r.no),
       tur: String(r.tur) as FisTur,
       cariId: r.cari_id ? String(r.cari_id) : null,
       tarih: String(r.tarih),
       zaman: String(r.zaman),
       aciklama: metin(r.aciklama),
-      ozet: JSON.parse(String(r.ozet)),
       kurlar: JSON.parse(String(r.kurlar)),
       tersFisId: r.ters_fis_id ? String(r.ters_fis_id) : null,
       tersEdilenFisId: r.ters_edilen_fis_id ? String(r.ters_edilen_fis_id) : null,
       hareketler,
       stokHareketleri,
     };
+  }
+
+  /** Kayıtlı hareketlere dokunmadan, bağlı iadenin karşılığını çıktı için ekler. */
+  private fisDegisimOzeti(id: string, hamOzet: unknown): { degisimId: string | null; ozet: Record<string, unknown> } {
+    const bag = this.db.prepare(`SELECT d.id, d.satis_id, i.ozet AS iade_ozet FROM degisim_bag d
+      JOIN fis i ON i.id=d.iade_id WHERE d.iade_id=? OR d.satis_id=?`).get(id, id) as Satir | undefined;
+    const ozet = JSON.parse(String(hamOzet)) as Record<string, unknown>;
+    return { degisimId: bag ? String(bag.id) : null,
+      ozet: bag?.satis_id === id ? { ...ozet, degisimIadeKarsiligiTL: degisimIadeTutari(bag.iade_ozet) } : ozet };
   }
 
   private fisFiltreleri(f: { tarih?: string; cariId?: string; baslangic?: string; bitis?: string; no?: number }) {
@@ -947,7 +1040,7 @@ export class Magaza {
       .all(...param) as Satir[];
     return rows.map((r) => ({
       id: String(r.id),
-      degisimId: (this.db.prepare('SELECT id FROM degisim_bag WHERE iade_id=? OR satis_id=?').get(String(r.id),String(r.id))?.id as string | undefined) ?? null,
+      ...this.fisDegisimOzeti(String(r.id), r.ozet),
       no: Number(r.no),
       tur: String(r.tur) as FisTur,
       cariId: r.cari_id ? String(r.cari_id) : null,
@@ -955,7 +1048,6 @@ export class Magaza {
       tarih: String(r.tarih),
       zaman: String(r.zaman),
       aciklama: metin(r.aciklama),
-      ozet: JSON.parse(String(r.ozet)) as Record<string, unknown>,
       tersFisId: r.ters_fis_id ? String(r.ters_fis_id) : null,
       tersEdilenFisId: r.ters_edilen_fis_id ? String(r.ters_edilen_fis_id) : null,
     }));

@@ -1,0 +1,43 @@
+.fis-cikti-penceresi { width: min(740px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--cizgi); border-radius: 8px; color: var(--yazi); background: var(--zemin); }
+.fis-cikti-penceresi[open] { display: flex; flex-direction: column; }
+.fis-cikti-penceresi::backdrop { background: rgba(35, 39, 46, .42); }
+.fis-cikti-baslik, .fis-cikti-alt { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 18px; background: var(--kart); }
+.fis-cikti-baslik h2 { margin: 0; font-size: 17px; }
+.fis-cikti-alt { justify-content: flex-end; flex-wrap: wrap; }
+.fis-cikti-alt p { margin: 0; flex: 1; }
+.fis-cikti-govde { overflow: auto; padding: 22px; scrollbar-width: none; }
+.fis-cikti-govde::-webkit-scrollbar { display: none; }
+.fis-kagit { padding: 24px; background: white; border: 1px solid var(--cizgi); font-size: 13px; }
+.fis-kagit h2 { margin: 0 0 4px; font-size: 20px; }
+.fis-kagit h3 { margin: 18px 0 8px; font-size: 14px; }
+.fis-kagit p { margin: 8px 0; overflow-wrap: anywhere; }
+.fis-kunye { display: flex; justify-content: space-between; gap: 18px; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--cizgi); }
+.fis-kunye p, .fis-bilgi { color: var(--soluk); }
+.fis-kunye-no { text-align: right; }
+.fis-kunye-no strong { display: block; }
+.fis-kalemler { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 18px 0; }
+.fis-kalemler th, .fis-kalemler td { text-align: left; vertical-align: top; padding: 9px 5px; border-bottom: 1px solid var(--cizgi); overflow-wrap: anywhere; }
+.fis-kalemler th:nth-child(1) { width: 44%; }
+.fis-kalemler th:nth-child(2) { width: 12%; }
+.fis-kalemler th:nth-child(3), .fis-kalemler th:nth-child(4) { width: 22%; }
+.fis-kalemler .sag { text-align: right; }
+.fis-kalemler small { display: block; color: var(--soluk); }
+.fis-odeme-satiri, .fis-toplam-satiri { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; }
+.fis-odeme-satiri span { overflow-wrap: anywhere; }
+.fis-odeme-satiri strong, .fis-toplam-satiri strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fis-toplamlar { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--cizgi); }
+.fis-toplam-satiri:first-child { font-size: 17px; }
+.fis-iptal { padding: 10px; border: 1px solid var(--kirmizi); color: var(--kirmizi); font-weight: 650; }
+.fis-not { white-space: pre-wrap; }
+.fis-belge-aciklamasi { border-top: 1px solid var(--cizgi); margin-top: 20px !important; padding-top: 10px; color: var(--soluk); font-size: 11px; }
+.fis-satis-detayi { padding: 16px 0; }
+.fis-ozet-kartlari { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 14px; }
+.fis-ozet-kartlari span { display: block; color: var(--soluk); font-size: 12px; }
+.fis-ozet-kartlari strong { display: block; font-size: 18px; margin-top: 5px; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .fis-cikti-govde { padding: 10px; }
+  .fis-kagit { padding: 12px; font-size: 12px; }
+  .fis-kunye { display: block; }
+  .fis-kunye-no { text-align: left; margin-top: 10px; }
+  .fis-ozet-kartlari { grid-template-columns: 1fr; gap: 8px; }
+}

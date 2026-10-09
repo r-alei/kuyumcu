@@ -5,6 +5,8 @@ import { hata } from '../shared/sayi';
 import type { KurKaynagiAyari } from '../shared/tipler';
 import type { Magaza } from './magaza';
 import { dovizCek, dovizDurumu } from './doviz';
+import type { SarrafiyeKaynakDenemesi } from '../shared/sarrafiye';
+import { sarrafiyeErisiminiDene } from './sarrafiye';
 
 export interface KaynakDurumu {
   sonDeneme: string | null;
@@ -17,7 +19,8 @@ export interface KaynakDurumu {
 export const kaynakDurumu: KaynakDurumu = { sonDeneme: null, sonBasari: null, hata: null, satirlar: [], guncellenen: [] };
 
 /** Kaynağı indirir ve ayrıştırır; kaydetmez (önizleme için de kullanılır). */
-export async function kaynakOku(ayar: KurKaynagiAyari): Promise<KaynakSonucu> {
+export async function kaynakOku(ayar: KurKaynagiAyari | SarrafiyeKaynakDenemesi): Promise<KaynakSonucu> {
+  if (ayar.tur === 'sarrafiye') return sarrafiyeErisiminiDene();
   if (ayar.tur === 'bingolder') {
     const html = await indir(BINGOLDER_URL);
     // Yalnız sayfanın kullandığı tablo kimliği okunur; uzaktaki kod çalıştırılmaz.
@@ -50,6 +53,7 @@ async function indir(url: string): Promise<string> {
 export async function kurCek(magaza: Magaza, devam = () => true): Promise<KaynakDurumu> {
   const ayar = magaza.ayarlar().kurKaynagi;
   kaynakDurumu.sonDeneme = new Date().toISOString();
+  kaynakDurumu.guncellenen = [];
   try {
     if (ayar.tur === 'elle') hata('Otomatik kur kaynağı kapalı (elle giriş seçili).');
     const sonuc = await kaynakOku(ayar);

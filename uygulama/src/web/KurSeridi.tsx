@@ -10,13 +10,15 @@ export function KurSeridi({ baglanti }: { baglanti: boolean }) {
   const kurlar = durum?.kurlar;
   const doviz = durum?.ayarlar.kurKaynagi.doviz;
   const kaynakAdi = doviz === 'truncgil' ? 'Trunçgil · Piyasa' : doviz === 'tcmb' ? 'TCMB · Günlük' : 'Elle / CSV';
+  const altin = durum?.ayarlar.kurKaynagi.tur;
+  const altinKaynakAdi = altin === 'bingolder' ? 'Bingöl Derneği · eski tablo' : altin === 'csv' ? 'CSV' : 'Elle giriş';
 
   const max = durum?.ayarlar.kurMaxDakika ?? 60;
   return (
     <div className="kur-seridi piyasa-seridi" aria-label="Mağaza satış kurları">
       <div className="piyasa-meta">
         <span><i className={`nokta ${baglanti ? 'yesil' : 'kirmizi'}`} />{baglanti ? 'Bağlı' : 'Bağlantı kesildi'}</span>
-        <span>{kaynakAdi}{durum?.dovizKaynak?.hata ? ' · Kaynak okunamadı' : doviz === 'truncgil' ? ' · 30 sn kontrol' : ''} · <a href="#/kurlar">Alış / satış →</a></span>
+        <span>Altın: {altinKaynakAdi}{altin !== 'elle' && durum?.kaynak.hata ? ' · Kaynak okunamadı' : ''} · Döviz: {kaynakAdi}{durum?.dovizKaynak?.hata ? ' · Kaynak okunamadı' : doviz === 'truncgil' ? ' · 30 sn kontrol' : ''} · <a href="#/kurlar">Alış / satış →</a></span>
       </div>
       <div className="piyasa-fiyatlar">
         {KODLAR.map((kod) => {

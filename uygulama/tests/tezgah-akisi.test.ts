@@ -116,10 +116,81 @@ it('POS terminali seçilmeden satış göndermez; terminal ve taksit seçildiği
   await okut(); await tikla('Ödemeye geç'); await tikla('Kart');
   await tikla('Satışı tamamla'); expect(satisIstekleri).toHaveLength(0);
   expect(document.body.querySelector<HTMLSelectElement>('[aria-label="POS terminali"]')?.validity.valueMissing).toBe(true);
+  expect(document.body.querySelector('.satis-odeme-sonucu [role="alert"]')?.textContent).toContain('POS terminali');
   await sec('[aria-label="POS terminali"]', terminal.id); await yaz('input[aria-label="Taksit sayısı"]', '3');
   await tikla('Satışı tamamla'); await kaydedildi();
   expect(satisIstekleri[0].odemeler[0]).toMatchObject({ yontem: 'pos', posTerminalId: terminal.id, taksit: 3, miktar: '100.00' });
   expect(m.posTaksitleri()).toHaveLength(3);
+});
+
+it('tam tahsilatta isim ve notu fişte saklar, cari oluşturmaz; kayıttan fiş önizlemesine ulaşılır', async () => {
+  await okut(); await tikla('Ödemeye geç'); await tikla('Havale');
+  await yaz('[aria-label="Müşteri adı"]', 'Ayşe Perakende'); await yaz('[aria-label="Müşteri telefonu"]', '0555 123 4567');
+  await act(async () => { const a = document.body.querySelector<HTMLTextAreaElement>('[aria-label="İşlem notu"]')!; Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(a, 'Havale dekontu görüldü'); a.dispatchEvent(new Event('input', { bubbles: true })); });
+  await tikla('Satışı tamamla'); await kaydedildi();
+  const f = m.fisler().find(f => f.tur === 'satis')!;
+  expect(f.ozet.musteri).toEqual({ ad: 'Ayşe Perakende', telefon: '0555 123 4567' });
+  expect(f.aciklama).toBe('Havale dekontu görüldü'); expect(m.cariler()).toHaveLength(0);
+  await tikla('Fişi görüntüle / yazdır');
+  expect(document.body.querySelector('.fis-cikti-penceresi')?.textContent).toContain('Ayşe Perakende');
+  expect(document.body.querySelector('.fis-cikti-penceresi')?.textContent).toContain('Havale dekontu görüldü');
+  await tikla('Kapat');
+});
+
+it('kısmi havaleyi hızlı müşteri borcuyla tek satışta saklar; isim olmadan kaydetmez', async () => {
+  await okut(); await tikla('Ödemeye geç'); await tikla('Havale'); await yaz('input[placeholder="Miktar"]', '30');
+  await tikla('Kalanı sonra tahsil et'); await tikla('Satışı tamamla'); expect(satisIstekleri).toHaveLength(0);
+  expect(document.body.querySelector('.satis-musteri')?.hasAttribute('open')).toBe(true);
+  await yaz('[aria-label="Müşteri adı"]', 'Mehmet Borçlu');
+  await tikla('Satışı tamamla'); await kaydedildi();
+  expect(satisIstekleri[0].hizliCari).toEqual({ ad: 'Mehmet Borçlu', telefon: '' });
+  expect(m.cariler()).toHaveLength(1); expect(m.cariler()[0].bakiye.TRY).toBe('70.00');
+  const f = m.fisler().find(f => f.tur === 'satis')!;
+  expect(f.ozet).toMatchObject({ toplam: '100.00', odenen: '30.00', kalanYazilan: { birim: 'TRY', miktar: '70.00' } });
+});
+
+it('uygun kasa hesabı yüklenmezse nakit onayını sessizce yutmaz; alanı açıkça gösterir', async () => {
+  const onceki = fetch;
+  vi.stubGlobal('fetch', vi.fn(async (url: string, options?: RequestInit) => url === '/api/para-hesaplari' ? new Response('[]') : onceki(url, options)));
+  await okut(); await tikla('Ödemeye geç'); await tikla('Nakit');
+  await bekle(() => expect(document.body.textContent).toContain('Uygun etkin hesap yok'));
+  await tikla('Satışı tamamla');
+  expect(satisIstekleri).toHaveLength(0);
+  expect(document.body.querySelector('.satis-odeme-sonucu [role="alert"]')?.textContent).toContain('Kasa hesabı');
+  expect(document.body.textContent).toContain('TRY için etkin kasa hesabı tanımlayın');
+});
+
+it('kısmi barkodu listede gösterir; sonuç seçilince tam barkodun fiyatını yeniden okuyup ekler', async () => {
+  const diger = m.urunEkle({ ad: 'İkinci yüzük', grupId: 'yuzuk', ayar: '22', gram: '2', yontem: 'sabit', deger: '200' }).urun;
+  await yaz('[aria-label="Barkod"]', 'KY');
+  await bekle(() => expect(document.body.querySelectorAll('.barkod-arama [role="option"]')).toHaveLength(2));
+  m.urunGuncelle(diger.id, { deger: '250' });
+  await act(async () => [...document.body.querySelectorAll<HTMLButtonElement>('.barkod-arama button')].find(b => b.textContent?.includes(diger.barkod))!.click());
+  await bekle(() => expect(host.querySelector('.satis-urun-satiri')?.textContent).toContain('250,00'));
+  expect(document.body.querySelector<HTMLInputElement>('[aria-label="Barkod"]')!.value).toBe('');
+  expect(satisIstekleri).toHaveLength(0);
+});
+
+it('arama yanıtları ters sırada gelince yeni barkodun sonuçlarını eski yanıtla değiştirmez', async () => {
+  const onceki = fetch; let eskiCevap: ((r: Response) => void) | undefined;
+  vi.stubGlobal('fetch', vi.fn(async (url: string, options?: RequestInit) => url === '/api/barkod/ara?q=KY' ? new Promise<Response>(r => { eskiCevap = r; }) : onceki(url, options)));
+  await yaz('[aria-label="Barkod"]', 'KY'); await bekle(() => expect(eskiCevap).toBeDefined());
+  await yaz('[aria-label="Barkod"]', 'bulunmayan');
+  await bekle(() => expect(document.body.querySelector('.barkod-arama')?.textContent).toContain('stokta ürün yok'));
+  await act(async () => eskiCevap!(new Response(JSON.stringify({ urunler: [urun], dahaVar: false }))));
+  expect(document.body.querySelectorAll('.barkod-arama [role="option"]')).toHaveLength(0);
+});
+
+it('önceki tam barkodun cevabı beklerken yazılan yeni barkod girişini korur', async () => {
+  const onceki = fetch; let cevap: ((r: Response) => void) | undefined;
+  vi.stubGlobal('fetch', vi.fn(async (url: string, options?: RequestInit) => url === '/api/barkod/' + urun.barkod ? new Promise<Response>(r => { cevap = r; }) : onceki(url, options)));
+  await yaz('[aria-label="Barkod"]', urun.barkod);
+  await act(async () => document.body.querySelector('form.barkod-formu')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  await bekle(() => expect(cevap).toBeDefined());
+  await yaz('[aria-label="Barkod"]', 'sonraki');
+  await act(async () => cevap!(await onceki('/api/barkod/' + urun.barkod)));
+  await bekle(() => expect(host.querySelectorAll('.satis-urun-satiri')).toHaveLength(1));
+  expect(document.body.querySelector<HTMLInputElement>('[aria-label="Barkod"]')?.value).toBe('sonraki');
 });
 
 it('havale ve nakit arasında parçalı tahsilatı doğru tutarlarla tamamlar', async () => {
