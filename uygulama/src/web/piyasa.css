@@ -10,8 +10,8 @@
 .piyasa-fiyatlar .kur-ad { font-size: 10px; font-weight: 650; letter-spacing: .05em; color: #d1d5dc; }
 .piyasa-fiyatlar .serit-kur strong { font-size: clamp(19px, 2vw, 29px); font-weight: 750; letter-spacing: -.04em; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; line-height: 1.15; }
 .piyasa-fiyatlar .kur-degisim { color: #c0c5ce; font-size: 10px; line-height: 1.5; min-height: 17px; padding: 2px 5px; margin-left: -5px; border-radius: 2px; font-variant-numeric: tabular-nums; letter-spacing: 0; }
-.piyasa-fiyatlar .degisim-artis > strong, .piyasa-fiyatlar .kur-degisim.degisim-artis { color: #77e9a3; }
-.piyasa-fiyatlar .degisim-azalis > strong, .piyasa-fiyatlar .kur-degisim.degisim-azalis { color: #ff9d9d; }
+.piyasa-fiyatlar .degisim-artis > strong, .piyasa-fiyatlar .kur-degisim.degisim-artis { color: var(--kur-artis); }
+.piyasa-fiyatlar .degisim-azalis > strong, .piyasa-fiyatlar .kur-degisim.degisim-azalis { color: var(--kur-azalis); }
 .piyasa-fiyatlar .degisim-sabit { color: #d1d5dc; }
 .piyasa-fiyatlar .kur-kaynak { color: #c0c5ce; font-size: 9px; line-height: 1.5; letter-spacing: 0; }
 .piyasa-fiyatlar .kur-kaynak.kur-eski { color: #ffc2a1; }
@@ -69,14 +69,14 @@
 .bingol-tek-tablo .bingol-bos { border: 0; }
 .bingol-tek-tablo tbody th:hover { background: var(--satir-hover); }
 .canli-fiyat { position: relative; display: inline-block; padding-right: .65em; border-radius: 4px; font-variant-numeric: tabular-nums; }
-.canli-fiyat.fiyat-artis, .bingol-tek-tablo td strong.fiyat-artis { color: #147243; animation: kur-artis .8s ease-out; }
-.canli-fiyat.fiyat-azalis, .bingol-tek-tablo td strong.fiyat-azalis { color: #bc3838; animation: kur-azalis .8s ease-out; }
+.canli-fiyat.fiyat-artis, .bingol-tek-tablo td strong.fiyat-artis { color: var(--kur-artis); animation: kur-artis .8s ease-out; }
+.canli-fiyat.fiyat-azalis, .bingol-tek-tablo td strong.fiyat-azalis { color: var(--kur-azalis); animation: kur-azalis .8s ease-out; }
 .canli-fiyat.fiyat-artis::after { content: ' ↑'; position: absolute; right: 0; top: .35em; font-size: .55em; }
 .canli-fiyat.fiyat-azalis::after { content: ' ↓'; position: absolute; right: 0; top: .35em; font-size: .55em; }
-.bingol-seridi .piyasa-fiyatlar .serit-kur strong.fiyat-artis { color: #77e9a3; }
-.bingol-seridi .piyasa-fiyatlar .serit-kur strong.fiyat-azalis { color: #ff9d9d; }
-@keyframes kur-artis { 0%,20% { background-color: rgba(32,181,105,.16); box-shadow: 0 0 0 5px rgba(32,181,105,.2); } 100% { background-color: transparent; box-shadow: 0 0 0 5px transparent; } }
-@keyframes kur-azalis { 0%,20% { background-color: rgba(233,70,70,.14); box-shadow: 0 0 0 5px rgba(233,70,70,.2); } 100% { background-color: transparent; box-shadow: 0 0 0 5px transparent; } }
+.bingol-seridi .piyasa-fiyatlar .serit-kur strong.fiyat-artis { color: var(--kur-artis); }
+.bingol-seridi .piyasa-fiyatlar .serit-kur strong.fiyat-azalis { color: var(--kur-azalis); }
+@keyframes kur-artis { 0%,20% { background-color: rgba(50,255,50,.16); box-shadow: 0 0 0 5px rgba(50,255,50,.2); } 100% { background-color: transparent; box-shadow: 0 0 0 5px transparent; } }
+@keyframes kur-azalis { 0%,20% { background-color: rgba(255,0,0,.16); box-shadow: 0 0 0 5px rgba(255,0,0,.2); } 100% { background-color: transparent; box-shadow: 0 0 0 5px transparent; } }
 .bingol-duyuru { margin-top: 18px; color: var(--soluk); font-size: 12px; }
 .bingol-duyuru p { white-space: pre-line; }
 .bingol-duyuru summary { cursor: pointer; font-size: 11px; }

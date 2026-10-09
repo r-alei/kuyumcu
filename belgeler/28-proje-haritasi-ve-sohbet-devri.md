@@ -1,5 +1,7 @@
 # Proje haritası ve sohbet devri
 
+**Son kur rengi — 9 Ekim 2026:** [51 numaralı teslim](51-kur-tablosunda-parlak-piyasa-renkleri.md). Kullanıcının isteğiyle artış parlak açık yeşil `#32ff32`, düşüş tam kırmızı `#ff0000`, sabit fiyat canlı sarı `#ffd600`. Kur tablosu renkleri görünür tutan koyu lacivert yüzeye geçti; üst şerit aynı fiyat renklerini kullanır. Yerleşim, oklar ve canlı davranış korunur. Hedefli 3 dosya / 15 test ve derleme başarılı; gerçek piksel kontrolü açık.
+
 **Güncel palet düzeltmesi — 9 Ekim 2026:** [50 numaralı teslim](50-lacivert-altin-palet-ve-kutusuz-simgeler.md). Kullanıcı 49'daki soluk/pastel ve beyaz ağırlıklı tasarımı reddetti. Üst şerit ve menü ortak koyu lacivert; çalışma zemini/yüzeyler gümüş; vurgular doygun altın oldu. Pastel simge kutuları kaldırıldı. “Stok düzeltme” dahil fiş türleri simge + düz metin; ürün/fiş/hesap ikincil işlemleri açıklamalı, erişilebilir simge düğmeleri. 431 test ve derleme başarılı; yerel sunucu yeni CSS'yi sunuyor. Gerçek tarayıcı/piksel kontrolü açık; canlı veri/sunucu süreci korunur. 48–49'un açık menü ve pastel simge görünümü güncel karar değildir.
 
 
@@ -125,6 +127,8 @@ API yolları kaynak dosyadan çıkarıldı: [93 endpoint'in tam listesi](api-yol
 Temel uç grupları: `/api/oturum*`, `/kullanicilar`, `/denetim`, `/durum`, `/ayarlar`, `/urunler*`, `/barkod*`, `/kurlar*`, `/cariler*`, `/fis/*`, `/fisler`, `/sayimlar*`, `/para-hesaplari*`, `/pos/*`, `/gider-kategorileri*`, `/sabit-giderler*`, `/rapor`, `/maliyet-raporu`, `/kar-raporu`, `/gunsonu`, `/kapanislar`, `/tarihli-defter`, `/yedekler*`. Bu kısa listede yollar `/api` öneki altında değerlendirilir; tam imzalar JSON'dadır.
 
 ## Kullanıcı tarafından belirlenen tasarım
+
+**Kur renkleri — 9 Ekim 2026:** Açık/parlak yeşil ve tam kırmızı istenir; 51'de kur tablosu ve üst fiyatlar için ayrı doygun renkler uygulanmıştır.
 
 **Son karar — 9 Ekim 2026:** Soluk/pastel sarı, beyaz ağırlığı, gri üst şerit ve kutulu etiketler reddedildi. [50 numaralı teslim](50-lacivert-altin-palet-ve-kutusuz-simgeler.md) ortak lacivert çerçeve, gümüş yüzey, doygun altın vurgu ve kutusuz simgeleri uygular. Araştırma kaynakları ve renk ölçümleri 50'dedir.
 

@@ -243,9 +243,9 @@
   .kur-seridi.piyasa-seridi { background: var(--grafit); color: var(--gece-yazi); box-shadow: 0 3px 12px #142b401a; }
   .piyasa-meta, .piyasa-fiyatlar .kur-ad, .piyasa-fiyatlar .kur-kaynak,
   .bingol-seridi .bingol-serit-cift small, .bingol-serit-bekliyor { color: var(--gece-ikincil); }
-  .bingol-seridi .piyasa-fiyatlar .serit-kur strong { color: var(--altin-parlak); }
-  .bingol-seridi .piyasa-fiyatlar .serit-kur strong.fiyat-artis { color: var(--yesil-gece); }
-  .bingol-seridi .piyasa-fiyatlar .serit-kur strong.fiyat-azalis { color: var(--kirmizi-gece); }
+  .bingol-seridi .piyasa-fiyatlar .serit-kur strong { color: var(--kur-sari); }
+  .bingol-seridi .piyasa-fiyatlar .serit-kur strong.fiyat-artis { color: var(--kur-artis); }
+  .bingol-seridi .piyasa-fiyatlar .serit-kur strong.fiyat-azalis { color: var(--kur-azalis); }
   .piyasa-meta a { color: var(--altin-parlak); }
   .tablo tbody tr:hover > td { background: var(--satir-hover); }
   .tablo tbody tr.urun-secili > td, .tablo tbody tr.toplam-satir > td { background: var(--satis-zemin); }
@@ -274,4 +274,21 @@
   input:where(:focus:not([type='checkbox'], [type='radio'])), select:focus, textarea:focus { background-color: var(--alan-zemin); }
   .muhasebe-sayfasi .tablo td input { background: var(--alan-zemin); }
   .yan a:focus-visible { outline-color: var(--altin-parlak); }
+}
+
+/* Kur ekranına özel doygun piyasa renkleri; genel başarı/hata paleti değişmez. */
+@media screen {
+  .bingol-tek-tablo { background: var(--kur-zemin); border-color: var(--kur-cizgi); }
+  .bingol-tek-tablo .bingol-grup-basliklari th:not(.bingol-aralik),
+  .bingol-tek-tablo tbody th { color: var(--kur-yazi); }
+  .bingol-tek-tablo .bingol-sutun-basliklari th:not(.bingol-aralik) { color: var(--kur-ikincil); background: var(--grafit); border-color: var(--kur-cizgi); }
+  .bingol-tek-tablo tbody th small { color: var(--kur-ikincil); }
+  .bingol-tek-tablo tbody td:not(.bingol-aralik):not(.bingol-bos), .bingol-tek-tablo tbody th { border-bottom-color: var(--kur-cizgi); }
+  .bingol-tek-tablo td strong, .bingol-tek-tablo .bingol-satis strong { color: var(--kur-sari); }
+  .bingol-tek-tablo .bingol-satis { background: var(--grafit); }
+  .bingol-tek-tablo .bingol-aralik { background: var(--kur-zemin); }
+  .bingol-tek-tablo .bingol-yeni-grup { border-top-color: var(--kur-zemin); }
+  .bingol-tek-tablo tbody th:hover { background: var(--grafit-hover); }
+  .bingol-tek-tablo td strong.fiyat-artis { color: var(--kur-artis); }
+  .bingol-tek-tablo td strong.fiyat-azalis { color: var(--kur-azalis); }
 }
