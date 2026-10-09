@@ -1,5 +1,7 @@
 # Proje haritası ve sohbet devri
 
+**9 Ekim 2026 bağımsız kur incelemesi:** [42 numaralı kayıt](42-sarrafiye-kod-incelemesi.md), 41 numaralı canlı adaptörü kod ve geçici bellek içi senaryolarla değerlendirdi. Açık CSV/socket erişimi ve ana hesap mevcut; ilk CSV hatasında toparlanmama, eski altının döviz mesajıyla yeni zaman alması, zamanı olmayan mesajın sonradan kayda sızması ve yanıltıcı başarı/hata göstergeleri tekrar üretildi. 41 numaralı “tamamlandı/sürekli örtüşür” iddiası bu sorunlar kapanmadan güvenilirlik garantisi değildir. Bu inceleme üretim kodunu düzeltmedi; aşağıdaki 40 numaralı eski erişim engeli açıklaması da 41–42 ile birlikte okunmalıdır.
+
 Durum tarihi: **9 Ekim 2026**. Bu belge yeni bir AI'ın projeyi tekrar baştan keşfetmeden devam etmesi için hazırlanmıştır. Kullanıcı kararları ile kaynakta/testte doğrulanan mevcut durum ayrıdır. Etkin uygulama tek mağazaya yönelik yerel alfadır; saha için tamamlanmış veya AltınBarkod'un birebir eşdeğeri olduğu iddia edilmez.
 
 Son görev [40 numaralı kayıtta](40-odeme-fis-ve-muhasebe-duzenlemesi.md): görünür parçalı ödeme, cari açmadan kişi/not, atomik hızlı müşteri borcu, fiş önizleme/yazdırma, kısmi barkod listesi, ödeme sırasında borca tahsis ve muhasebe/kasa/kapanış düzeni. **Bingöl Sarrafiye canlı kur geçişi tamamlanmadı**: temel canlı besleme bulundu, Bingöl özel katsayı servisi 403 veriyor. [Kaynak araştırması](sarrafiye-kaynak-erisim-arastirmasi.md) kanıt ve açık erişim ihtiyacını içerir; mevcut kaynak ayarı/veri değiştirilmedi.
