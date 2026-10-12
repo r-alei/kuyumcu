@@ -1,0 +1,53 @@
+name: Mobil derleme kontrolü
+on:
+  workflow_dispatch:
+jobs:
+  android-debug:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: uygulama
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: uygulama/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm run mobil:sync
+      - name: Android debug paketi
+        working-directory: uygulama/android
+        run: bash gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-deneme-paketi
+          path: uygulama/android/app/build/outputs/apk/debug/*.apk
+  ios-simulator:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: uygulama
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: uygulama/package-lock.json
+      - run: npm ci
+      - run: npm run mobil:sync
+      - name: İmzasız simülatör derlemesi
+        run: >-
+          xcodebuild -project ios/App/App.xcodeproj -scheme App
+          -configuration Debug -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath ios-derleme CODE_SIGNING_ALLOWED=NO build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-uygulamasi
+          path: uygulama/ios-derleme/Build/Products/Debug-iphonesimulator/*.app

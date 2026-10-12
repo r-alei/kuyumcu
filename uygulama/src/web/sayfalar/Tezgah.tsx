@@ -18,6 +18,7 @@ import { FisCiktisi } from '../FisCiktisi';
 import { useKimlik } from '../KimlikKapisi';
 import { TelefonBaglantisi } from '../TelefonBaglantisi';
 import type { TelefonSonucu } from '../../shared/telefonOkuyucu';
+import { UsbOkuyucuTesti } from '../UsbOkuyucuTesti';
 
 const ODEME_BIRIMLERI: BirimKod[] = [...PARA_BIRIMLERI, ...ZIYNET_BIRIMLERI];
 
@@ -291,6 +292,7 @@ export function Tezgah() {
       </div>}
       {fisAcik && sonFis && <FisCiktisi fis={sonFis} onKapat={() => setFisAcik(false)} />}
       <TelefonBaglantisi hedef={{ tur: 'tezgah' }} hazir={!gonderiliyor && !bekleyenSatis && !odemeAcik && !fisAcik && !taslakKontrolGerekli && !okunuyor && !temizlemeOnayi} okut={urunuEkle} />
+      <UsbOkuyucuTesti />
       <fieldset className="tezgah-islem-alani" disabled={gonderiliyor||!!bekleyenSatis}>
         <section className="sepet-bolumu satis-urun-alani" aria-label="Satış ürünleri">
           <div className={`barkod-secici${aramaAcik ? ' acik' : ''}`}><form onSubmit={okut} className="barkod-formu" aria-busy={okunuyor}>

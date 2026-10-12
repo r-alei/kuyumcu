@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { TelefonDurumu, TelefonHedefi, TelefonSonucu } from '../shared/telefonOkuyucu';
 import { TelefonApiHatasi, telefonApi } from './telefonApi';
+import { mobilEslesmeMetni } from '../shared/mobilEslesme';
 
 export function TelefonBaglantisi({ hedef, hazir, okut }: { hedef: TelefonHedefi; hazir: boolean; okut: (kod: string, halaHazir: () => boolean) => Promise<TelefonSonucu> }) {
-  const [oturum, setOturum] = useState<{ id: string; kod: string; adres: string } | null>(null);
+  const [oturum, setOturum] = useState<{ id: string; kod: string; adres: string; parmakIzi: string | null } | null>(null);
   const [durum, setDurum] = useState<TelefonDurumu | null>(null);
   const [qr, setQr] = useState(''); const [hata, setHata] = useState('');
   const [mesgul, setMesgul] = useState(false); const [son, setSon] = useState('');
@@ -18,18 +19,19 @@ export function TelefonBaglantisi({ hedef, hazir, okut }: { hedef: TelefonHedefi
     if (mesgul) return;
     setMesgul(true); setHata('');
     try {
-      const { adres } = await telefonApi<{ adres: string | null }>('/baglanti');
+      const { adres, parmakIzi } = await telefonApi<{ adres: string | null; parmakIzi: string | null }>('/baglanti');
       if (!adres || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(new URL(adres).hostname)) throw new Error('Telefon için bu bilgisayarın güvenli yerel ağ bağlantısı hazırlanmalı. Kurulum rehberini kullanın.');
       const o = await telefonApi<{ id: string; kod: string }>('/oturum', { hedef });
       if (!etkin.current) { void telefonApi(`/oturum/${o.id}/kapat`, {}).catch(() => {}); return; }
-      baglantiRef.current = o.id; islenen.current = null; setOturum({ ...o, adres }); setSon('');
+      baglantiRef.current = o.id; islenen.current = null; setOturum({ ...o, adres, parmakIzi: parmakIzi ?? null }); setSon('');
     } catch (e) { if (etkin.current) setHata((e as Error).message); }
     finally { if (etkin.current) setMesgul(false); }
   }
   useEffect(() => {
     if (!oturum) { setQr(''); return; }
     let acik = true;
-    import('qrcode').then(m => m.toDataURL(`${oturum.adres}/#/telefon?kod=${oturum.kod}`, { width: 200, margin: 2, errorCorrectionLevel: 'M' })).then(v => { if (acik) setQr(v); }, () => { if (acik) setHata('QR oluşturulamadı. Telefonda adresi açıp eşleştirme kodunu yazabilirsiniz.'); });
+    const metin=oturum.parmakIzi ? mobilEslesmeMetni({adres:oturum.adres,kod:oturum.kod,parmakIzi:oturum.parmakIzi}) : `${oturum.adres}/#/telefon?kod=${oturum.kod}`;
+    import('qrcode').then(m => m.toDataURL(metin, { width: 240, margin: 2, errorCorrectionLevel: 'M' })).then(v => { if (acik) setQr(v); }, () => { if (acik) setHata('QR oluşturulamadı. Bağlantıyı kapatıp yeniden açın.'); });
     return () => { acik = false; };
   }, [oturum]);
   useEffect(() => {
@@ -84,7 +86,7 @@ export function TelefonBaglantisi({ hedef, hazir, okut }: { hedef: TelefonHedefi
       <div className="telefon-baglanti-baslik"><strong>{hedef.tur === 'tezgah' ? 'Tezgâh okuyucusu' : 'Sayım okuyucusu'}</strong><button type="button" onClick={() => void kapat()}>Bağlantıyı kapat</button></div>
       {durum?.durum !== 'bagli' ? <div className="telefon-eslestirme">
         {qr && <img src={qr} width="200" height="200" alt="Telefon okuyucusunu açan eşleştirme QR kodu" />}
-        <div><p>iPhone kamerasıyla QR’ı okutun; Safari’de açın.</p><a href={`${oturum.adres}/#/telefon`} target="_blank" rel="noreferrer">{oturum.adres}/#/telefon</a><p>Eşleştirme kodu: <strong className="mono">{oturum.kod}</strong></p>
+        <div><p>{oturum.parmakIzi ? 'Kuyumcu Okuyucu mobil uygulamasında “Bilgisayarı eşleştir” ile QR’ı okutun.' : 'iPhone kamerasıyla QR’ı okutun; Safari’de açın.'}</p><p>{oturum.adres}</p><p>Eşleştirme kodu: <strong className="mono">{oturum.kod}</strong></p>
           {durum?.durum === 'onay' ? <><p>Telefonda da <strong>{durum.esleme}</strong> görünüyor mu?</p><button type="button" className="birincil" disabled={mesgul} onClick={() => void onayla()}>Bu telefonu onayla</button></> : <p>İki dakika içinde bağlayın. Bu ekranı açık tutun.</p>}
         </div>
       </div> : <p role="status">{hazir && !hata ? 'Telefon bağlı. Barkod okutabilirsiniz.' : 'Telefon bağlı; okutma duraklatıldı.'}</p>}

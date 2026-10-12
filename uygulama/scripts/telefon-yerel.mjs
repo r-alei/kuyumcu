@@ -33,6 +33,7 @@ async function hazirla() {
       const a = await mevcut(); const cert = new X509Certificate(await readFile(resolve(dizin, 'sunucu.pem')));
       if (a.ip !== ip || Date.parse(cert.validTo) < Date.now() + 86400_000) throw new Error('IP veya sertifika değişmiş. --yenile ile yeni sertifika hazırlayın; iPhone güven kurulumu tekrar gerekir.');
       if(a.adres!==`https://${ip}:8788`) { a.adres=`https://${ip}:8788`; await writeFile(ayarYolu,JSON.stringify(a,null,2)); }
+      if(args.includes('--mobil')) { a.etkin=true; a.yontem='mobil'; await writeFile(ayarYolu,JSON.stringify(a,null,2)); }
       console.log(`Mevcut sertifika korundu. Telefon adresi: ${a.adres}`); return;
     }
   } catch (e) { if (e.code !== 'ENOENT') throw e; }
@@ -42,8 +43,8 @@ async function hazirla() {
   await writeFile(resolve(dizin, 'sunucu.pem'), cert.cert);
   await writeFile(resolve(dizin, 'kuyumcu-yerel-kok.cer'), cert.ca);
   const parmakIzi = cert.fingerprint;
-  await writeFile(ayarYolu, JSON.stringify({ ip, adres: `https://${ip}:8788`, parmakIzi }, null, 2));
-  console.log(`Telefon adresi: https://${ip}:8788/#/telefon\nKök sertifika: ${resolve(dizin, 'kuyumcu-yerel-kok.cer')}\nSHA-256: ${parmakIzi}\nSonraki adım: npm run telefon:sertifika`);
+  await writeFile(ayarYolu, JSON.stringify({ ip, adres: `https://${ip}:8788`, parmakIzi, etkin:args.includes('--mobil'), yontem:args.includes('--mobil')?'mobil':'deneme' }, null, 2));
+  console.log(`Telefon adresi: https://${ip}:8788\nMobil uygulamada bilgisayarın QR kodunu okutun. Telefona kök sertifika profili yüklenmez.\nSHA-256: ${parmakIzi}`);
 }
 async function sertifika() {
   const a = await mevcut(); if (!adresler.includes(a.ip)) throw new Error('Bilgisayar IP adresi değişmiş; telefon:hazirla ile kontrol edin.');

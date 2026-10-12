@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kuyumcu Okuyucu</string>
+    <string name="title_activity_main">Kuyumcu Okuyucu</string>
+    <string name="package_name">com.kuyumcu.okuyucu</string>
+    <string name="custom_url_scheme">com.kuyumcu.okuyucu</string>
+</resources>

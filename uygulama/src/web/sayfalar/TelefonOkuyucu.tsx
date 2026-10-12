@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { IScannerControls } from '@zxing/browser';
 import { telefonBarkodu, type TelefonDurumu } from '../../shared/telefonOkuyucu';
 import { okutmaKimligi, telefonApi, TelefonApiHatasi } from '../telefonApi';
+import { mobilUygulama, mobilTara, mobilQrBagla, mobilAyril } from '../mobilOkuyucu';
 
 function ilkKod() {
   const kod = new URLSearchParams(location.hash.split('?')[1] ?? '').get('kod') ?? '';
@@ -15,7 +16,8 @@ export function TelefonOkuyucu() {
   const [bekleyen, setBekleyen] = useState<{ id: string; barkod: string } | null>(null);
   const video = useRef<HTMLVideoElement>(null); const kontroller = useRef<IScannerControls | null>(null);
   const kameraSurumu = useRef(0); const kilit = useRef(false); const etkin = useRef(true);
-  const guvenli = window.isSecureContext;
+  const native = mobilUygulama();
+  const guvenli = native || window.isSecureContext;
   function kamerayiKapat() {
     kameraSurumu.current++; kontroller.current?.stop(); kontroller.current = null;
     const stream = video.current?.srcObject as MediaStream | null;
@@ -60,12 +62,34 @@ export function TelefonOkuyucu() {
     } catch (e) { if (etkin.current) setHata((e as Error).message); }
     finally { kilit.current = false; if (etkin.current) setMesgul(false); }
   }
+  async function qrEsle() {
+    if (kilit.current || bekleyen) return;
+    kilit.current=true;setMesgul(true);setHata('');setToken('');setDurum(null);
+    try {
+      const metin=await mobilTara('qr');
+      if(!etkin.current)return;
+      const yeni=await mobilQrBagla(metin);
+      const r=await telefonApi<TelefonDurumu & {token:string}>('/baglan',{kod:yeni.kod});
+      if(etkin.current){setToken(r.token);setDurum(r);setMesaj('Bilgisayardan telefonu onaylayın.');}
+    }catch(e){if(etkin.current)setHata((e as Error).message);}
+    finally{kilit.current=false;if(etkin.current)setMesgul(false);}
+  }
+  async function ayril() {
+    kamerayiKapat();setToken('');setDurum(null);setBekleyen(null);setKod('');setMesaj('');
+    try{await mobilAyril();}catch{setHata('Bağlantı kapandı. Yeniden eşleştirebilirsiniz.');}
+  }
   async function kameraBaslat() {
     if (kilit.current || !durum?.hazir || bekleyen || !video.current) return;
-    if (!navigator.mediaDevices?.getUserMedia) { setHata('Kamera için güvenilen HTTPS ve Safari kamera izni gerekli. Barkodu elle de yazabilirsiniz.'); return; }
+    if (!native && !navigator.mediaDevices?.getUserMedia) { setHata('Kamera için güvenilen HTTPS ve Safari kamera izni gerekli. Barkodu elle de yazabilirsiniz.'); return; }
     kamerayiKapat(); const surum = ++kameraSurumu.current;
     setKamera(true); setHata(''); setKod(''); setMesaj('Barkodun tamamını yatay olarak görüntüye alın.');
     try {
+      if(native){
+        const kod=await mobilTara('barkod');
+        if(!etkin.current||surum!==kameraSurumu.current)return;
+        kamerayiKapat();if(!telefonBarkodu(kod)){setHata('Bu etiketin barkodu geçersiz.');return;}
+        setKod(kod);setMesaj('Barkod okundu. Bilgisayara gönderebilirsiniz.');return;
+      }
       const { kamerayiAc } = await import('../telefonKamera');
       if (!etkin.current || surum !== kameraSurumu.current || !video.current) return;
       const c = await kamerayiAc(video.current, kod => {
@@ -75,7 +99,7 @@ export function TelefonOkuyucu() {
       });
       if (!etkin.current || surum !== kameraSurumu.current) c.stop(); else kontroller.current = c;
     } catch (e) {
-      if (etkin.current && surum === kameraSurumu.current) { kamerayiKapat(); setHata((e as Error).name === 'NotAllowedError' ? 'Kamera izni verilmedi. Safari’nin site ayarlarından izin verin.' : 'Kamera açılamadı. Kamera iznini ve HTTPS bağlantısını kontrol edin; elle giriş kullanılabilir.'); }
+      if (etkin.current && surum === kameraSurumu.current) { kamerayiKapat(); setHata(native ? 'Tarama tamamlanmadı. Kamera iznini kontrol edip yeniden deneyin; elle giriş de kullanılabilir.' : (e as Error).name === 'NotAllowedError' ? 'Kamera izni verilmedi. Safari’nin site ayarlarından izin verin.' : 'Kamera açılamadı. Kamera iznini ve HTTPS bağlantısını kontrol edin; elle giriş kullanılabilir.'); }
     }
   }
   async function gonder(e: React.FormEvent) {
@@ -101,14 +125,15 @@ export function TelefonOkuyucu() {
   return <main className="telefon-okuyucu">
     <header><h1>Telefon okuyucu</h1><p>{durum ? durum.hedef.tur === 'tezgah' ? 'Bilgisayardaki Tezgâh' : 'Bilgisayardaki stok sayımı' : 'Bilgisayarınıza bağlayın'}</p></header>
     {!guvenli && <p className="uyari" role="alert">Bu sayfa güvenilen HTTPS bağlantısıyla açılmalı. Bilgisayardaki telefon kurulumunu tamamlayın.</p>}
-    {!token ? <form onSubmit={baglan}><label>Eşleştirme kodu<input aria-label="Eşleştirme kodu" inputMode="numeric" autoComplete="off" maxLength={8} value={eslestirmeKodu} onChange={e => setEslestirmeKodu(e.target.value.replace(/\D/g, ''))} /></label><button className="birincil" disabled={!guvenli || mesgul || eslestirmeKodu.length !== 8}>Bilgisayara bağlan</button></form> : <>
+    {!token ? native ? <><p>Bilgisayarda Tezgâh veya Stok sayımını açıp “Telefonu okuyucu olarak bağla” düğmesine basın.</p><button type="button" className="birincil" disabled={mesgul} onClick={()=>void qrEsle()}>Bilgisayarı eşleştir</button></> : <form onSubmit={baglan}><label>Eşleştirme kodu<input aria-label="Eşleştirme kodu" inputMode="numeric" autoComplete="off" maxLength={8} value={eslestirmeKodu} onChange={e => setEslestirmeKodu(e.target.value.replace(/\D/g, ''))} /></label><button className="birincil" disabled={!guvenli || mesgul || eslestirmeKodu.length !== 8}>Bilgisayara bağlan</button></form> : <>
       {durum?.durum === 'onay' ? <p role="status">Doğrulama numarası: <strong className="telefon-numara">{durum.esleme}</strong>Bilgisayarda aynı numarayı görüp onaylayın.</p> : <p role="status">{durum?.hazir ? 'Bağlı · Okutmaya hazır' : 'Bilgisayar hazır değil · Okutma duraklatıldı'}</p>}
       <video ref={video} muted playsInline aria-label="Barkod kamera görüntüsü" className={kamera ? 'telefon-video' : 'telefon-video kapali'} />
       <div className="dugmeler"><button type="button" className="birincil" disabled={!guvenli || !durum?.hazir || mesgul || !!bekleyen || kamera} onClick={() => void kameraBaslat()}>Kamerayla barkod oku</button>{kamera && <button type="button" onClick={kamerayiKapat}>Kamerayı kapat</button>}</div>
       <form onSubmit={gonder}><label>Barkod<input aria-label="Telefon barkodu" autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={32} value={kod} disabled={!!bekleyen || mesgul} onChange={e => setKod(e.target.value)} /></label><button className="birincil" disabled={!durum?.hazir || mesgul || !!bekleyen || !telefonBarkodu(kod.trim())}>Bilgisayara gönder</button></form>
       {bekleyen && <button type="button" disabled={mesgul} onClick={() => void sonucuKontrolEt()}>Aynı okutmanın sonucunu kontrol et</button>}
+      {native && <button type="button" disabled={mesgul||!!bekleyen} onClick={()=>void ayril()}>Bağlantıyı kapat</button>}
     </>}
     {mesaj && <p role="status">{mesaj}</p>}{hata && <p className="uyari" role="alert">{hata}</p>}
-    <footer>Yalnız yerel ağ. Kamera görüntüsü ve ayrı tarama geçmişi kaydedilmez.<p>Safari → Paylaş → Ana Ekrana Ekle ile kısayol oluşturabilirsiniz.</p></footer>
+    <footer>Yalnız yerel ağ. Kamera görüntüsü ve ayrı tarama geçmişi kaydedilmez.{!native&&<p>Safari → Paylaş → Ana Ekrana Ekle ile kısayol oluşturabilirsiniz.</p>}</footer>
   </main>;
 }

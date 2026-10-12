@@ -3,7 +3,7 @@ import { BelgeEkleri } from './belgeEkleri';
 import Fastify, { type FastifyInstance } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import { existsSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { createHash, X509Certificate } from 'node:crypto';
 import { Kimlik, yetkili } from './kimlik';
 import { createReadStream } from 'node:fs';
 import { IsHatasi } from '../shared/sayi';
@@ -129,13 +129,18 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   const telefonGovdesi = (properties: Record<string,unknown>, required=Object.keys(properties)) => ({schema:{body:{type:'object',additionalProperties:false,required,properties}},bodyLimit:1024});
   app.get('/api/telefon/baglanti',async(i)=>{
     let adres: string | null = null;
+    let parmakIzi: string | null = null;
     if(telefonYayinda&&secenek.telefonSunucusu) adres=secenek.telefonSunucusu.adres;
     if(i.protocol==='https') {
       try {
         adres=yerelTelefonAdresi(secenek.telefonAdresi ?? `https://${i.headers.host}`);
       } catch { /* Hazırlanmayan adres telefona önerilmez. */ }
     }
-    return {adres};
+    const cert=telefonYayinda?secenek.telefonSunucusu?.https.cert:secenek.https?.cert;
+    if(adres&&cert) {
+      try { parmakIzi=new X509Certificate(Array.isArray(cert)?cert[0]:cert as string|Buffer).fingerprint256.replace(/:/g,'').toLowerCase(); } catch { /* Parmak izi olmayan bağlantı yerel mobil uygulamaya sunulmaz. */ }
+    }
+    return {adres,parmakIzi};
   });
   app.post('/api/telefon/oturum',telefonGovdesi({hedef:{oneOf:[{type:'object',additionalProperties:false,required:['tur'],properties:{tur:{const:'tezgah'}}},{type:'object',additionalProperties:false,required:['tur','sayimId'],properties:{tur:{const:'sayim'},sayimId:metinAlani(100)}}]}}),async i=>{
     telefonHttps(i,true);return telefonlar.ac(telefonSahibi(i),(i.body as Govde).hedef);
