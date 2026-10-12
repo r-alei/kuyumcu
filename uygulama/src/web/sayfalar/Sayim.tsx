@@ -4,6 +4,8 @@ import type { UrunDurumlu } from '../../shared/tipler';
 import { api } from '../api';
 import { Alan, Baslik, Bos, Ekli, FormBolumu, gramYaz, useBildirim, useVeri, zamanYaz } from '../ortak';
 import { Simge } from '../Simge';
+import { TelefonBaglantisi } from '../TelefonBaglantisi';
+import type { TelefonSonucu } from '../../shared/telefonOkuyucu';
 
 const DURUM: Record<SayimT['durum'], { ad: string; sinif: string }> = {
   acik: { ad: 'Sürüyor', sinif: 'notr' },
@@ -96,21 +98,29 @@ function Okutma({ s, onGuncel }: { s: SayimT; onGuncel: (s: SayimT) => void }) {
   const [son, setSon] = useState<{ tur: 'tamam' | 'uyari' | 'hata'; metin: string } | null>(null);
   const [mesgul, setMesgul] = useState(false);
   const girdi = useRef<HTMLInputElement>(null);
+  const okutmaKilidi = useRef(false);
   useEffect(() => { girdi.current?.focus(); }, []);
   const tekiller = (s.kalemler ?? []).filter(x => x.tur === 'tekil');
   async function okut(e: React.FormEvent) {
-    e.preventDefault(); if (!barkod.trim()) return; setMesgul(true);
+    e.preventDefault(); if (!barkod.trim()) return;
+    await barkoduSay(barkod.trim()); setBarkod(''); girdi.current?.focus();
+  }
+  async function barkoduSay(kod: string): Promise<TelefonSonucu> {
+    if (okutmaKilidi.current) return { tamam: false, mesaj: 'Önceki sayım okutması bekleniyor.' };
+    okutmaKilidi.current = true; setMesgul(true);
     try {
-      const r = await api<{ urun: { ad: string; barkod: string }; stokta: boolean; sayim: SayimT }>(`/sayimlar/${s.id}/okut`, { govde: { barkod: barkod.trim() } });
+      const r = await api<{ urun: { ad: string; barkod: string }; stokta: boolean; sayim: SayimT }>(`/sayimlar/${s.id}/okut`, { govde: { barkod: kod } });
       setSon(r.stokta ? { tur: 'tamam', metin: `${r.urun.ad} sayıldı.` } : { tur: 'uyari', metin: `${r.urun.ad} sayıldı, ancak sistemde stokta görünmüyor.` });
       onGuncel(r.sayim);
-    } catch (e) { setSon({ tur: 'hata', metin: (e as Error).message }); }
-    finally { setBarkod(''); setMesgul(false); girdi.current?.focus(); }
+      return { tamam: true, mesaj: r.stokta ? `${r.urun.ad} sayıldı.` : `${r.urun.ad} sayıldı; sistemde stokta görünmüyor.` };
+    } catch (e) { setSon({ tur: 'hata', metin: (e as Error).message }); return { tamam: false, mesaj: (e as Error).message }; }
+    finally { okutmaKilidi.current = false; setMesgul(false); }
   }
   async function sil(urunId: string) {
     try { onGuncel(await api<SayimT>(`/sayimlar/${s.id}/sil`, { govde: { urunId } })); } catch (e) { setSon({ tur: 'hata', metin: (e as Error).message }); }
   }
   return <FormBolumu no={1} baslik="Tekil ürünleri okutun" aciklama="Her parça bir kez sayılır. Okuyucu Enter gönderir; elle yazıp Enter’a da basabilirsiniz." sag={<span className="ipucu">{tekiller.length} okutuldu</span>}>
+    <TelefonBaglantisi hedef={{ tur: 'sayim', sayimId: s.id }} hazir={!mesgul} okut={barkoduSay} />
     <form className="barkod-formu" onSubmit={okut}>
       <Simge ad="barkod" />
       <input ref={girdi} value={barkod} onChange={e => setBarkod(e.target.value)} placeholder="Barkod okutun" aria-label="Sayım barkodu" autoComplete="off" disabled={mesgul} />

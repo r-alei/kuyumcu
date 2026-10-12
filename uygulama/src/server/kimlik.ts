@@ -63,6 +63,8 @@ export class Kimlik {
 /** Yeni mutasyonlar varsayılan reddedilir; kasiyer sadece tanımlanmış satış işlerini yazabilir. */
 export function yetkili(k:Kullanici,method:string,yol:string){
   if(k.rol==='yonetici')return true;
+  if(yol.startsWith('/api/telefon/')) return (method==='GET'&&yol==='/api/telefon/baglanti') ||
+    (method==='POST'&&(yol==='/api/telefon/oturum'||/^\/api\/telefon\/oturum\/[a-f0-9]{64}\/(?:yokla|onay|sonuc|kapat)$/.test(yol)));
   if(['/api/urunler/aktarim-onizle','/api/urunler/toplu-aktar','/api/urunler/disa-aktar'].includes(yol))return k.rol==='muhasebe'&&(method==='GET'||method==='POST');
   if(yol.startsWith('/api/kullanicilar')||yol.startsWith('/api/denetim')||yol.startsWith('/api/yedekler')||yol==='/api/ayarlar')return false;
   if(yol.startsWith('/api/sabit-giderler'))return method==='GET'&&k.rol==='muhasebe';

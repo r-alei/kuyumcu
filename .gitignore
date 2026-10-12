@@ -5,3 +5,4 @@ veri-*/
 *.db
 *.db-wal
 *.db-shm
+.yerel-https/

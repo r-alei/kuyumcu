@@ -7,18 +7,22 @@ import { uygulamaKur } from './app';
 import { kurZamanlayici, sarrafiyeCanliDurdur, kurAyariDegisti } from './kurKaynagi';
 import { Magaza } from './magaza';
 import { Yedekler } from './yedek';
-import { agAyarlariniOku } from './agGuvenligi';
+import { agAyarlariniOku, telefonSunucusunuOku } from './agGuvenligi';
 
 const kok = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 // Yapılandırmayı canlı DB'yi açmadan önce doğrula.
 const ag=agAyarlariniOku();
+// etkin:false, cihazlara kök sertifika yükleten denemeyi kapatır; mağaza HTTP'si sürer.
+let telefonSunucusu: ReturnType<typeof telefonSunucusunuOku>;
+try { telefonSunucusu=telefonSunucusunuOku(resolve(kok,'.yerel-https')); }
+catch(e) { console.warn('Telefon bağlantısı açılamadı:',(e as Error).message); }
 const veriDizini = resolve(kok, process.env.KUYUMCU_VERI ?? 'veri');
 mkdirSync(veriDizini, { recursive: true });
 
 const magaza = new Magaza(resolve(veriDizini, 'kuyumcu.db'));
 const yedekler = new Yedekler(magaza,{disDizin:process.env.KUYUMCU_YEDEK_HEDEF??join(homedir(),'Kuyumcu Yedekleri')});
 const yedekDurdur = yedekler.zamanlayici();
-const app = uygulamaKur(magaza, { webDizini: resolve(kok, 'dist'), gunluk: true, yedekler, kimlik: true, https:ag.https, kurAyariDegisti: () => kurAyariDegisti(magaza) });
+const app = uygulamaKur(magaza, { webDizini: resolve(kok, 'dist'), gunluk: true, yedekler, kimlik: true, https:ag.https, telefonAdresi:process.env.KUYUMCU_TELEFON_ADRESI, telefonSunucusu, kurAyariDegisti: () => kurAyariDegisti(magaza) });
 const durdur = kurZamanlayici(magaza);
 
 // Varsayılan olarak yalnız bu bilgisayardan erişilir.

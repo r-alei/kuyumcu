@@ -27,6 +27,7 @@ const Giderler = ertelenenSayfa<object>(() => import('./sayfalar/Muhasebe').then
 const PosIslemleri = ertelenenSayfa<object>(() => import('./sayfalar/Muhasebe').then(m => ({ default: m.PosIslemleri })));
 const ParaHesaplari = ertelenenSayfa<object>(() => import('./sayfalar/Muhasebe').then(m => ({ default: m.ParaHesaplari })));
 const DonemKapanisi = ertelenenSayfa<object>(() => import('./sayfalar/Muhasebe').then(m => ({ default: m.DonemKapanisi })));
+const TelefonOkuyucu = ertelenenSayfa<object>(() => import('./sayfalar/TelefonOkuyucu').then(m => ({ default: m.TelefonOkuyucu })));
 
 const SAYFALAR = [
   { id: 'tezgah', ad: 'Tezgâh', simge: 'tezgah', bilesen: Tezgah },
@@ -55,7 +56,10 @@ function hashSayfa(): SayfaId {
   return (SAYFALAR.find((s) => s.id === h)?.id ?? 'urunler') as SayfaId;
 }
 
-export function App() { return <KimlikKapisi>{(k,cikis)=><SatisTaslagiSaglayici key={k?.id??'yerel'} kullaniciId={k?.id??'yerel'}><EtiketKuyruguSaglayici kullaniciId={k?.id??'yerel'}><MagazaArayuzu kullanici={k} cikis={cikis}/></EtiketKuyruguSaglayici></SatisTaslagiSaglayici>}</KimlikKapisi>; }
+export function App() {
+  if (/^#\/telefon(?:\?|$)/.test(location.hash)) return <TelefonOkuyucu />;
+  return <KimlikKapisi>{(k,cikis)=><SatisTaslagiSaglayici key={k?.id??'yerel'} kullaniciId={k?.id??'yerel'}><EtiketKuyruguSaglayici kullaniciId={k?.id??'yerel'}><MagazaArayuzu kullanici={k} cikis={cikis}/></EtiketKuyruguSaglayici></SatisTaslagiSaglayici>}</KimlikKapisi>;
+}
 
 function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Promise<void>}) {
   const satisTaslagi=useSatisTaslagi();

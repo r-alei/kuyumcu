@@ -1,5 +1,7 @@
 # Telefonla barkod okutma araştırması
 
+**Sonraki uygulama/karar:** [53 numaralı kayıt](53-telefon-okuyucu-altyapisi-ve-mobil-yontem-karari.md) okuyucu altyapısının test kanıtını ve kullanıcının **cihazlara kök sertifika kurmayı reddeden** son kararını içerir. Aşağıdaki yerel Safari önerisi sertifika dağıtımıyla kullanılacak onaylı son yöntem değildir; mobil/alan adı seçenekleri henüz seçilmedi.
+
 Tarih: **12 Ekim 2026**. Kapsam: kullanıcının “telefondan yönetebilir miyim, telefonumu barkod okuyucu olarak nasıl ayarlarım, context topla” isteği. Bu kayıt araştırmadır; telefon modeli/işletim sistemi henüz bilinmiyor, kurulum veya ürün geliştirmesi yapılmadı.
 
 **Son kullanıcı düzeltmesi:** Telefon **iPhone**. Kullanıcı önceki seçenekleri eski/güven konusunda yetersiz buldu; yerel ve “verisiz” seçenek istedi. Burada verisiz, dış servise barkod/telemetri göndermeyen kullanım olarak yorumlandı; taramanın kendisi elbette cihazlar arasında barkod verisi taşır. İlk araştırmanın Android/iOS belirsizliği artık geçerli değil. Kurulum/geliştirme yetkisi bu araştırma isteğinden çıkarılmadı.

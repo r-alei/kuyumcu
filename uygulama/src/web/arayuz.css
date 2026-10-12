@@ -11,4 +11,5 @@
 @import './gorseller.css' layer(ekranlar);
 @import './tezgah.css' layer(ekranlar);
 @import './muhasebe.css' layer(ekranlar);
+@import './telefon.css' layer(ekranlar);
 @import './ortak-tasarim.css' layer(ortak);

@@ -1,0 +1,16 @@
+.telefon-baglanti { margin: 12px 0; }
+.telefon-baglanti-baslik { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.telefon-eslestirme { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; padding: 16px; background: var(--kart); border-radius: var(--yaricap); }
+.telefon-eslestirme img { background: white; border-radius: var(--yaricap-alan); }
+.telefon-eslestirme a { overflow-wrap: anywhere; }
+.telefon-okuyucu { width: min(100%, 520px); margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); }
+.telefon-okuyucu header { margin-bottom: 24px; }
+.telefon-okuyucu h1 { font-size: 24px; margin-bottom: 8px; }
+.telefon-okuyucu form { display: grid; gap: 12px; margin: 20px 0; }
+.telefon-okuyucu label { display: grid; gap: 8px; }
+.telefon-okuyucu input { font-size: 18px; width: 100%; min-height: 48px; }
+.telefon-okuyucu button { min-height: 48px; white-space: normal; }
+.telefon-numara { display: block; font-size: 32px; letter-spacing: 6px; margin: 16px 0; }
+.telefon-video { width: 100%; max-height: 320px; object-fit: cover; border-radius: var(--yaricap); background: var(--grafit); margin-bottom: 16px; }
+.telefon-video.kapali { display: none; }
+.telefon-okuyucu footer { color: var(--soluk); font-size: 12px; margin-top: 28px; }

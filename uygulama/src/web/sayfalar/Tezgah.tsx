@@ -16,6 +16,8 @@ import { NesneGorseli } from '../SayfaGorseli';
 import { useSatisTaslagi, type OdemeSatiri } from '../SatisTaslagi';
 import { FisCiktisi } from '../FisCiktisi';
 import { useKimlik } from '../KimlikKapisi';
+import { TelefonBaglantisi } from '../TelefonBaglantisi';
+import type { TelefonSonucu } from '../../shared/telefonOkuyucu';
 
 const ODEME_BIRIMLERI: BirimKod[] = [...PARA_BIRIMLERI, ...ZIYNET_BIRIMLERI];
 
@@ -150,8 +152,8 @@ export function Tezgah() {
     await urunuEkle(secilen?.barkod ?? barkod.trim());
   }
 
-  async function urunuEkle(kod: string) {
-    if (!kod || gonderiliyor || okumaKilidi.current) return;
+  async function urunuEkle(kod: string, halaHazir?: () => boolean): Promise<TelefonSonucu> {
+    if (!kod || gonderiliyor || okumaKilidi.current || bekleyenSatis) return { tamam: false, mesaj: 'Tezgâh şu anda okutmaya hazır değil.' };
     const aramaGirdisi = barkod.trim();
     okumaKilidi.current = true;
     setOkunuyor(true);
@@ -159,6 +161,7 @@ export function Tezgah() {
     setSatisHatasi('');
     try {
       const r = await api<{ urun: UrunDurumlu; fiyat: FiyatSonucu | null; fiyatHata: string | null }>(`/barkod/${encodeURIComponent(kod)}`);
+      if (halaHazir && !halaHazir()) return { tamam: false, mesaj: 'Hedef ekran kapandı veya okutma duraklatıldı. Ürün eklenmedi.' };
       if (!r.fiyat) throw new Error(r.fiyatHata ?? 'Fiyat hesaplanamadı.');
       if (D(r.urun.miktar).lte(0)) throw new Error(`${r.urun.ad} stokta görünmüyor.`);
       const mevcut = sepet.find(x => x.urun.id === r.urun.id);
@@ -179,9 +182,11 @@ export function Tezgah() {
       setBarkod(b => b.trim() === aramaGirdisi ? '' : b);
       setArama(a => a?.kod === aramaGirdisi ? null : a);
       setSonFis(null);
+      return { tamam: true, mesaj: `${r.urun.ad}: sepet güncellendi.` };
     } catch (err) {
       setBarkodHatasi((err as Error).message);
       bildir((err as Error).message, 'hata');
+      return { tamam: false, mesaj: (err as Error).message };
     } finally {
       okumaKilidi.current = false;
       setOkunuyor(false);
@@ -285,6 +290,7 @@ export function Tezgah() {
         <div className="dugmeler"><button type="button" onClick={() => setFisAcik(true)}>Fişi görüntüle / yazdır</button>{kullanici?.rol !== 'kasiyer' && <a href="#/fisler">Fiş geçmişi</a>}</div>
       </div>}
       {fisAcik && sonFis && <FisCiktisi fis={sonFis} onKapat={() => setFisAcik(false)} />}
+      <TelefonBaglantisi hedef={{ tur: 'tezgah' }} hazir={!gonderiliyor && !bekleyenSatis && !odemeAcik && !fisAcik && !taslakKontrolGerekli && !okunuyor && !temizlemeOnayi} okut={urunuEkle} />
       <fieldset className="tezgah-islem-alani" disabled={gonderiliyor||!!bekleyenSatis}>
         <section className="sepet-bolumu satis-urun-alani" aria-label="Satış ürünleri">
           <div className={`barkod-secici${aramaAcik ? ' acik' : ''}`}><form onSubmit={okut} className="barkod-formu" aria-busy={okunuyor}>

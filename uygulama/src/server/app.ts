@@ -14,14 +14,39 @@ import type { Magaza } from './magaza';
 import { istekSemalari, sorguSemalari, takvimTarihi } from './istekSemalari';
 import type { Yedekler } from './yedek';
 import type { ServerOptions } from 'node:https';
+import { createServer as httpsSunucusu } from 'node:https';
 import { urunDosyasiniOku, urunDosyasiOlustur } from './urunDosyasi';
 import { cariEkstreDosyasi } from './cariEkstreDosyasi';
+import { TelefonOkuyucular } from './telefonOkuyucu';
+import type { TelefonHedefi } from '../shared/telefonOkuyucu';
+import { yerelAgIp, yerelTelefonAdresi } from '../shared/yerelAg';
 
 type Govde = Record<string, any>;
 
-export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunluk?: boolean; yedekler?: Yedekler; kimlik?: boolean; https?: ServerOptions; kurAyariDegisti?: () => void } = {}): FastifyInstance {
+export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunluk?: boolean; yedekler?: Yedekler; kimlik?: boolean; https?: ServerOptions; telefonAdresi?: string; telefonSunucusu?: {host:string;port:number;adres:string;https:ServerOptions}; kurAyariDegisti?: () => void } = {}): FastifyInstance {
   const ayarlar = { logger: secenek.gunluk ? { level: 'info' as const } : false as const, bodyLimit: 1_000_000, ajv: { customOptions: { coerceTypes: false, removeAdditional: false, formats: { 'takvim-tarihi': { type: 'string' as const, validate: takvimTarihi } } } } };
   const app = (secenek.https ? Fastify({...ayarlar,https:secenek.https}) : Fastify(ayarlar)) as FastifyInstance;
+  let telefonYayinda=false;
+  let telefonSunucu: ReturnType<typeof httpsSunucusu> | undefined;
+  if(secenek.telefonSunucusu) {
+    const t=secenek.telefonSunucusu;
+    yerelTelefonAdresi(t.adres);
+    if(!yerelAgIp(t.host)) throw new Error('Telefon sunucusu yalnız yerel IP üzerinde açılır.');
+    app.addHook('onListen',async()=>{
+      telefonSunucu=httpsSunucusu(t.https);
+      // İkinci DB, zamanlayıcı veya uygulama yok: aynı Fastify yönlendirme/yetki katmanı.
+      for(const listener of app.server.listeners('request')) telefonSunucu.on('request',listener as (...args:any[])=>void);
+      try {
+        await new Promise<void>((ok,hata)=>{ telefonSunucu!.once('error',hata); telefonSunucu!.listen(t.port,t.host,()=>{telefonSunucu!.removeListener('error',hata);ok();}); });
+        telefonYayinda=true; telefonSunucu.on('error',e=>app.log.error(e));
+        app.log.info(`Telefon okuyucu hazır: ${t.adres}/#/telefon`);
+      } catch(e) { app.log.error(e,'Telefon HTTPS açılamadı; bilgisayarın yerel HTTP kullanımı sürüyor.'); }
+    });
+    app.addHook('preClose',async()=>{
+      telefonYayinda=false;
+      if(telefonSunucu?.listening) { telefonSunucu.closeAllConnections(); await new Promise<void>(ok=>telefonSunucu!.close(()=>ok())); }
+    });
+  }
   app.addHook('onRoute', route => {
     const body = istekSemalari[`${route.method} ${route.url}`] ?? (route.method === 'POST' ? istekSemalari[route.url] : undefined);
     if (body) route.schema = { ...route.schema, body };
@@ -41,10 +66,14 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
       if(i.headers.origin) { try { if(new URL(i.headers.origin).origin !== new URL(i.protocol+'://'+i.headers.host).origin) return r.code(403).send({hata:'İstek kaynağı mağaza adresiyle uyuşmuyor.'}); } catch { return r.code(403).send({hata:'İstek kaynağı geçersiz.'}); } }
     }
     if(['/api/oturum','/api/oturum/giris','/api/oturum/kurulum','/api/oturum/cikis'].includes(yol)) return;
+    // Telefon yalnız kısa ömürlü okuyucu anahtarıyla bu üç uca erişir.
+    // Kaynak denetimi yukarıda, hedef/anahtar/yetki denetimi aşağıda korunur.
+    if(['/api/telefon/baglan','/api/telefon/oku','/api/telefon/durum'].includes(yol)) return;
     if(!k) return r.code(401).send({hata:'Devam etmek için oturum açın.'});
     if(!yetkili(k,i.method,yol)) return r.code(403).send({hata:'Bu işlem için yetkiniz yok.'});
   });
   app.addHook('onSend', async (i,_r,payload) => {
+    if(i.url.startsWith('/api/telefon/')) _r.header('Cache-Control','no-store').header('Referrer-Policy','no-referrer').header('X-Content-Type-Options','nosniff');
     if(secenek.kimlik && (i as any).kullanici?.rol==='kasiyer' && typeof payload==='string' && i.url.startsWith('/api/')) {
       try { const gizli=['maliyet','maliyetTahsisleri','maliyetTL','toplamTL'];if(i.url.split('?')[0]==='/api/para-hesaplari')gizli.push('bakiye');if(i.url.split('?')[0]==='/api/pos/terminaller')gizli.push('komisyon','bankaId','blokeGun');return JSON.stringify(JSON.parse(payload), (key,value) => gizli.includes(key) ? undefined : value); } catch { return payload; }
     }
@@ -79,6 +108,55 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   app.post('/api/kullanicilar',async i=>yaz(i,()=>kimlik.ekle(i.body as any,(i as any).kullanici)));
   app.put('/api/kullanicilar/:id',async i=>kimlik.guncelle((i.params as Govde).id,i.body as any,(i as any).kullanici));
   app.get('/api/denetim',async()=>kimlik.gunluk());
+
+  // --- Yerel telefon okuyucu: finansal komut çalıştırmaz ---------------------
+  const telefonlar = new TelefonOkuyucular((sahip, hedef) => {
+    const k = secenek.kimlik ? kimlik.oturum(sahip) : null;
+    if(secenek.kimlik && !k) return false;
+    if(hedef.tur === 'tezgah') return !k || yetkili(k,'GET','/api/barkod/kod');
+    if(k && !yetkili(k,'POST',`/api/sayimlar/${hedef.sayimId}/okut`)) return false;
+    try { return magaza.sayim(hedef.sayimId).durum === 'acik'; } catch { return false; }
+  });
+  app.addHook('onClose',async()=>telefonlar.hepsiniKapat());
+  const telefonSahibi = (i: any) => token(i) ?? 'yerel';
+  const telefonAnahtari = (i: any) => /^Bearer [a-f0-9]{64}$/.test(String(i.headers.authorization??'')) ? String(i.headers.authorization).slice(7) : '';
+  const telefonHttps = (i: any, bilgisayar=false) => {
+    const yerelBilgisayar=bilgisayar&&telefonYayinda&&['127.0.0.1','::1','::ffff:127.0.0.1'].includes(i.ip);
+    if(secenek.kimlik && i.protocol !== 'https' && !yerelBilgisayar) throw new IsHatasi('Telefon okuyucu güvenilen HTTPS bağlantısı gerektirir. Yerel telefon kurulumunu tamamlayın.');
+    if(secenek.kimlik && !yerelAgIp(i.ip)) throw new IsHatasi('Telefon okuyucu yalnız yerel ağda kullanılabilir.');
+  };
+  const metinAlani = (maxLength: number, pattern?: string) => ({type:'string',minLength:1,maxLength,...(pattern?{pattern}:{})});
+  const telefonGovdesi = (properties: Record<string,unknown>, required=Object.keys(properties)) => ({schema:{body:{type:'object',additionalProperties:false,required,properties}},bodyLimit:1024});
+  app.get('/api/telefon/baglanti',async(i)=>{
+    let adres: string | null = null;
+    if(telefonYayinda&&secenek.telefonSunucusu) adres=secenek.telefonSunucusu.adres;
+    if(i.protocol==='https') {
+      try {
+        adres=yerelTelefonAdresi(secenek.telefonAdresi ?? `https://${i.headers.host}`);
+      } catch { /* Hazırlanmayan adres telefona önerilmez. */ }
+    }
+    return {adres};
+  });
+  app.post('/api/telefon/oturum',telefonGovdesi({hedef:{oneOf:[{type:'object',additionalProperties:false,required:['tur'],properties:{tur:{const:'tezgah'}}},{type:'object',additionalProperties:false,required:['tur','sayimId'],properties:{tur:{const:'sayim'},sayimId:metinAlani(100)}}]}}),async i=>{
+    telefonHttps(i,true);return telefonlar.ac(telefonSahibi(i),(i.body as Govde).hedef);
+  });
+  app.post('/api/telefon/baglan',telefonGovdesi({kod:metinAlani(8,'^[0-9]{8}$')}),async i=>{
+    telefonHttps(i);return telefonlar.baglan((i.body as Govde).kod,i.ip);
+  });
+  app.get('/api/telefon/durum',async i=>{telefonHttps(i);return telefonlar.telefonDurumu(telefonAnahtari(i));});
+  app.post('/api/telefon/oku',telefonGovdesi({id:metinAlani(32,'^[a-f0-9]{32}$'),barkod:metinAlani(32,'^[!-~]+$')}),async i=>{
+    telefonHttps(i);const b=i.body as Govde;return telefonlar.oku(telefonAnahtari(i),b.id,b.barkod);
+  });
+  app.post('/api/telefon/oturum/:id/yokla',telefonGovdesi({hazir:{type:'boolean'}}),async i=>{
+    telefonHttps(i,true);return telefonlar.yokla((i.params as Govde).id,telefonSahibi(i),(i.body as Govde).hazir);
+  });
+  app.post('/api/telefon/oturum/:id/onay',telefonGovdesi({esleme:metinAlani(4,'^[0-9]{4}$')}),async i=>{
+    telefonHttps(i,true);return telefonlar.onayla((i.params as Govde).id,telefonSahibi(i),(i.body as Govde).esleme);
+  });
+  app.post('/api/telefon/oturum/:id/sonuc',telefonGovdesi({olayId:metinAlani(32,'^[a-f0-9]{32}$'),tamam:{type:'boolean'},mesaj:metinAlani(200)}),async i=>{
+    telefonHttps(i,true);const b=i.body as Govde;return telefonlar.sonuc((i.params as Govde).id,telefonSahibi(i),b.olayId,{tamam:b.tamam,mesaj:b.mesaj});
+  });
+  app.post('/api/telefon/oturum/:id/kapat',telefonGovdesi({}),async i=>telefonlar.kapat((i.params as Govde).id,telefonSahibi(i)));
 
   // --- Genel ---------------------------------------------------------------
   const durumOku = () => {
