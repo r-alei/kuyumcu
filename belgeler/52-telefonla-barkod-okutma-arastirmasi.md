@@ -2,6 +2,18 @@
 
 Tarih: **12 Ekim 2026**. Kapsam: kullanıcının “telefondan yönetebilir miyim, telefonumu barkod okuyucu olarak nasıl ayarlarım, context topla” isteği. Bu kayıt araştırmadır; telefon modeli/işletim sistemi henüz bilinmiyor, kurulum veya ürün geliştirmesi yapılmadı.
 
+**Son kullanıcı düzeltmesi:** Telefon **iPhone**. Kullanıcı önceki seçenekleri eski/güven konusunda yetersiz buldu; yerel ve “verisiz” seçenek istedi. Burada verisiz, dış servise barkod/telemetri göndermeyen kullanım olarak yorumlandı; taramanın kendisi elbette cihazlar arasında barkod verisi taşır. İlk araştırmanın Android/iOS belirsizliği artık geçerli değil. Kurulum/geliştirme yetkisi bu araştırma isteğinden çıkarılmadı.
+
+## iPhone için yerel ve veri toplamayan seçenek incelemesi
+
+12 Ekim takip araştırması:
+
+- [Barcode to PC v5 gizlilik politikası](https://static.barcodetopc.com/privacy-policy-in-app-v5.html), 5 Eylül 2026 tarihli. Barkodlar LAN içinde; analitik/hata raporu onaya bağlı. Ancak etkin lisans/hesap durumunda cihaz ve kullanım verisi, periyodik lisans denetimi var. LAN bağlantısı şifrelenmiyor. “Hiç dış veri yok” şartına tam uyan öneri sayılmaz.
+- [DLO Scan Türkiye App Store](https://apps.apple.com/tr/app/dlo-scan/id6802030569), iOS 16+, Code 128, otomatik Enter ve yerel şifreli aktarım bildiriyor; mağaza gizlilik etiketi veri toplanmadığını söylüyor. Yeterli değerlendirme yok. Verilen Windows indirme adresi araştırma aracında doğrulanamadı; geliştirici site bağlantısı 404 verdi. Gizlilik bağlantısı **DLO Keyboard** politikasına açılıyor: [açılan belge](https://dlo-it.web.app/privacy). Barkod uygulamasına ait doğru politika/indirilebilir alıcı doğrulanmadan güvenilir kurulum önerisi yapılamaz. “Beyan” gerçek ağ ölçümü değildir.
+- [QRectly](https://qrectly.com/) iOS 26+, Code 128, cihazda çevrimdışı çözümleme, hesap/telemetri olmaması ve yerel geçmiş bildiriyor. Araştırılan özelliklerde Windows barkod alanına canlı aktarım gösterilmiyor; telefon içinde okuma ile bilgisayara okuyucu olma ayrı tutulmalı.
+
+**Önerilen seçenek:** Mevcut uygulamaya özel, yalnız mağaza LAN'ında sunulan Safari barkod okuyucu sayfası; ana ekrana eklenebilir. Kütüphane/font dahil tüm varlıklar yerel, kamera çözümlemesi iPhone'da, yalnız kod ve gerekli eşleştirme bilgisi bilgisayara; üçüncü taraf hesap/CDN/analitik olmadan. Bilgisayarda kısa ömürlü eşleştirme kodu ve hedef Tezgâh/sayım, telefonda tarama ve kabul geri bildirimi. Kamera görüntüsü ve ayrı tarama geçmişi kalıcı kaydedilmez; mağazanın mevcut işlem kayıtları korunur. Güvenilen HTTPS kurulumu şart. Bu **geliştirme önerisi**, hazır özellik veya tamamlanmış güvenlik doğrulaması değildir. Başarı ölçütleri: harici internet kapalıyken tarama/aktarım, Code 128 etiketiyle gerçek cihaz testi, yanlış oturum/tekrar okuma/bağlantı kopması denetimi, harici istek ve kayıt davranışının incelenmesi. Kod uygulanmadı.
+
 ## Mevcut projede kanıtlanan durum
 
 - `src/web/sayfalar/Tezgah.tsx`: barkod alanı form gönderiminde `/api/barkod/:kod` çağrısıyla ürünü sepete ekler. Klavye gibi barkod yazıp Enter gönderen okuyucu bu akışa uygundur; üçüncü taraf telefon uygulamasıyla uçtan uca uyumluluk henüz denenmedi.
@@ -34,4 +46,4 @@ Tarayıcı kamerası güvenli bağlam ve kamera izni ister: [MDN getUserMedia](h
 
 ## Doğrulama ve devam bilgisi
 
-Kaynak kodu, paket listesi, dinleyici adresleri ve resmî üretici/MDN sayfaları incelendi. Yazılım indirilmedi/kurulmadı; sunucu, ağ, sertifika, güvenlik duvarı ve canlı mağaza verisi değiştirilmedi. Tarayıcı otomasyonu yapılmadı. Yalnız belge değiştiği için build/test paketi yeniden çalıştırılmadı. Sonraki adımı belirleyecek bilgi: telefon Android mi iPhone mu; amaç bilgisayara barkod göndermek mi, işlemleri telefonda yapmak mı?
+Kaynak kodu, paket listesi, dinleyici adresleri ve resmî üretici/MDN sayfaları incelendi. Yazılım indirilmedi/kurulmadı; sunucu, ağ, sertifika, güvenlik duvarı ve canlı mağaza verisi değiştirilmedi. Tarayıcı otomasyonu yapılmadı. Yalnız belge değiştiği için build/test paketi yeniden çalıştırılmadı. Telefon iPhone olarak netleşti; model/iOS sürümü ve bilgisayara okuyucu olma ile telefonda tüm işlemleri yönetme ayrımı henüz kesinleşmedi.
