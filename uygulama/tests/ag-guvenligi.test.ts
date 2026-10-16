@@ -13,6 +13,8 @@ it('yerel HTTP korunur, TLS olmadan LAN ve eksik/bozuk ayarlar reddedilir',()=>{
   expect(()=>agAyarlariniOku({KUYUMCU_TLS_SERTIFIKA:sertifika})).toThrow(/birlikte/);
   for(const PORT of ['0','65536','abc','8787.5'])expect(()=>agAyarlariniOku({PORT})).toThrow(/PORT/);
   expect(()=>agAyarlariniOku({KUYUMCU_AG:'1',KUYUMCU_TLS_SERTIFIKA:'olmayan.pem',KUYUMCU_TLS_ANAHTAR:anahtar})).toThrow();
+  expect(agAyarlariniOku({KUYUMCU_BULUT_SUNUCU:'1',PORT:'10000'})).toEqual({host:'0.0.0.0',port:10000,https:undefined,bulutSunucu:true});
+  expect(agAyarlariniOku({RENDER:'true',KUYUMCU_TELEFON_ADRESI:'https://kuyumcu.ornek.com'})).toEqual({host:'0.0.0.0',port:8787,https:undefined,bulutSunucu:true});
 });
 it('TLS sunucusu gerçek HTTPS isteğinde oturum çerezini Secure ile verir',async()=>{
   const ag=agAyarlariniOku({KUYUMCU_AG:'1',KUYUMCU_TLS_SERTIFIKA:sertifika,KUYUMCU_TLS_ANAHTAR:anahtar});

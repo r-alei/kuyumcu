@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BelgeEkleri } from '../src/server/belgeEkleri';
 import { BulutVeritabani } from '../src/server/bulutVeritabani';
+import { Kimlik } from '../src/server/kimlik';
 import { Magaza } from '../src/server/magaza';
 import { pgDeger } from '../src/server/postgresIstemci';
 import { POSTGRES_TABLOLAR, POSTGRES_TABLO_ANAHTARLARI, postgresSemaSql } from '../src/server/postgresSema';
@@ -276,6 +277,60 @@ describe('PostgreSQL şeması ve BulutVeritabani senkronizasyonu', () => {
 
       // Yükleme sonrasında SQLite değişmezlik tetikleyicileri aktif kalmalı
       expect(() => hedefMagaza.db.exec('DELETE FROM fis')).toThrow(/Fişler silinemez/);
+    } finally {
+      await sunucu.kapat();
+    }
+  });
+
+  it('baslangictaSenkronizeEt() boş mağaza açılışında kullanıcı, ürün ve fişleri buluttan otomatik çeker', async () => {
+    const sunucu = await sahtePostgrestBaslat('gizli-test-anahtari');
+    try {
+      const kimlik = new Kimlik(kaynakMagaza.db);
+      kimlik.ekle(
+        { ad: 'Bulut Yönetici', giris: 'yonetici', parola: 'Guclu-Parola-123456', rol: 'yonetici' },
+        null,
+        true,
+      );
+      const urun = kaynakMagaza.urunEkle({
+        barkod: 'BLT-14-001',
+        ad: '14 Ayar Kolye',
+        grupId: null,
+        ayar: '14',
+        gram: '4.25',
+      }).urun;
+      kaynakMagaza.kasaIslem({
+        tur: 'acilis',
+        hesap: 'KASA',
+        birim: 'TRY',
+        miktar: '10000.00',
+        aciklama: 'Bulut başlangıç kasası',
+      });
+
+      const kaynakBulut = new BulutVeritabani(kaynakMagaza, {
+        url: sunucu.url,
+        anahtar: 'gizli-test-anahtari',
+        otomatikSenkron: true,
+      });
+      await kaynakBulut.bulutaGonder();
+
+      const hedefBulut = new BulutVeritabani(hedefMagaza, {
+        url: sunucu.url,
+        anahtar: 'gizli-test-anahtari',
+        otomatikSenkron: true,
+      });
+
+      const ilkSenkron = await hedefBulut.baslangictaSenkronizeEt();
+      expect(ilkSenkron.yuklendi).toBe(true);
+      expect(ilkSenkron.satirSayisi).toBeGreaterThan(0);
+
+      const hedefKimlik = new Kimlik(hedefMagaza.db);
+      expect(hedefKimlik.liste().some((k) => k.giris === 'yonetici')).toBe(true);
+      expect(hedefMagaza.urun(urun.id).ad).toBe('14 Ayar Kolye');
+      expect(hedefMagaza.bakiyeler().KASA.TRY).toBe('10000.00');
+
+      // Kullanıcılar artık mevcut olduğundan normal yerel açılışta tekrar çekmez
+      const ikinciSenkron = await hedefBulut.baslangictaSenkronizeEt();
+      expect(ikinciSenkron.yuklendi).toBe(false);
     } finally {
       await sunucu.kapat();
     }

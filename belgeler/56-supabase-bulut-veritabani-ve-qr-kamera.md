@@ -44,6 +44,10 @@ Kullanıcının fiziksel el okuyucusu olmadan hem bilgisayarda hem telefonda tü
 - **`uygulama/src/web/BulutPaneli.tsx` ve `uygulama/src/web/sayfalar/Ayarlar.tsx`**:
   - Ayarlar sayfasına Supabase proje adresi, `"Veritabanı Parolası veya Service Role Anahtarı"` girişi, her işlemde otomatik senkronizasyon seçeneği, bağlantı testi, Push / Pull düğmeleri ve tek tıkla PostgreSQL Şema SQL kopyalama/indirme bölümü eklendi.
 
+- **7/24 Bulut Sunucu ve Spaceship Alt Alan Adı Dağıtımı (`agGuvenligi.ts`, `index.ts`, `Dockerfile`, `.dockerignore`, `render.yaml`, `railway.json`)**:
+  - `agAyarlariniOku()`: `KUYUMCU_BULUT_SUNUCU=1`, `RENDER=true`, `RAILWAY_ENVIRONMENT` veya `FLY_APP_NAME` ortamında kenar vekilin (edge proxy) TLS sonlandırmasına uyumlu olarak `{ host: '0.0.0.0', port, https: undefined, bulutSunucu: true }` döndürür.
+  - `app.ts`: `bulutSunucu: true` iken iç yük dengeleyici özel ağ IP'lerinden (`10.x.x.x` / `172.x.x.x`) gelen `X-Forwarded-Proto: https` başlığına güvenir; `Origin`, `; Secure` çerezi ve `/api/telefon/baglanti` özel alt alan adıyla (`https://kuyumcu.alanadi.com`) sorunsuz çalışır.
+  - `index.ts`: Sunucu açılışında `await bulut.baslangictaSenkronizeEt()` ile yerel veritabanı boşsa buluttaki tüm mağaza verisini otomatik indirir.
 ## 3. QR Kod + Code 128 kamera okutma ve QR etiket seçeneği
 
 - **`uygulama/src/web/telefonKamera.ts` ve `mobilOkuyucu.ts`**:
@@ -59,10 +63,10 @@ Kullanıcının fiziksel el okuyucusu olmadan hem bilgisayarda hem telefonda tü
 ## Doğrulama kanıtı ve canlı Supabase PostgreSQL 17.11 testi
 
 - **Birim / entegrasyon testleri ve derleme**:
-  - `npm test`: **68 test dosyası / 463 test başarılı**.
+  - `npm test`: **68 test dosyası / 464 test başarılı**.
   - Yeni test dosyaları: `tests/postgres-bulut.test.ts`, `tests/qr-kamera-etiket.test.ts`, `tests/bulut-api.test.ts`.
   - `npm run typecheck` ve `npm run build`: **başarılı**.
-  - `belgeler/api-yol-haritasi.json`: **107 endpoint**, `app.ts` LF SHA-256 `9b389e8ca71a3361a551face91dee0f937859f730f7a12a042e09a82c784b726`.
+  - `belgeler/api-yol-haritasi.json`: **107 endpoint**, `app.ts` LF SHA-256 `0a27ed4ceadc8330d5bf731ef5bd7a5250e5cd0e1352e86282404b663997846e`.
 - **Canlı Supabase (`https://jnczdebhickyzigpizty.supabase.co` — PostgreSQL 17.11, `aws-0-ap-southeast-2.pooler.supabase.com:5432`) doğrulaması**:
   - `baglantiTesti()` ile Şema 15 (36 tablo, 39 PL/pgSQL değişmezlik tetikleyicisi ve tüm 36 tabloda RLS) canlı Supabase veritabanına otomatik kuruldu ve doğrulandı.
   - Genel `sb_publishable_...` anahtarıyla `/rest/v1/kullanici` ve `/rest/v1/fis` sorgulandığında RLS sayesinde `[]` (0 satır) döndüğü teyit edildi.

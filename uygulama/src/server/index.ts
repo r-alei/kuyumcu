@@ -8,6 +8,7 @@ import { kurZamanlayici, sarrafiyeCanliDurdur, kurAyariDegisti } from './kurKayn
 import { Magaza } from './magaza';
 import { Yedekler } from './yedek';
 import { agAyarlariniOku, telefonSunucusunuOku } from './agGuvenligi';
+import { BulutVeritabani } from './bulutVeritabani';
 
 const kok = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 // Yapılandırmayı canlı DB'yi açmadan önce doğrula.
@@ -20,19 +21,27 @@ const veriDizini = resolve(kok, process.env.KUYUMCU_VERI ?? 'veri');
 mkdirSync(veriDizini, { recursive: true });
 
 const magaza = new Magaza(resolve(veriDizini, 'kuyumcu.db'));
+const bulut = new BulutVeritabani(magaza);
 const yedekler = new Yedekler(magaza,{disDizin:process.env.KUYUMCU_YEDEK_HEDEF??join(homedir(),'Kuyumcu Yedekleri')});
 const yedekDurdur = yedekler.zamanlayici();
-const app = uygulamaKur(magaza, { webDizini: resolve(kok, 'dist'), gunluk: true, yedekler, kimlik: true, https:ag.https, telefonAdresi:process.env.KUYUMCU_TELEFON_ADRESI, telefonSunucusu, kurAyariDegisti: () => kurAyariDegisti(magaza) });
+const app = uygulamaKur(magaza, { webDizini: resolve(kok, 'dist'), gunluk: true, yedekler, kimlik: true, https:ag.https, telefonAdresi:process.env.KUYUMCU_TELEFON_ADRESI, telefonSunucusu, kurAyariDegisti: () => kurAyariDegisti(magaza), bulut, bulutSunucu: ag.bulutSunucu });
 const durdur = kurZamanlayici(magaza);
 
 // Varsayılan olarak yalnız bu bilgisayardan erişilir.
 // LAN için KUYUMCU_AG=1 yanında TLS sertifikası ve anahtarı gerekir.
 const {host,port}=ag;
 
-app.listen({ host, port }).then(() => {
+(async () => {
+  try {
+    const s = await bulut.baslangictaSenkronizeEt();
+    if (s.yuklendi) console.log(`Bulut veritabanından ${s.satirSayisi} kayıt yüklendi.`);
+  } catch (e) {
+    console.warn('Başlangıç bulut senkronizasyonu atlandı:', (e as Error).message);
+  }
+  await app.listen({ host, port });
   console.log(`\nKuyumcu sunucusu hazır → ${ag.https?'https':'http'}://${host === '0.0.0.0' ? 'localhost' : host}:${port}`);
   console.log(`Veritabanı: ${resolve(veriDizini, 'kuyumcu.db')}\n`);
-});
+})();
 
 const kapat = async () => {
   durdur();

@@ -95,7 +95,6 @@ describe('guvenliTelefonAdresi', () => {
       expect(() => guvenliTelefonAdresi(gecersiz, true)).toThrow();
     }
   });
-});
 
   it('ters vekil (X-Forwarded-Proto: https) alt alan adinda giris ve telefon baglantisini kabul eder, ilk kurulumu reddeder', async () => {
     const bos = new Magaza(':memory:');
@@ -143,11 +142,30 @@ describe('guvenliTelefonAdresi', () => {
       });
       expect(baglanti.statusCode).toBe(200);
       expect(baglanti.json().adres).toBe('https://kuyumcu.ornek.com');
+      const bulutApp = uygulamaKur(m, { kimlik: true, bulutSunucu: true });
+      try {
+        const bulutGiris = await bulutApp.inject({
+          method: 'POST',
+          url: '/api/oturum/giris',
+          remoteAddress: '10.0.0.5',
+          headers: {
+            host: 'kuyumcu.ornek.com',
+            origin: 'https://kuyumcu.ornek.com',
+            'x-forwarded-proto': 'https',
+          },
+          payload: { giris: 'admin', parola: 'Test-Bulut-Parola-123' },
+        });
+        expect(bulutGiris.statusCode).toBe(200);
+        expect(String(bulutGiris.headers['set-cookie'])).toContain('; Secure');
+      } finally {
+        await bulutApp.close();
+      }
     } finally {
       await app.close();
       m.kapat();
     }
   });
+});
 
 describe('BulutPaneli arayüzü', () => {
   it('bulut durumunu ve yapılandırma düğmelerini gösterir', async () => {

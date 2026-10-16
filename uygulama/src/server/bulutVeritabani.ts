@@ -170,17 +170,27 @@ export class BulutVeritabani {
       }
     }
 
-    if (!this.ayarlar.url && process.env.SUPABASE_URL?.trim()) {
+    const ortamUrl = process.env.SUPABASE_URL?.trim();
+    const ortamAnahtar = (
+      process.env.SUPABASE_ANAHTAR ||
+      process.env.SUPABASE_DB_PASSWORD ||
+      process.env.SUPABASE_SERVICE_ROLE_KEY ||
+      ''
+    ).trim();
+
+    if (!this.ayarlar.url && ortamUrl) {
       try {
-        this.ayarlar.url = urlDogrula(process.env.SUPABASE_URL);
+        this.ayarlar.url = urlDogrula(ortamUrl);
       } catch {
         // Geçersiz ortam değişkeni yoksayılır.
       }
     }
-    if (!this.ayarlar.anahtar && process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()) {
-      this.ayarlar.anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY.trim();
+    if (!this.ayarlar.anahtar && ortamAnahtar) {
+      this.ayarlar.anahtar = ortamAnahtar;
     }
-
+    if (!satir?.deger && this.ayarlar.url && this.ayarlar.anahtar) {
+      this.ayarlar.otomatikSenkron = process.env.SUPABASE_OTOMATIK_SENKRON !== '0';
+    }
     if (
       !this.ayarlar.url &&
       !this.ayarlar.anahtar &&
@@ -842,6 +852,24 @@ export class BulutVeritabani {
     }
 
     return this.uzakTablolariYerelVeritabaninaUygula(uzakTablolar);
+  }
+
+  async baslangictaSenkronizeEt(): Promise<{ yuklendi: boolean; satirSayisi: number }> {
+    if (!this.ayarlar.url || !this.ayarlar.anahtar) {
+      return { yuklendi: false, satirSayisi: 0 };
+    }
+    const kullaniciVarMi = Boolean(
+      this.magaza.db.prepare('SELECT 1 FROM kullanici LIMIT 1').get(),
+    );
+    const bulutSunucuMu =
+      process.env.KUYUMCU_BULUT_SUNUCU === '1' ||
+      process.env.RENDER === 'true' ||
+      Boolean(process.env.RAILWAY_ENVIRONMENT);
+    if (!kullaniciVarMi || bulutSunucuMu) {
+      const sonuc = await this.buluttanYukle();
+      return { yuklendi: true, satirSayisi: sonuc.satirSayisi };
+    }
+    return { yuklendi: false, satirSayisi: 0 };
   }
 
   degisiklikBildir(): void {

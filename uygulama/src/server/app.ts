@@ -26,7 +26,7 @@ import { POSTGRES_TABLOLAR, postgresSemaSql } from './postgresSema';
 
 type Govde = Record<string, any>;
 
-export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunluk?: boolean; yedekler?: Yedekler; kimlik?: boolean; https?: ServerOptions; telefonAdresi?: string; telefonSunucusu?: {host:string;port:number;adres:string;https:ServerOptions}; kurAyariDegisti?: () => void } = {}): FastifyInstance {
+export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunluk?: boolean; yedekler?: Yedekler; kimlik?: boolean; https?: ServerOptions; telefonAdresi?: string; telefonSunucusu?: {host:string;port:number;adres:string;https:ServerOptions}; kurAyariDegisti?: () => void; bulut?: BulutVeritabani; bulutSunucu?: boolean } = {}): FastifyInstance {
   const ayarlar = { logger: secenek.gunluk ? { level: 'info' as const } : false as const, bodyLimit: 1_000_000, ajv: { customOptions: { coerceTypes: false, removeAdditional: false, formats: { 'takvim-tarihi': { type: 'string' as const, validate: takvimTarihi } } } } };
   const app = (secenek.https ? Fastify({...ayarlar,https:secenek.https}) : Fastify(ayarlar)) as FastifyInstance;
   let telefonYayinda=false;
@@ -61,7 +61,7 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   const kimlik = new Kimlik(magaza.db);
   app.decorateRequest('kullanici', null);
   const yerelLoopbackMi = (ip: string) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip);
-  const istekProtokolu = (i: FastifyRequest) => (i.protocol === 'https' || (yerelLoopbackMi(i.ip) && String(i.headers['x-forwarded-proto'] ?? '').split(',')[0].trim() === 'https')) ? 'https' : i.protocol;
+  const istekProtokolu = (i: FastifyRequest) => (i.protocol === 'https' || ((yerelLoopbackMi(i.ip) || (Boolean(secenek.bulutSunucu) && yerelAgIp(i.ip))) && String(i.headers['x-forwarded-proto'] ?? '').split(',')[0].trim() === 'https')) ? 'https' : i.protocol;
   const token = (i: FastifyRequest) => String(i.headers.cookie ?? '').split(';').map((x: string) => x.trim()).find((x: string) => x.startsWith('kuyumcu-oturum='))?.slice(15);
   app.addHook('onRequest', async (i, r) => {
     if(!secenek.kimlik || !i.url.startsWith('/api/')) return;
@@ -94,7 +94,7 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
     return yanit.status(500).send({ hata: 'Beklenmeyen bir hata oluştu.' });
   });
 
-  const bulut = new BulutVeritabani(magaza);
+  const bulut = secenek.bulut ?? new BulutVeritabani(magaza);
   let veriSurumu = 1;
   const degisiklikBildir = () => {
     veriSurumu += 1;
