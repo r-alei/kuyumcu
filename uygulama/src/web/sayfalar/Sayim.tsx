@@ -6,6 +6,7 @@ import { Alan, Baslik, Bos, Ekli, FormBolumu, gramYaz, useBildirim, useVeri, zam
 import { Simge } from '../Simge';
 import { TelefonBaglantisi } from '../TelefonBaglantisi';
 import type { TelefonSonucu } from '../../shared/telefonOkuyucu';
+import { KameraOkuyucuModal } from '../KameraOkuyucuModal';
 
 const DURUM: Record<SayimT['durum'], { ad: string; sinif: string }> = {
   acik: { ad: 'Sürüyor', sinif: 'notr' },
@@ -97,6 +98,7 @@ function Okutma({ s, onGuncel }: { s: SayimT; onGuncel: (s: SayimT) => void }) {
   const [barkod, setBarkod] = useState('');
   const [son, setSon] = useState<{ tur: 'tamam' | 'uyari' | 'hata'; metin: string } | null>(null);
   const [mesgul, setMesgul] = useState(false);
+  const [kameraAcik, setKameraAcik] = useState(false);
   const girdi = useRef<HTMLInputElement>(null);
   const okutmaKilidi = useRef(false);
   useEffect(() => { girdi.current?.focus(); }, []);
@@ -120,7 +122,11 @@ function Okutma({ s, onGuncel }: { s: SayimT; onGuncel: (s: SayimT) => void }) {
     try { onGuncel(await api<SayimT>(`/sayimlar/${s.id}/sil`, { govde: { urunId } })); } catch (e) { setSon({ tur: 'hata', metin: (e as Error).message }); }
   }
   return <FormBolumu no={1} baslik="Tekil ürünleri okutun" aciklama="Her parça bir kez sayılır. Okuyucu Enter gönderir; elle yazıp Enter’a da basabilirsiniz." sag={<span className="ipucu">{tekiller.length} okutuldu</span>}>
-    <TelefonBaglantisi hedef={{ tur: 'sayim', sayimId: s.id }} hazir={!mesgul} okut={barkoduSay} />
+    <div className="dugmeler">
+      <TelefonBaglantisi hedef={{ tur: 'sayim', sayimId: s.id }} hazir={!mesgul} okut={barkoduSay} />
+      <button type="button" className="ikincil" disabled={mesgul} onClick={() => setKameraAcik(true)}>Kamerayla okut</button>
+    </div>
+    <KameraOkuyucuModal acik={kameraAcik} baslik="Stok sayımı için barkod / QR okut" onKapat={() => setKameraAcik(false)} onOkundu={kod => void barkoduSay(kod)} />
     <form className="barkod-formu" onSubmit={okut}>
       <Simge ad="barkod" />
       <input ref={girdi} value={barkod} onChange={e => setBarkod(e.target.value)} placeholder="Barkod okutun" aria-label="Sayım barkodu" autoComplete="off" disabled={mesgul} />

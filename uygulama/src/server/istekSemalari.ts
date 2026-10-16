@@ -124,3 +124,7 @@ sorguSemalari['/api/sabit-giderler']=nesne({donem:ay},[]);
 
 istekSemalari['/api/fis/:id/belge-ekleri']=nesne({ad:{type:'string',minLength:1,maxLength:100},base64:{type:'string',minLength:1,maxLength:BELGE_EKI_BASE64_MAX},aciklama:metin},['ad','base64','aciklama']);
 istekSemalari['/api/fis/:id/belge-ekleri/:ekId/durum']=nesne({aktif:{type:'boolean'},aciklama:metin},['aktif','aciklama']);
+
+istekSemalari['PUT /api/bulut/ayarlar']=nesne({url:{type:'string',maxLength:500},anahtar:{type:'string',maxLength:2000},otomatikSenkron:{type:'boolean'}},['url']);
+istekSemalari['/api/bulut/baglanti-testi']=nesne({},[]);
+istekSemalari['/api/bulut/senkronize']=nesne({yon:{enum:['gonder','yukle']}},['yon']);

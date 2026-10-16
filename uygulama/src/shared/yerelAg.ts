@@ -11,3 +11,9 @@ export function yerelTelefonAdresi(adres: string) {
   if (u.protocol !== 'https:' || !yerelAgIp(host) || u.username || u.password || u.search || u.hash || u.pathname !== '/') throw new Error('Telefon adresi yalnız yerel ağdaki HTTPS IP adresi olabilir.');
   return u.origin;
 }
+export function guvenliTelefonAdresi(adres: string, uzakHttpsIzin = false) {
+  if (!uzakHttpsIzin) return yerelTelefonAdresi(adres);
+  const u = new URL(adres);
+  if (u.protocol !== 'https:' || !u.hostname || u.username || u.password || u.search || u.hash || u.pathname !== '/') throw new Error('Telefon adresi geçerli bir HTTPS adresi olmalı.');
+  return u.origin;
+}

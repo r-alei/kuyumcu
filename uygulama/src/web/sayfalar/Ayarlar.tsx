@@ -6,6 +6,7 @@ import { SARRAFIYE_URL } from '../../shared/sarrafiye';
 import { Alan, Baslik, useBildirim, useDurum } from '../ortak';
 import { YedekPaneli } from '../YedekPaneli';
 import { KullaniciPaneli } from '../KullaniciPaneli';
+import { BulutPaneli } from '../BulutPaneli';
 
 export function Ayarlar() {
   const { durum, yenile } = useDurum();
@@ -50,6 +51,7 @@ export function Ayarlar() {
 
       <KullaniciPaneli />
       <YedekPaneli />
+      <BulutPaneli />
       <section className="panel">
         <h2>Genel</h2>
         <div className="izgara">

@@ -19,6 +19,7 @@ import { useKimlik } from '../KimlikKapisi';
 import { TelefonBaglantisi } from '../TelefonBaglantisi';
 import type { TelefonSonucu } from '../../shared/telefonOkuyucu';
 import { UsbOkuyucuTesti } from '../UsbOkuyucuTesti';
+import { KameraOkuyucuModal } from '../KameraOkuyucuModal';
 
 const ODEME_BIRIMLERI: BirimKod[] = [...PARA_BIRIMLERI, ...ZIYNET_BIRIMLERI];
 
@@ -32,6 +33,7 @@ export function Tezgah() {
   const musteriDetayi = useRef<HTMLDetailsElement>(null);
   const [odemeAcik, setOdemeAcik] = useState(false);
   const [fisAcik, setFisAcik] = useState(false);
+  const [kameraAcik, setKameraAcik] = useState(false);
   const kayitKilidi = useRef(false);
   const okumaKilidi = useRef(false);
   const [okunuyor, setOkunuyor] = useState(false);
@@ -291,7 +293,11 @@ export function Tezgah() {
         <div className="dugmeler"><button type="button" onClick={() => setFisAcik(true)}>Fişi görüntüle / yazdır</button>{kullanici?.rol !== 'kasiyer' && <a href="#/fisler">Fiş geçmişi</a>}</div>
       </div>}
       {fisAcik && sonFis && <FisCiktisi fis={sonFis} onKapat={() => setFisAcik(false)} />}
-      <TelefonBaglantisi hedef={{ tur: 'tezgah' }} hazir={!gonderiliyor && !bekleyenSatis && !odemeAcik && !fisAcik && !taslakKontrolGerekli && !okunuyor && !temizlemeOnayi} okut={urunuEkle} />
+      <div className="dugmeler">
+        <TelefonBaglantisi hedef={{ tur: 'tezgah' }} hazir={!gonderiliyor && !bekleyenSatis && !odemeAcik && !fisAcik && !taslakKontrolGerekli && !okunuyor && !temizlemeOnayi} okut={urunuEkle} />
+        <button type="button" className="ikincil" disabled={gonderiliyor || !!bekleyenSatis || odemeAcik || fisAcik || taslakKontrolGerekli || okunuyor || temizlemeOnayi} onClick={() => setKameraAcik(true)}>Kamerayla okut</button>
+      </div>
+      <KameraOkuyucuModal acik={kameraAcik} baslik="Tezgâhta kamerayla barkod / QR okut" onKapat={() => setKameraAcik(false)} onOkundu={kod => void urunuEkle(kod)} />
       <UsbOkuyucuTesti />
       <fieldset className="tezgah-islem-alani" disabled={gonderiliyor||!!bekleyenSatis}>
         <section className="sepet-bolumu satis-urun-alani" aria-label="Satış ürünleri">

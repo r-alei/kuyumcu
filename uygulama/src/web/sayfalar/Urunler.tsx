@@ -8,7 +8,8 @@ import { BIRIMLER, BIRIM_KODLARI, FIYAT_YONTEMLERI, type BirimKod, type Cari, ty
 import { api } from '../api';
 import { useKimlik } from '../KimlikKapisi';
 import { Etiketler } from '../Etiket';
-import { etiketOlculeri } from '../../shared/etiket';
+import { etiketOlculeri, qrEtiketOlculeri, type EtiketKodTuru } from '../../shared/etiket';
+import { KameraOkuyucuModal } from '../KameraOkuyucuModal';
 import { etiketKuyrugunuHazirla, useEtiketKuyrugu } from '../EtiketKuyrugu';
 import { urunListesiniHazirla, type UrunSirasi } from '../urunListesi';
 import { UrunAktarimPaneli } from '../UrunAktarimPaneli';
@@ -42,6 +43,8 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
   const silebilir = !kullanici || kullanici.rol === 'yonetici';
   const [sekme, setSekme] = useState<'tekil' | 'diger'>('tekil');
   const [arama, setArama] = useState('');
+  const [kameraAramaAcik, setKameraAramaAcik] = useState(false);
+  const [kodTuru, setKodTuru] = useState<EtiketKodTuru>('code128');
   const [sadeceStok, setSadeceStok] = useState(true);
   const [grupFiltre,setGrupFiltre]=useState('');
   const [ayarFiltre,setAyarFiltre]=useState('');
@@ -57,7 +60,7 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
   const {secili,setSecili,adetler,setAdetler,depoHatasi}=useEtiketKuyrugu();
   const [baskiHazirlaniyor,setBaskiHazirlaniyor]=useState(false);
   const baskiKilidi=useRef(false);
-  const [yazdir, setYazdir] = useState<{urunler:UrunDurumlu[];genislikMm:number;yukseklikMm:number;dukkan:string;dpi:number} | null>(null);
+  const [yazdir, setYazdir] = useState<{urunler:UrunDurumlu[];genislikMm:number;yukseklikMm:number;dukkan:string;dpi:number;kodTuru:EtiketKodTuru} | null>(null);
   const [duzeltme, setDuzeltme] = useState<{ urun: UrunDurumlu; miktar: string; aciklama: string } | null>(null);
   const [silinecek, setSilinecek] = useState<UrunDurumlu | null>(null);
   const silmeOnayi = useRef<HTMLElement>(null);
@@ -180,13 +183,13 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
 
   const kuyruk=etiketKuyrugunuHazirla(secili,adetler,urunler.veri??[]);
   const seciliUrunler=kuyruk.satirlar.flatMap(s=>s.urun?[s.urun]:[]);
-  const etiketHatalari=[...kuyruk.hatalar,...seciliUrunler.flatMap(u=>{try{etiketOlculeri(u.barkod,ayarlar.etiket.genislikMm,ayarlar.etiket.yukseklikMm,ayarlar.etiket.dpi??203);return [];}catch(e){return [(e as Error).message];}})];
+  const etiketHatalari=[...kuyruk.hatalar,...seciliUrunler.flatMap(u=>{try{if(kodTuru==='qr')qrEtiketOlculeri(u.barkod,ayarlar.etiket.genislikMm,ayarlar.etiket.yukseklikMm,ayarlar.etiket.dpi??203);else etiketOlculeri(u.barkod,ayarlar.etiket.genislikMm,ayarlar.etiket.yukseklikMm,ayarlar.etiket.dpi??203);return [];}catch(e){return [(e as Error).message];}})];
   const kuyruguTemizle=()=>{setSecili(new Set());setAdetler({});};
   const kuyruktanCikar=(id:string)=>{setSecili(s=>{const n=new Set(s);n.delete(id);return n;});setAdetler(a=>{const n={...a};delete n[id];return n;});};
   async function etiketYazdir() {
     if(baskiKilidi.current||yazdir||!kuyruk.toplam||etiketHatalari.length||urunler.hata||!urunler.veri)return;
     baskiKilidi.current=true;setBaskiHazirlaniyor(true);
-    const is=structuredClone({urunler:kuyruk.etiketler,genislikMm:ayarlar.etiket.genislikMm,yukseklikMm:ayarlar.etiket.yukseklikMm,dukkan:ayarlar.dukkanAdi,dpi:ayarlar.etiket.dpi??203});
+    const is=structuredClone({urunler:kuyruk.etiketler,genislikMm:ayarlar.etiket.genislikMm,yukseklikMm:ayarlar.etiket.yukseklikMm,dukkan:ayarlar.dukkanAdi,dpi:ayarlar.etiket.dpi??203,kodTuru});
     try {
       const guncel=await api<UrunDurumlu[]>('/urunler');
       const ayniEtiket=(u:UrunDurumlu)=>[u.tur,u.barkod,u.ad,u.gram,u.ayar];
@@ -392,12 +395,14 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
           </button>
           </>}
           <label className="urun-arama"><Simge ad="ara" /><input className="arama" aria-label="Ürün veya barkod ara" placeholder="Ad veya barkod ara…" value={arama} onChange={(e) => setArama(e.target.value)} /></label>
+          <button type="button" className="ikincil" onClick={() => setKameraAramaAcik(true)}>Kamerayla ara</button>
           {tekilListe && (
             <label className="secenek">
               <input type="checkbox" checked={sadeceStok} onChange={(e) => setSadeceStok(e.target.checked)} /> Yalnız stoktakiler
             </label>
           )}
         </div>
+        <KameraOkuyucuModal acik={kameraAramaAcik} baslik="Ürünü kamerayla bul" onKapat={() => setKameraAramaAcik(false)} onOkundu={kod => setArama(kod)} />
         <div className="urun-filtreleri">
           {tekilListe && <>
             <label>Grup<select aria-label="Ürün grubu filtresi" value={grupFiltre} onChange={e=>setGrupFiltre(e.target.value)}><option value="">Tüm gruplar</option><option value="grupsuz">Grupsuz</option>{ayarlar.gruplar.map(g=><option key={g.id} value={g.id}>{g.ad}</option>)}</select></label>
@@ -491,7 +496,8 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
       </section>
       {gorunum === 'etiket' && <aside className="etiket-hazirlik">
         <h2>Baskı kuyruğu</h2>
-        <p>{ayarlar.etiket.genislikMm} × {ayarlar.etiket.yukseklikMm} mm · Code 128</p>
+        <p>{ayarlar.etiket.genislikMm} × {ayarlar.etiket.yukseklikMm} mm · {kodTuru === 'qr' ? 'QR kod' : 'Code 128'}</p>
+        <label>Kod türü<select aria-label="Etiket kod türü" value={kodTuru} onChange={e => setKodTuru(e.target.value as EtiketKodTuru)}><option value="code128">Code 128 barkod</option><option value="qr">QR kod</option></select></label>
         {secili.size>0 && <>
           <div className="etiket-kuyruk-satirlari" aria-label="Etiket baskı kuyruğu">{kuyruk.satirlar.map(s=><div className="etiket-kuyruk-satiri" key={s.id}>
             <span><strong>{s.urun?.ad??'Listede olmayan ürün'}</strong><small className="mono">{s.urun?.barkod??s.id}</small></span>
@@ -501,7 +507,7 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
           <p className="etiket-kuyruk-toplami" role="status">{secili.size} ürün · {kuyruk.hatalar.length?'Adetleri kontrol edin':`${kuyruk.toplam} etiket`}</p>
         </>}
         {etiketHatalari.length>0 && <div className="uyari" role="alert">{etiketHatalari.map((h,i)=><p key={i}>{h}</p>)}</div>}
-        {secili.size ? (!etiketHatalari.length && <div className="etiket-onizleme" aria-label="Baskıya gidecek etiketler"><Etiketler urunler={kuyruk.etiketler} genislikMm={ayarlar.etiket.genislikMm} yukseklikMm={ayarlar.etiket.yukseklikMm} dukkan={ayarlar.dukkanAdi} dpi={ayarlar.etiket.dpi??203} /></div>) : <div className="etiket-bos">Listeden ürün seçin.<br />Barkodları burada göreceksiniz.</div>}
+        {secili.size ? (!etiketHatalari.length && <div className="etiket-onizleme" aria-label="Baskıya gidecek etiketler"><Etiketler urunler={kuyruk.etiketler} genislikMm={ayarlar.etiket.genislikMm} yukseklikMm={ayarlar.etiket.yukseklikMm} dukkan={ayarlar.dukkanAdi} dpi={ayarlar.etiket.dpi??203} kodTuru={kodTuru} /></div>) : <div className="etiket-bos">Listeden ürün seçin.<br />Barkodları burada göreceksiniz.</div>}
         <button className="birincil" disabled={!kuyruk.toplam||etiketHatalari.length>0||!!urunler.hata||!urunler.veri||baskiHazirlaniyor||!!yazdir} onClick={()=>void etiketYazdir()}>{baskiHazirlaniyor?'Ürünler kontrol ediliyor…':yazdir?'Baskı hazırlanıyor…':`${kuyruk.toplam} etiketi yazdır`}</button>
         <small>Tekrar baskı aynı barkodu kullanır. Etiket ölçüsünü <a href="#/ayarlar">Ayarlar</a> ekranından değiştirebilirsiniz.</small>
         <small>Baskı penceresini kapatmak kuyruğu silmez. Seçim aynı kullanıcı ve sekmede yenilemeden sonra 8 saat korunur; çıkışta temizlenir.</small>

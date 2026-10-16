@@ -26,6 +26,7 @@ export async function mobilTara(tur: 'qr' | 'barkod') {
   const r = await CapacitorBarcodeScanner.scanBarcode({ hint: tur === 'qr' ? CapacitorBarcodeScannerTypeHint.QR_CODE : CapacitorBarcodeScannerTypeHint.CODE_128,
     scanInstructions: tur === 'qr' ? 'Bilgisayardaki eşleştirme QR kodunu okutun' : 'Ürünün barkodunu okutun', scanButton: true, scanText: 'Oku', cameraDirection: 1,
     cancelButtonAccessibilityLabel: 'Taramayı iptal et', torchButtonOnAccessibilityLabel: 'Işığı kapat', torchButtonOffAccessibilityLabel: 'Işığı aç', android: { scanningLibrary: 'zxing' as any } });
-  if (r.format !== (tur === 'qr' ? CapacitorBarcodeScannerTypeHint.QR_CODE : CapacitorBarcodeScannerTypeHint.CODE_128)) throw new Error('Beklenen barkod türü okunamadı.');
+  const uygun = tur === 'qr' ? r.format === CapacitorBarcodeScannerTypeHint.QR_CODE : r.format === CapacitorBarcodeScannerTypeHint.CODE_128 || r.format === CapacitorBarcodeScannerTypeHint.QR_CODE;
+  if (!uygun) throw new Error('Beklenen barkod türü okunamadı.');
   return r.ScanResult;
 }

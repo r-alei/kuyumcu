@@ -1,10 +1,11 @@
 import { BelgeEkleri } from './belgeEkleri';
 // HTTP API. Bütün iş kuralları Magaza'da; burası yalnız istekleri yönlendirir.
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import { existsSync } from 'node:fs';
 import { createHash, X509Certificate } from 'node:crypto';
 import { Kimlik, yetkili } from './kimlik';
+import type { Kullanici } from '../shared/kimlik';
 import { createReadStream } from 'node:fs';
 import { IsHatasi } from '../shared/sayi';
 import type { Ayarlar } from '../shared/tipler';
@@ -19,7 +20,9 @@ import { urunDosyasiniOku, urunDosyasiOlustur } from './urunDosyasi';
 import { cariEkstreDosyasi } from './cariEkstreDosyasi';
 import { TelefonOkuyucular } from './telefonOkuyucu';
 import type { TelefonHedefi } from '../shared/telefonOkuyucu';
-import { yerelAgIp, yerelTelefonAdresi } from '../shared/yerelAg';
+import { guvenliTelefonAdresi, yerelAgIp, yerelTelefonAdresi } from '../shared/yerelAg';
+import { BulutVeritabani } from './bulutVeritabani';
+import { POSTGRES_TABLOLAR, postgresSemaSql } from './postgresSema';
 
 type Govde = Record<string, any>;
 
@@ -89,10 +92,24 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
     return yanit.status(500).send({ hata: 'Beklenmeyen bir hata oluştu.' });
   });
 
-  const denetimli = (i: any, fn: () => unknown) => magaza.denetimli(() => {
-    const sonuc=fn(); if(secenek.kimlik) kimlik.denetim(i.kullanici,i.method+' '+i.routeOptions.url,{parametreler:i.params,govdeOzeti:createHash('sha256').update(JSON.stringify(i.body??{})).digest('hex'),sonuc}); return sonuc;
+  const bulut = new BulutVeritabani(magaza);
+  let veriSurumu = 1;
+  const degisiklikBildir = () => {
+    veriSurumu += 1;
+    bulut.degisiklikBildir();
+    magaza.piyasaDegisiminiBildir();
+  };
+  type Istek = FastifyRequest & { kullanici?: Kullanici | null };
+  const denetimliIc = (i: Istek, fn: () => unknown) => magaza.denetimli(() => {
+    const sonuc=fn(); if(secenek.kimlik) kimlik.denetim(i.kullanici??null,i.method+' '+i.routeOptions.url,{parametreler:i.params,govdeOzeti:createHash('sha256').update(JSON.stringify(i.body??{})).digest('hex'),sonuc}); return sonuc;
   });
-  const yaz = (i: any, fn: () => unknown) => magaza.tekrarGuvenli(String(i.headers['idempotency-key'] ?? ''), (i.kullanici?.id ?? 'yerel') + ':' + i.routeOptions.url + ':' + JSON.stringify(i.params), i.body, () => denetimli(i,fn));
+  const denetimli = (i: Istek, fn: () => unknown) => { const sonuc = denetimliIc(i, fn); degisiklikBildir(); return sonuc; };
+  const yaz = (i: Istek, fn: () => unknown) => {
+    let calisti = false;
+    const sonuc = magaza.tekrarGuvenli(String(i.headers['idempotency-key'] ?? ''), (i.kullanici?.id ?? 'yerel') + ':' + i.routeOptions.url + ':' + JSON.stringify(i.params), i.body, () => { calisti = true; return denetimliIc(i, fn); });
+    if (calisti) degisiklikBildir();
+    return sonuc;
+  };
   const cookie = (i: any, v: string, sil = false) => `kuyumcu-oturum=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${sil ? 0 : 8*3600}${i.protocol==='https' ? '; Secure' : ''}`;
   app.get('/api/oturum', async i => ({gerekli:!!secenek.kimlik,kurulum:!!secenek.kimlik&&kimlik.kurulumGerekli(),kullanici:kimlik.oturum(token(i))}));
   app.post('/api/oturum/kurulum', async (i,r) => {
@@ -120,10 +137,17 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   app.addHook('onClose',async()=>telefonlar.hepsiniKapat());
   const telefonSahibi = (i: any) => token(i) ?? 'yerel';
   const telefonAnahtari = (i: any) => /^Bearer [a-f0-9]{64}$/.test(String(i.headers.authorization??'')) ? String(i.headers.authorization).slice(7) : '';
-  const telefonHttps = (i: any, bilgisayar=false) => {
-    const yerelBilgisayar=bilgisayar&&telefonYayinda&&['127.0.0.1','::1','::ffff:127.0.0.1'].includes(i.ip);
+  const uzakTelefonEtkin = (() => {
+    if (!secenek.telefonAdresi) return false;
+    try {
+      const u = new URL(guvenliTelefonAdresi(secenek.telefonAdresi, true));
+      return !yerelAgIp(u.hostname.replace(/^\[|\]$/g, ''));
+    } catch { return false; }
+  })();
+  const telefonHttps = (i: FastifyRequest, bilgisayar=false) => {
+    const yerelBilgisayar=bilgisayar&&(telefonYayinda||uzakTelefonEtkin)&&['127.0.0.1','::1','::ffff:127.0.0.1'].includes(i.ip);
     if(secenek.kimlik && i.protocol !== 'https' && !yerelBilgisayar) throw new IsHatasi('Telefon okuyucu güvenilen HTTPS bağlantısı gerektirir. Yerel telefon kurulumunu tamamlayın.');
-    if(secenek.kimlik && !yerelAgIp(i.ip)) throw new IsHatasi('Telefon okuyucu yalnız yerel ağda kullanılabilir.');
+    if(secenek.kimlik && !yerelAgIp(i.ip) && !uzakTelefonEtkin) throw new IsHatasi('Telefon okuyucu yalnız yerel ağda kullanılabilir.');
   };
   const metinAlani = (maxLength: number, pattern?: string) => ({type:'string',minLength:1,maxLength,...(pattern?{pattern}:{})});
   const telefonGovdesi = (properties: Record<string,unknown>, required=Object.keys(properties)) => ({schema:{body:{type:'object',additionalProperties:false,required,properties}},bodyLimit:1024});
@@ -131,9 +155,10 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
     let adres: string | null = null;
     let parmakIzi: string | null = null;
     if(telefonYayinda&&secenek.telefonSunucusu) adres=secenek.telefonSunucusu.adres;
+    else if(uzakTelefonEtkin&&secenek.telefonAdresi) adres=guvenliTelefonAdresi(secenek.telefonAdresi, true);
     if(i.protocol==='https') {
       try {
-        adres=yerelTelefonAdresi(secenek.telefonAdresi ?? `https://${i.headers.host}`);
+        adres=secenek.telefonAdresi ? guvenliTelefonAdresi(secenek.telefonAdresi, true) : yerelTelefonAdresi(`https://${i.headers.host}`);
       } catch { /* Hazırlanmayan adres telefona önerilmez. */ }
     }
     const cert=telefonYayinda?secenek.telefonSunucusu?.https.cert:secenek.https?.cert;
@@ -166,7 +191,8 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   // --- Genel ---------------------------------------------------------------
   const durumOku = () => {
     const kurlar = magaza.kurlar();
-    return { ayarlar: magaza.ayarlar(), kurlar, kurOncekiFiyatlar: magaza.kurOncekiFiyatlar(kurlar), kaynak: kaynakDurumu, dovizKaynak: dovizDurumu(magaza), sunucuZamani: new Date().toISOString() };
+    const b = bulut.durum();
+    return { ayarlar: magaza.ayarlar(), kurlar, kurOncekiFiyatlar: magaza.kurOncekiFiyatlar(kurlar), kaynak: kaynakDurumu, dovizKaynak: dovizDurumu(magaza), bulut: { etkin: b.etkin, sonSenkronZaman: b.sonSenkronZaman, veriSurumu }, sunucuZamani: new Date().toISOString() };
   };
   app.get('/api/durum', async () => durumOku());
   const acikKurAkislari = new Set<() => void>();
@@ -188,6 +214,20 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
     const yol = yedekler().dosyaYolu(ad);
     return r.type('application/vnd.sqlite3').header('Content-Disposition', `attachment; filename="${ad}"`).send(createReadStream(yol));
   });
+
+  // --- Bulut veritabanı (Supabase / PostgreSQL) ----------------------------
+  app.get('/api/bulut/durum', async () => bulut.durum());
+  app.put('/api/bulut/ayarlar', async i => denetimli(i as Istek, () => bulut.ayarlariKaydet(i.body as { url: string; anahtar?: string; otomatikSenkron?: boolean })));
+  app.post('/api/bulut/baglanti-testi', async () => bulut.baglantiTesti());
+  app.post('/api/bulut/senkronize', async i => {
+    const b = i.body as { yon: 'gonder' | 'yukle' };
+    const s = b.yon === 'yukle' ? await bulut.buluttanYukle() : await bulut.bulutaGonder();
+    if (secenek.kimlik) kimlik.denetim((i as Istek).kullanici ?? null, 'POST /api/bulut/senkronize', { yon: b.yon, ...s });
+    veriSurumu += 1;
+    magaza.piyasaDegisiminiBildir();
+    return s;
+  });
+  app.get('/api/bulut/sema-sql', async () => ({ sql: postgresSemaSql(), tabloSayisi: POSTGRES_TABLOLAR.length }));
 
   // --- Kurlar --------------------------------------------------------------
   app.get('/api/kurlar', async (i, r) => {
