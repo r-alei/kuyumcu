@@ -97,6 +97,58 @@ describe('guvenliTelefonAdresi', () => {
   });
 });
 
+  it('ters vekil (X-Forwarded-Proto: https) alt alan adinda giris ve telefon baglantisini kabul eder, ilk kurulumu reddeder', async () => {
+    const bos = new Magaza(':memory:');
+    const bosApp = uygulamaKur(bos, { kimlik: true });
+    try {
+      const kurulum = await bosApp.inject({
+        method: 'POST',
+        url: '/api/oturum/kurulum',
+        headers: { host: 'localhost:8787', 'x-forwarded-proto': 'https' },
+        payload: { ad: 'Yönetici', giris: 'admin', parola: 'Test-Bulut-Parola-123' },
+      });
+      expect(kurulum.statusCode).toBe(403);
+    } finally {
+      await bosApp.close();
+      bos.kapat();
+    }
+
+    const m = new Magaza(':memory:');
+    const k = new Kimlik(m.db);
+    k.ekle({ ad: 'Yönetici', giris: 'admin', parola: 'Test-Bulut-Parola-123', rol: 'yonetici' }, null, true);
+    const app = uygulamaKur(m, { kimlik: true });
+    try {
+      const giris = await app.inject({
+        method: 'POST',
+        url: '/api/oturum/giris',
+        headers: {
+          host: 'kuyumcu.ornek.com',
+          origin: 'https://kuyumcu.ornek.com',
+          'x-forwarded-proto': 'https',
+        },
+        payload: { giris: 'admin', parola: 'Test-Bulut-Parola-123' },
+      });
+      expect(giris.statusCode).toBe(200);
+      const setCookie = String(giris.headers['set-cookie']);
+      expect(setCookie).toContain('; Secure');
+
+      const baglanti = await app.inject({
+        method: 'GET',
+        url: '/api/telefon/baglanti',
+        headers: {
+          cookie: setCookie.split(';')[0],
+          host: 'kuyumcu.ornek.com',
+          'x-forwarded-proto': 'https',
+        },
+      });
+      expect(baglanti.statusCode).toBe(200);
+      expect(baglanti.json().adres).toBe('https://kuyumcu.ornek.com');
+    } finally {
+      await app.close();
+      m.kapat();
+    }
+  });
+
 describe('BulutPaneli arayüzü', () => {
   it('bulut durumunu ve yapılandırma düğmelerini gösterir', async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);

@@ -60,13 +60,15 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
 
   const kimlik = new Kimlik(magaza.db);
   app.decorateRequest('kullanici', null);
-  const token = (i: any) => String(i.headers.cookie ?? '').split(';').map((x: string) => x.trim()).find((x: string) => x.startsWith('kuyumcu-oturum='))?.slice(15);
+  const yerelLoopbackMi = (ip: string) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip);
+  const istekProtokolu = (i: FastifyRequest) => (i.protocol === 'https' || (yerelLoopbackMi(i.ip) && String(i.headers['x-forwarded-proto'] ?? '').split(',')[0].trim() === 'https')) ? 'https' : i.protocol;
+  const token = (i: FastifyRequest) => String(i.headers.cookie ?? '').split(';').map((x: string) => x.trim()).find((x: string) => x.startsWith('kuyumcu-oturum='))?.slice(15);
   app.addHook('onRequest', async (i, r) => {
     if(!secenek.kimlik || !i.url.startsWith('/api/')) return;
-    const yol=i.url.split('?')[0]; const k=kimlik.oturum(token(i)); (i as any).kullanici=k;
+    const yol=i.url.split('?')[0]; const k=kimlik.oturum(token(i)); (i as Istek).kullanici=k;
     if(!['GET','HEAD','OPTIONS'].includes(i.method)) {
       if(i.headers['sec-fetch-site']==='cross-site') return r.code(403).send({hata:'Bu kaynaktan işlem kabul edilmiyor.'});
-      if(i.headers.origin) { try { if(new URL(i.headers.origin).origin !== new URL(i.protocol+'://'+i.headers.host).origin) return r.code(403).send({hata:'İstek kaynağı mağaza adresiyle uyuşmuyor.'}); } catch { return r.code(403).send({hata:'İstek kaynağı geçersiz.'}); } }
+      if(i.headers.origin) { try { if(new URL(i.headers.origin).origin !== new URL(istekProtokolu(i)+'://'+i.headers.host).origin) return r.code(403).send({hata:'İstek kaynağı mağaza adresiyle uyuşmuyor.'}); } catch { return r.code(403).send({hata:'İstek kaynağı geçersiz.'}); } }
     }
     if(['/api/oturum','/api/oturum/giris','/api/oturum/kurulum','/api/oturum/cikis'].includes(yol)) return;
     // Telefon yalnız kısa ömürlü okuyucu anahtarıyla bu üç uca erişir.
@@ -110,13 +112,13 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
     if (calisti) degisiklikBildir();
     return sonuc;
   };
-  const cookie = (i: any, v: string, sil = false) => `kuyumcu-oturum=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${sil ? 0 : 8*3600}${i.protocol==='https' ? '; Secure' : ''}`;
+  const cookie = (i: FastifyRequest, v: string, sil = false) => `kuyumcu-oturum=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${sil ? 0 : 8*3600}${istekProtokolu(i)==='https' ? '; Secure' : ''}`;
   app.get('/api/oturum', async i => ({gerekli:!!secenek.kimlik,kurulum:!!secenek.kimlik&&kimlik.kurulumGerekli(),kullanici:kimlik.oturum(token(i))}));
   app.post('/api/oturum/kurulum', async (i,r) => {
     if(!secenek.kimlik) throw new IsHatasi('Kimlik doğrulama bu ortamda etkin değil.');
     const hostname=new URL(i.protocol+'://'+i.headers.host).hostname;
-    if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(i.ip)||!['localhost','127.0.0.1','[::1]'].includes(hostname)) return r.code(403).send({hata:'İlk yönetici kurulumu bu bilgisayardaki localhost adresinden yapılır.'});
-    const oturum=kimlik.kur(i.body as any,i.ip);
+    if(!yerelLoopbackMi(i.ip)||i.headers['x-forwarded-proto']||i.headers['x-forwarded-for']||!['localhost','127.0.0.1','[::1]'].includes(hostname)) return r.code(403).send({hata:'İlk yönetici kurulumu bu bilgisayardaki localhost adresinden yapılır.'});
+    const oturum=kimlik.kur(i.body as { ad: string; giris: string; parola: string },i.ip);
     return r.header('Set-Cookie',cookie(i,oturum.token)).send(oturum.kullanici);
   });
   app.post('/api/oturum/giris', async (i,r) => {if(!secenek.kimlik)throw new IsHatasi('Kimlik doğrulama etkin değil.'); const g=i.body as any;const oturum=kimlik.giris(g.giris,g.parola,i.ip);return r.header('Set-Cookie',cookie(i,oturum.token)).send(oturum.kullanici);});
@@ -145,9 +147,10 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
     } catch { return false; }
   })();
   const telefonHttps = (i: FastifyRequest, bilgisayar=false) => {
-    const yerelBilgisayar=bilgisayar&&(telefonYayinda||uzakTelefonEtkin)&&['127.0.0.1','::1','::ffff:127.0.0.1'].includes(i.ip);
-    if(secenek.kimlik && i.protocol !== 'https' && !yerelBilgisayar) throw new IsHatasi('Telefon okuyucu güvenilen HTTPS bağlantısı gerektirir. Yerel telefon kurulumunu tamamlayın.');
-    if(secenek.kimlik && !yerelAgIp(i.ip) && !uzakTelefonEtkin) throw new IsHatasi('Telefon okuyucu yalnız yerel ağda kullanılabilir.');
+    const protokol = istekProtokolu(i);
+    const yerelBilgisayar=bilgisayar&&(telefonYayinda||uzakTelefonEtkin)&&yerelLoopbackMi(i.ip);
+    if(secenek.kimlik && protokol !== 'https' && !yerelBilgisayar) throw new IsHatasi('Telefon okuyucu güvenilen HTTPS bağlantısı gerektirir. Yerel telefon kurulumunu tamamlayın.');
+    if(secenek.kimlik && !yerelAgIp(i.ip) && !uzakTelefonEtkin && !(yerelLoopbackMi(i.ip) && protokol === 'https')) throw new IsHatasi('Telefon okuyucu yalnız yerel ağda kullanılabilir.');
   };
   const metinAlani = (maxLength: number, pattern?: string) => ({type:'string',minLength:1,maxLength,...(pattern?{pattern}:{})});
   const telefonGovdesi = (properties: Record<string,unknown>, required=Object.keys(properties)) => ({schema:{body:{type:'object',additionalProperties:false,required,properties}},bodyLimit:1024});
@@ -156,9 +159,9 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
     let parmakIzi: string | null = null;
     if(telefonYayinda&&secenek.telefonSunucusu) adres=secenek.telefonSunucusu.adres;
     else if(uzakTelefonEtkin&&secenek.telefonAdresi) adres=guvenliTelefonAdresi(secenek.telefonAdresi, true);
-    if(i.protocol==='https') {
+    if(istekProtokolu(i)==='https') {
       try {
-        adres=secenek.telefonAdresi ? guvenliTelefonAdresi(secenek.telefonAdresi, true) : yerelTelefonAdresi(`https://${i.headers.host}`);
+        adres=guvenliTelefonAdresi(secenek.telefonAdresi ?? `https://${i.headers.host}`, true);
       } catch { /* Hazırlanmayan adres telefona önerilmez. */ }
     }
     const cert=telefonYayinda?secenek.telefonSunucusu?.https.cert:secenek.https?.cert;
