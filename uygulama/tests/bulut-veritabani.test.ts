@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BelgeEkleri } from '../src/server/belgeEkleri';
 import { BulutVeritabani } from '../src/server/bulutVeritabani';
 import { Magaza } from '../src/server/magaza';
+import { pgDeger } from '../src/server/postgresIstemci';
 import { POSTGRES_TABLOLAR, POSTGRES_TABLO_ANAHTARLARI, postgresSemaSql } from '../src/server/postgresSema';
 
 interface SahtePostgrest {
@@ -134,16 +135,30 @@ describe('PostgreSQL şeması ve BulutVeritabani senkronizasyonu', () => {
     }
   });
 
-  it('postgresSemaSql() 36 tablonun tamamını ve değişmezlik tetikleyicilerini üretir', () => {
+  it('postgresSemaSql() 36 tablonun tamamını, RLS kurallarını ve idempotent tetikleyicileri üretir', () => {
     const sql = postgresSemaSql();
     for (const tablo of POSTGRES_TABLOLAR) {
       expect(sql).toContain(`CREATE TABLE IF NOT EXISTS ${tablo} (`);
+      expect(sql).toContain(`ALTER TABLE "${tablo}" ENABLE ROW LEVEL SECURITY;`);
     }
+    expect(sql).toContain('DROP TRIGGER IF EXISTS hareket_degismez ON hareket;');
     expect(sql).toContain('CREATE TRIGGER hareket_degismez BEFORE UPDATE ON hareket');
+    expect(sql).toContain('DROP TRIGGER IF EXISTS fis_degismez ON fis;');
     expect(sql).toContain('CREATE TRIGGER fis_degismez BEFORE UPDATE ON fis');
+    expect(sql).toContain('DROP TRIGGER IF EXISTS fis_kapali_tarih ON fis;');
     expect(sql).toContain('CREATE TRIGGER fis_kapali_tarih BEFORE INSERT ON fis');
+    expect(sql).toContain('DROP TRIGGER IF EXISTS sayim_kalem_ekle_kapali ON sayim_kalem;');
     expect(sql).toContain('CREATE TRIGGER sayim_kalem_ekle_kapali BEFORE INSERT ON sayim_kalem');
     expect(sql).toContain('INSERT INTO sema (surum) VALUES (15) ON CONFLICT (surum) DO NOTHING;');
+  });
+
+  it('pgDeger() SQL sabitlerini ve bytea verilerini güvenli biçimler', () => {
+    expect(pgDeger(null)).toBe('NULL');
+    expect(pgDeger(undefined)).toBe('NULL');
+    expect(pgDeger(15)).toBe('15');
+    expect(pgDeger("O'Reilly & Co")).toBe("'O''Reilly & Co'");
+    expect(pgDeger(new Uint8Array([0x25, 0x50, 0x44, 0x46]), true)).toBe("decode('25504446', 'hex')");
+    expect(pgDeger('\\x25504446', true)).toBe("decode('25504446', 'hex')");
   });
 
   it('bulut ayarlarını doğrular, gizli anahtarı sızdırmaz ve genel mağaza ayarlarını bozmaz', () => {

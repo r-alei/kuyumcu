@@ -4,3 +4,7 @@ veri/
 *.db
 *.db-wal
 *.db-shm
+databse.txt
+database.txt
+.env
+.env.*

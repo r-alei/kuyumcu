@@ -1,7 +1,16 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { SQLInputValue } from 'node:sqlite';
+import { fileURLToPath } from 'node:url';
 import { hata } from '../shared/sayi';
 import type { Magaza } from './magaza';
-import { POSTGRES_TABLOLAR, POSTGRES_TABLO_ANAHTARLARI } from './postgresSema';
+import {
+  type PgBaglantiBilgisi,
+  pgDeger,
+  pgSorgu,
+  supabasePoolerCozumle,
+} from './postgresIstemci';
+import { POSTGRES_TABLOLAR, POSTGRES_TABLO_ANAHTARLARI, postgresSemaSql } from './postgresSema';
 import { GUNCEL_SEMA_SURUMU } from './sema';
 
 export interface BulutAyarlari {
@@ -41,6 +50,13 @@ function urlDogrula(ham: string): string {
   } catch {
     return hata('Geçerli bir bulut veritabanı adresi (URL) girin.');
   }
+  if (u.protocol === 'postgresql:' || u.protocol === 'postgres:') {
+    const eslesme = /^(?:db\.)?([a-z0-9-]+)\.supabase\.co$/i.exec(u.hostname);
+    if (eslesme) {
+      return `https://${eslesme[1].toLowerCase()}.supabase.co`;
+    }
+    return `${u.protocol}//${u.host}${u.pathname.replace(/\/+$/, '')}`;
+  }
   if (u.username || u.password || u.search || u.hash) {
     hata('Bulut veritabanı adresi kimlik bilgisi veya sorgu parametresi içeremez.');
   }
@@ -52,6 +68,40 @@ function urlDogrula(ham: string): string {
   }
   const temizYol = u.pathname.replace(/\/+$/, '');
   return `${u.origin}${temizYol}`;
+}
+
+export function databseTxtOku(ozelYol?: string): { url: string; anahtar: string } | null {
+  const adayYollar: string[] = [];
+  if (ozelYol) {
+    adayYollar.push(ozelYol);
+  } else {
+    try {
+      adayYollar.push(fileURLToPath(new URL('../../databse.txt', import.meta.url)));
+    } catch {
+      // import.meta.url çözülemezse çalışma dizini adaylarına bakılır.
+    }
+    adayYollar.push(resolve(process.cwd(), 'databse.txt'));
+    adayYollar.push(resolve(process.cwd(), 'uygulama', 'databse.txt'));
+  }
+
+  for (const yol of adayYollar) {
+    if (!existsSync(yol)) continue;
+    try {
+      const satirlar = readFileSync(yol, 'utf8')
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (satirlar.length < 2) continue;
+      const urlSatiri = satirlar.find((s) => /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(s));
+      const ilkSatir = satirlar[0];
+      if (urlSatiri && ilkSatir && !ilkSatir.startsWith('http')) {
+        return { url: urlDogrula(urlSatiri), anahtar: ilkSatir };
+      }
+    } catch {
+      // Okunamayan dosya yoksayılır.
+    }
+  }
+  return null;
 }
 
 function satirSerilestir(tablo: string, satir: Record<string, unknown>): Record<string, unknown> {
@@ -131,6 +181,24 @@ export class BulutVeritabani {
       this.ayarlar.anahtar = process.env.SUPABASE_SERVICE_ROLE_KEY.trim();
     }
 
+    if (
+      !this.ayarlar.url &&
+      !this.ayarlar.anahtar &&
+      !baslangic &&
+      this.magaza.yol !== ':memory:' &&
+      !process.env.VITEST
+    ) {
+      const dosyaBilgisi = databseTxtOku();
+      if (dosyaBilgisi) {
+        this.ayarlar = {
+          url: dosyaBilgisi.url,
+          anahtar: dosyaBilgisi.anahtar,
+          otomatikSenkron: true,
+        };
+        this.durumuSakla();
+      }
+    }
+
     if (baslangic) {
       if (baslangic.url !== undefined) {
         this.ayarlar.url = baslangic.url.trim() ? urlDogrula(baslangic.url) : '';
@@ -163,13 +231,25 @@ export class BulutVeritabani {
       .run(AYAR_ANAHTARI, JSON.stringify(veri));
   }
 
+  private tabloSatirlari(tablo: string): Array<Record<string, unknown>> {
+    const sorgu =
+      tablo === 'ayar'
+        ? `SELECT * FROM ayar WHERE anahtar <> '${AYAR_ANAHTARI}'`
+        : tablo === 'kur_gecmis'
+          ? 'SELECT * FROM (SELECT * FROM "kur_gecmis" ORDER BY id DESC LIMIT 400) ORDER BY id ASC'
+          : `SELECT * FROM "${tablo}"`;
+    return this.magaza.db.prepare(sorgu).all() as Array<Record<string, unknown>>;
+  }
+
   private yerelKayitSayisiHesapla(): number {
     let toplam = 0;
     for (const tablo of POSTGRES_TABLOLAR) {
       const sorgu =
         tablo === 'ayar'
           ? `SELECT COUNT(*) AS n FROM ayar WHERE anahtar <> '${AYAR_ANAHTARI}'`
-          : `SELECT COUNT(*) AS n FROM "${tablo}"`;
+          : tablo === 'kur_gecmis'
+            ? 'SELECT COUNT(*) AS n FROM (SELECT 1 FROM "kur_gecmis" LIMIT 400)'
+            : `SELECT COUNT(*) AS n FROM "${tablo}"`;
       const s = this.magaza.db.prepare(sorgu).get() as { n?: number } | undefined;
       toplam += Number(s?.n ?? 0);
     }
@@ -179,6 +259,61 @@ export class BulutVeritabani {
   private etkinKontrol(): void {
     if (!this.ayarlar.url || !this.ayarlar.anahtar) {
       hata('Bulut veritabanı bağlantısı henüz yapılandırılmadı.');
+    }
+  }
+
+  private dogrudanPgModuMu(): boolean {
+    if (
+      this.ayarlar.url.startsWith('http://127.0.0.1') ||
+      this.ayarlar.url.startsWith('http://localhost') ||
+      this.ayarlar.url.startsWith('http://[::1]')
+    ) {
+      return false;
+    }
+    if (/^(eyJ|sb_secret_|sb_publishable_|sbp_|test-|service-|gizli-|super-gizli-)/i.test(this.ayarlar.anahtar)) {
+      return false;
+    }
+    if (
+      this.ayarlar.url.startsWith('postgresql://') ||
+      this.ayarlar.url.startsWith('postgres://')
+    ) {
+      return true;
+    }
+    return /^https:\/\/([a-z0-9-]+)\.supabase\.co$/i.test(this.ayarlar.url);
+  }
+
+  private async pgBaglantiHazirla(): Promise<PgBaglantiBilgisi> {
+    if (
+      this.ayarlar.url.startsWith('postgresql://') ||
+      this.ayarlar.url.startsWith('postgres://')
+    ) {
+      const u = new URL(this.ayarlar.url);
+      return {
+        host: u.hostname,
+        port: u.port ? Number(u.port) : 5432,
+        kullanici: decodeURIComponent(u.username || 'postgres'),
+        parola: this.ayarlar.anahtar,
+        veritabani: u.pathname.replace(/^\/+/, '') || 'postgres',
+      };
+    }
+    const eslesme = /^https:\/\/([a-z0-9-]+)\.supabase\.co$/i.exec(this.ayarlar.url);
+    if (!eslesme) {
+      return hata('Supabase proje referansı URL adresinden çözümlenemedi.');
+    }
+    const havuz = await supabasePoolerCozumle(eslesme[1].toLowerCase());
+    return {
+      host: havuz.host,
+      port: havuz.port,
+      kullanici: havuz.kullanici,
+      parola: this.ayarlar.anahtar,
+      veritabani: 'postgres',
+    };
+  }
+
+  private async pgSemaKuruluMuKontrolEt(baglanti: PgBaglantiBilgisi): Promise<void> {
+    const kontrol = await pgSorgu(baglanti, "SELECT to_regclass('public.sema') AS tablo;");
+    if (!kontrol[0]?.tablo) {
+      await pgSorgu(baglanti, postgresSemaSql());
     }
   }
 
@@ -240,7 +375,7 @@ export class BulutVeritabani {
     const girilenAnahtar = typeof ayar.anahtar === 'string' ? ayar.anahtar.trim() : '';
     const temizAnahtar = girilenAnahtar || this.ayarlar.anahtar;
     if (!temizAnahtar) {
-      hata('Bulut veritabanı erişim anahtarı (Service Role Key) gerekli.');
+      hata('Bulut veritabanı erişim anahtarı (Service Role Key veya Veritabanı Parolası) gerekli.');
     }
     if (/[\r\n\0]/.test(temizAnahtar)) {
       hata('Erişim anahtarı geçersiz karakter içeriyor.');
@@ -260,6 +395,33 @@ export class BulutVeritabani {
 
   async baglantiTesti(): Promise<{ tamam: boolean; mesaj: string; uzakSemaSurumu: number | null }> {
     this.etkinKontrol();
+
+    if (this.dogrudanPgModuMu()) {
+      try {
+        const baglanti = await this.pgBaglantiHazirla();
+        await this.pgSemaKuruluMuKontrolEt(baglanti);
+        const satirlar = await pgSorgu(
+          baglanti,
+          'SELECT surum FROM sema ORDER BY surum DESC LIMIT 1;',
+        );
+        const uzakSemaSurumu =
+          satirlar.length > 0 && satirlar[0]?.surum !== null && satirlar[0]?.surum !== undefined
+            ? Number(satirlar[0].surum)
+            : null;
+        this.sonHata = null;
+        this.durumuSakla();
+        return {
+          tamam: true,
+          mesaj: `Supabase PostgreSQL bağlantısı başarılı (${baglanti.host}, Şema sürümü: ${uzakSemaSurumu ?? GUNCEL_SEMA_SURUMU}).`,
+          uzakSemaSurumu,
+        };
+      } catch (e: unknown) {
+        const hataMesaji = e instanceof Error ? e.message : 'PostgreSQL bağlantı hatası';
+        this.hataKaydet(hataMesaji);
+        return hata(hataMesaji);
+      }
+    }
+
     let yanit: Response;
     try {
       yanit = await fetch(`${this.ayarlar.url}/rest/v1/sema?select=surum&limit=1`, {
@@ -295,18 +457,177 @@ export class BulutVeritabani {
     };
   }
 
-  async bulutaGonder(): Promise<{ tamam: boolean; tabloSayisi: number; satirSayisi: number; zaman: string }> {
-    this.etkinKontrol();
+  private pgGonderimSqlOlustur(): { sql: string; satirSayisi: number } {
+    const degismezTablolar: Record<string, true> = {
+      sema: true,
+      kur_gecmis: true,
+      denetim: true,
+      fis: true,
+      hareket: true,
+      stok_hareket: true,
+      alis_maliyeti: true,
+      stok_maliyet: true,
+      iade_bag: true,
+      degisim_bag: true,
+      cari_tahsis: true,
+      tahsis_iptal: true,
+      cari_vade: true,
+      kapanis: true,
+      kapanis_olay: true,
+      pos_tahsilat: true,
+      pos_taksit: true,
+      pos_yatis: true,
+      gider_kaydi: true,
+      sabit_gider_donem: true,
+      belge_eki: true,
+      belge_eki_olay: true,
+      sayim: true,
+      urun_silme: true,
+    };
+    const sekansTablolar: Record<string, true> = {
+      kur_gecmis: true,
+      denetim: true,
+      hareket: true,
+      stok_hareket: true,
+      cari_vade: true,
+      kapanis_olay: true,
+      belge_eki_olay: true,
+    };
+    const komutlar: string[] = ['BEGIN;'];
+    const sonradanTersFisler: Array<{ id: string; tersFisId: string }> = [];
+    const sonradanKapaliSayimlar: Array<Record<string, unknown>> = [];
     let satirSayisi = 0;
 
     for (const tablo of POSTGRES_TABLOLAR) {
-      const sorgu =
-        tablo === 'ayar'
-          ? `SELECT * FROM ayar WHERE anahtar <> '${AYAR_ANAHTARI}'`
-          : `SELECT * FROM "${tablo}"`;
-      const hamSatirlar = this.magaza.db.prepare(sorgu).all() as Array<Record<string, unknown>>;
-      if (hamSatirlar.length === 0) continue;
+      const satirlar = this.tabloSatirlari(tablo);
+      if (satirlar.length === 0) continue;
 
+      const kolonBilgisi = this.magaza.db
+        .prepare(`PRAGMA table_info("${tablo}")`)
+        .all() as Array<{ name: string }>;
+      const kolonlar = kolonBilgisi.map((k) => k.name);
+      const kolonListesi = kolonlar.map((k) => `"${k}"`).join(', ');
+      const pkKolonlar = POSTGRES_TABLO_ANAHTARLARI[tablo];
+      const pkListesi = pkKolonlar.map((k) => `"${k}"`).join(', ');
+      const guncellenebilirKolonlar = kolonlar.filter((k) => {
+        if (pkKolonlar.includes(k)) return false;
+        if (tablo === 'para_hesabi' && (k === 'tur' || k === 'zaman')) return false;
+        if (tablo === 'gider_kategori' && k === 'tur') return false;
+        return true;
+      });
+      const degerDemetleri: string[] = [];
+
+      for (const satir of satirlar) {
+        if (tablo === 'urun') {
+          const idDeger = pgDeger(satir.id);
+          const barkodDeger = pgDeger(satir.barkod);
+          const lotKosul =
+            satir.lot_anahtar !== null && satir.lot_anahtar !== undefined
+              ? ` OR (u.lot_anahtar IS NOT NULL AND u.lot_anahtar = ${pgDeger(satir.lot_anahtar)})`
+              : '';
+          komutlar.push(
+            `DELETE FROM "urun" u WHERE u.id <> ${idDeger} AND (u.barkod = ${barkodDeger}${lotKosul}) AND NOT EXISTS (SELECT 1 FROM "stok_hareket" s WHERE s.urun_id = u.id) AND NOT EXISTS (SELECT 1 FROM "iade_bag" i WHERE i.urun_id = u.id) AND NOT EXISTS (SELECT 1 FROM "sayim_kalem" k WHERE k.urun_id = u.id) AND NOT EXISTS (SELECT 1 FROM "urun_silme" d WHERE d.urun_id = u.id);`,
+          );
+        }
+
+        const islenecek: Record<string, unknown> = { ...satir };
+        if (tablo === 'fis' && islenecek.ters_fis_id) {
+          sonradanTersFisler.push({
+            id: String(islenecek.id),
+            tersFisId: String(islenecek.ters_fis_id),
+          });
+          islenecek.ters_fis_id = null;
+        }
+        if (tablo === 'sayim' && islenecek.durum !== 'acik') {
+          sonradanKapaliSayimlar.push({ ...satir });
+          islenecek.durum = 'acik';
+        }
+
+        const degerListesi = kolonlar
+          .map((k) => pgDeger(islenecek[k], tablo === 'belge_eki' && k === 'icerik'))
+          .join(', ');
+
+        degerDemetleri.push(`(${degerListesi})`);
+        satirSayisi += 1;
+      }
+
+      const onConflictSonEk =
+        guncellenebilirKolonlar.length === 0 || degismezTablolar[tablo]
+          ? `ON CONFLICT (${pkListesi}) DO NOTHING;`
+          : `ON CONFLICT (${pkListesi}) DO UPDATE SET ${guncellenebilirKolonlar
+              .map((k) => `"${k}" = EXCLUDED."${k}"`)
+              .join(', ')};`;
+
+      for (let i = 0; i < degerDemetleri.length; i += 200) {
+        const parca = degerDemetleri.slice(i, i + 200);
+        komutlar.push(
+          `INSERT INTO "${tablo}" (${kolonListesi}) VALUES ${parca.join(', ')} ${onConflictSonEk}`,
+        );
+      }
+      if (sekansTablolar[tablo]) {
+        komutlar.push(
+          `SELECT setval(pg_get_serial_sequence('"${tablo}"', 'id'), COALESCE((SELECT MAX(id) FROM "${tablo}"), 1), true);`,
+        );
+      }
+      if (tablo === 'fis' && sonradanTersFisler.length > 0) {
+        for (const tf of sonradanTersFisler) {
+          komutlar.push(
+            `UPDATE "fis" SET "ters_fis_id" = ${pgDeger(tf.tersFisId)} WHERE "id" = ${pgDeger(tf.id)} AND "ters_fis_id" IS NULL;`,
+          );
+        }
+      }
+      if (tablo === 'sayim_kalem' && sonradanKapaliSayimlar.length > 0) {
+        for (const ks of sonradanKapaliSayimlar) {
+          komutlar.push(
+            `UPDATE "sayim" SET "aciklama" = ${pgDeger(ks.aciklama)}, "durum" = ${pgDeger(ks.durum)}, "bitis" = ${pgDeger(ks.bitis)}, "bitiren_id" = ${pgDeger(ks.bitiren_id)}, "bitiren_ad" = ${pgDeger(ks.bitiren_ad)}, "sonuc" = ${pgDeger(ks.sonuc)} WHERE "id" = ${pgDeger(ks.id)} AND "durum" = 'acik';`,
+          );
+        }
+        sonradanKapaliSayimlar.length = 0;
+      }
+    }
+
+    for (const ks of sonradanKapaliSayimlar) {
+      komutlar.push(
+        `UPDATE "sayim" SET "aciklama" = ${pgDeger(ks.aciklama)}, "durum" = ${pgDeger(ks.durum)}, "bitis" = ${pgDeger(ks.bitis)}, "bitiren_id" = ${pgDeger(ks.bitiren_id)}, "bitiren_ad" = ${pgDeger(ks.bitiren_ad)}, "sonuc" = ${pgDeger(ks.sonuc)} WHERE "id" = ${pgDeger(ks.id)} AND "durum" = 'acik';`,
+      );
+    }
+
+    komutlar.push('COMMIT;');
+    return { sql: komutlar.join('\n'), satirSayisi };
+  }
+
+  async bulutaGonder(): Promise<{ tamam: boolean; tabloSayisi: number; satirSayisi: number; zaman: string }> {
+    this.etkinKontrol();
+
+    if (this.dogrudanPgModuMu()) {
+      try {
+        const baglanti = await this.pgBaglantiHazirla();
+        await this.pgSemaKuruluMuKontrolEt(baglanti);
+        const { sql, satirSayisi } = this.pgGonderimSqlOlustur();
+        await pgSorgu(baglanti, sql);
+        const zaman = new Date().toISOString();
+        this.sonSenkronZaman = zaman;
+        this.sonSenkronYonu = 'gonder';
+        this.sonHata = null;
+        this.durumuSakla();
+        return {
+          tamam: true,
+          tabloSayisi: POSTGRES_TABLOLAR.length,
+          satirSayisi,
+          zaman,
+        };
+      } catch (e: unknown) {
+        const hataMesaji = e instanceof Error ? e.message : 'PostgreSQL gönderim hatası';
+        this.hataKaydet(hataMesaji);
+        return hata(hataMesaji);
+      }
+    }
+
+    let satirSayisi = 0;
+
+    for (const tablo of POSTGRES_TABLOLAR) {
+      const hamSatirlar = this.tabloSatirlari(tablo);
+      if (hamSatirlar.length === 0) continue;
       const satirlar = hamSatirlar.map((s) => satirSerilestir(tablo, s));
       const anahtarlar = POSTGRES_TABLO_ANAHTARLARI[tablo];
       const hedef = `${this.ayarlar.url}/rest/v1/${tablo}?on_conflict=${anahtarlar.join(',')}`;
@@ -349,38 +670,9 @@ export class BulutVeritabani {
     };
   }
 
-  async buluttanYukle(): Promise<{ tamam: boolean; tabloSayisi: number; satirSayisi: number; zaman: string }> {
-    this.etkinKontrol();
-    const uzakTablolar: Record<string, Array<Record<string, unknown>>> = {};
-
-    for (const tablo of POSTGRES_TABLOLAR) {
-      const hedef = `${this.ayarlar.url}/rest/v1/${tablo}?select=*`;
-      let yanit: Response;
-      try {
-        yanit = await fetch(hedef, {
-          method: 'GET',
-          headers: this.istekBasliklari(),
-        });
-      } catch (e: unknown) {
-        const hataMesaji = e instanceof Error ? e.message : 'Bilinmeyen hata';
-        const mesaj = `Buluttan veri çekilirken ağ hatası (${tablo}): ${hataMesaji}`;
-        this.hataKaydet(mesaj);
-        return hata(mesaj);
-      }
-
-      if (!yanit.ok) {
-        return this.yanitHatasi(yanit, `"${tablo}" tablosu çekimi`);
-      }
-
-      const veri = (await yanit.json()) as unknown;
-      if (!Array.isArray(veri)) {
-        const mesaj = `"${tablo}" tablosu için geçersiz yanıt alındı.`;
-        this.hataKaydet(mesaj);
-        return hata(mesaj);
-      }
-      uzakTablolar[tablo] = veri as Array<Record<string, unknown>>;
-    }
-
+  private uzakTablolariYerelVeritabaninaUygula(
+    uzakTablolar: Record<string, Array<Record<string, unknown>>>,
+  ): { tamam: boolean; tabloSayisi: number; satirSayisi: number; zaman: string } {
     const semaSatirlari = uzakTablolar.sema ?? [];
     if (semaSatirlari.length > 0) {
       const uzakSurum = Number(semaSatirlari[0]?.surum ?? 0);
@@ -488,6 +780,68 @@ export class BulutVeritabani {
       satirSayisi,
       zaman,
     };
+  }
+
+  async buluttanYukle(): Promise<{ tamam: boolean; tabloSayisi: number; satirSayisi: number; zaman: string }> {
+    this.etkinKontrol();
+
+    if (this.dogrudanPgModuMu()) {
+      let uzakTablolar: Record<string, Array<Record<string, unknown>>> = {};
+      try {
+        const baglanti = await this.pgBaglantiHazirla();
+        await this.pgSemaKuruluMuKontrolEt(baglanti);
+        const parcalar = POSTGRES_TABLOLAR.map((tablo) => {
+          if (tablo === 'belge_eki') {
+            return `'belge_eki', COALESCE((SELECT json_agg(json_build_object('id', b.id, 'fis_id', b.fis_id, 'ad', b.ad, 'mime', b.mime, 'boyut', b.boyut, 'sha256', b.sha256, 'icerik', '\\x' || encode(b.icerik, 'hex'), 'aciklama', b.aciklama, 'zaman', b.zaman, 'kullanici_id', b.kullanici_id, 'kullanici_ad', b.kullanici_ad)) FROM "belge_eki" b), '[]'::json)`;
+          }
+          return `'${tablo}', COALESCE((SELECT json_agg(t) FROM "${tablo}" t), '[]'::json)`;
+        });
+        const sql = `SELECT json_build_object(${parcalar.join(', ')}) AS veri;`;
+        const sonuc = await pgSorgu(baglanti, sql);
+        const hamJson = sonuc[0]?.veri;
+        if (!hamJson) {
+          return hata('Bulut veritabanından tablo verileri okunamadı.');
+        }
+        uzakTablolar = JSON.parse(hamJson) as Record<string, Array<Record<string, unknown>>>;
+      } catch (e: unknown) {
+        const hataMesaji = e instanceof Error ? e.message : 'PostgreSQL çekim hatası';
+        this.hataKaydet(hataMesaji);
+        return hata(hataMesaji);
+      }
+      return this.uzakTablolariYerelVeritabaninaUygula(uzakTablolar);
+    }
+
+    const uzakTablolar: Record<string, Array<Record<string, unknown>>> = {};
+
+    for (const tablo of POSTGRES_TABLOLAR) {
+      const hedef = `${this.ayarlar.url}/rest/v1/${tablo}?select=*`;
+      let yanit: Response;
+      try {
+        yanit = await fetch(hedef, {
+          method: 'GET',
+          headers: this.istekBasliklari(),
+        });
+      } catch (e: unknown) {
+        const hataMesaji = e instanceof Error ? e.message : 'Bilinmeyen hata';
+        const mesaj = `Buluttan veri çekilirken ağ hatası (${tablo}): ${hataMesaji}`;
+        this.hataKaydet(mesaj);
+        return hata(mesaj);
+      }
+
+      if (!yanit.ok) {
+        return this.yanitHatasi(yanit, `"${tablo}" tablosu çekimi`);
+      }
+
+      const veri = (await yanit.json()) as unknown;
+      if (!Array.isArray(veri)) {
+        const mesaj = `"${tablo}" tablosu için geçersiz yanıt alındı.`;
+        this.hataKaydet(mesaj);
+        return hata(mesaj);
+      }
+      uzakTablolar[tablo] = veri as Array<Record<string, unknown>>;
+    }
+
+    return this.uzakTablolariYerelVeritabaninaUygula(uzakTablolar);
   }
 
   degisiklikBildir(): void {

@@ -125,7 +125,7 @@ export function BulutPaneli() {
             Bulut veritabanı (Supabase / PostgreSQL)
           </h2>
           <p className="aciklama">
-            Tüm 36 tablo ve değişmezlik tetikleyicileri harici Supabase / PostgreSQL veritabanıyla senkronize edilir. Bilgisayar ve telefon aynı güncel mağaza verisini görür.
+            Supabase proje adresi ve PostgreSQL parolasıyla bağlanıldığında 36 tablo, 39 değişmezlik tetikleyicisi ve Row Level Security (RLS) kuralları Supabase üzerinde otomatik kurulur ve doğrulanır. Bilgisayar ve telefon aynı güncel mağaza verisini görür.
           </p>
         </div>
         <span className={d?.etkin ? 'yesil-yazi' : ''}>{d?.etkin ? 'Etkin' : 'Yapılandırılmadı'}</span>
@@ -164,11 +164,11 @@ export function BulutPaneli() {
             onChange={(e) => setUrl(e.target.value)}
           />
         </Alan>
-        <Alan etiket="Service Role Anahtarı (gizli)">
+        <Alan etiket="Veritabanı Parolası veya Service Role Anahtarı">
           <input
             type="password"
             autoComplete="new-password"
-            placeholder={d?.etkin ? 'Kayıtlı anahtar korunur · değiştirmek için girin' : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'}
+            placeholder={d?.etkin ? 'Kayıtlı anahtar korunur · PostgreSQL parolası veya service_role anahtarı' : 'PostgreSQL parolası veya service_role anahtarı'}
             value={anahtar}
             onChange={(e) => setAnahtar(e.target.value)}
           />

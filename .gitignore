@@ -22,3 +22,7 @@ ios-derleme/
 *.p8
 *.mobileprovision
 teslimler/
+databse.txt
+database.txt
+.env
+.env.*

@@ -143,6 +143,7 @@ describe('BulutPaneli arayüzü', () => {
       });
       await vi.waitFor(() => {
         expect(host.textContent).toContain('Bulut veritabanı (Supabase / PostgreSQL)');
+        expect(host.textContent).toContain('Veritabanı Parolası veya Service Role Anahtarı');
         expect(host.textContent).toContain('Tablo sayısı: 36');
         expect(host.textContent).toContain('Yerel kayıt sayısı: 48');
       });

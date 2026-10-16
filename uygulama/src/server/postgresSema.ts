@@ -147,6 +147,8 @@ export function postgresSemaSql(): string {
     ].join('\n');
   }).join('\n\n');
 
+  const rlsSql = POSTGRES_TABLOLAR.map((t) => `ALTER TABLE "${t}" ENABLE ROW LEVEL SECURITY;`).join('\n');
+
   return `-- Kuyumcu Yönetim Sistemi — PostgreSQL / Supabase Şeması (Sürüm ${GUNCEL_SEMA_SURUMU})
 -- Para ve gram değerleri hassasiyet kaybı olmaması için TEXT olarak saklanır.
 
@@ -496,6 +498,7 @@ CREATE TRIGGER fis_degismez BEFORE UPDATE ON fis FOR EACH ROW EXECUTE FUNCTION f
 
 CREATE OR REPLACE FUNCTION fn_fis_kapali_tarih() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
+  IF EXISTS (SELECT 1 FROM fis WHERE id = NEW.id) THEN RETURN NEW; END IF;
   IF EXISTS (
     SELECT 1 FROM kapanis k
     WHERE NEW.tarih BETWEEN k.baslangic AND k.bitis
@@ -556,6 +559,7 @@ CREATE TRIGGER sabit_gider_surumu BEFORE UPDATE ON sabit_gider FOR EACH ROW EXEC
 
 CREATE OR REPLACE FUNCTION fn_sabit_gider_donem_tek() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
+  IF EXISTS (SELECT 1 FROM sabit_gider_donem WHERE fis_id = NEW.fis_id) THEN RETURN NEW; END IF;
   IF EXISTS (
     SELECT 1 FROM sabit_gider_donem d
     JOIN fis f ON f.id = d.fis_id
@@ -583,6 +587,7 @@ CREATE TRIGGER sayim_kapali_degismez BEFORE UPDATE ON sayim FOR EACH ROW EXECUTE
 
 CREATE OR REPLACE FUNCTION fn_sayim_kalem_ekle_kapali() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
+  IF EXISTS (SELECT 1 FROM sayim_kalem WHERE sayim_id = NEW.sayim_id AND urun_id = NEW.urun_id) THEN RETURN NEW; END IF;
   IF (SELECT durum FROM sayim WHERE id = NEW.sayim_id) IS DISTINCT FROM 'acik' THEN
     RAISE EXCEPTION 'Kapanmış sayıma kalem eklenemez.';
   END IF;
@@ -630,5 +635,8 @@ INSERT INTO gider_kategori (id, ad, tur, aktif) VALUES
   ('ISLETME', 'Diğer işletme gideri', 'gider', 1),
   ('DIGER_GELIR', 'Diğer işletme geliri', 'gelir', 1)
 ON CONFLICT (id) DO NOTHING;
+
+-- Satır düzeyi güvenlik (RLS): anonim/publishable anahtarlarla doğrudan tablo erişimini kapatır
+${rlsSql}
 `;
 }

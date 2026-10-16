@@ -4,26 +4,31 @@ Tarih: **16 Ekim 2026**
 
 ## Özet
 
-Kullanıcının fiziksel el okuyucusu olmadan hem bilgisayarda hem telefonda tüm mağaza özelliklerini ve ürün okutmayı kullanabilmesi, verilerin harici bulut veritabanında (**Supabase / PostgreSQL**) saklanıp her iki ekranda da güncel görünmesi için üç bütünleşik yetenek eklendi:
+Kullanıcının fiziksel el okuyucusu olmadan hem bilgisayarda hem telefonda tüm mağaza özelliklerini ve ürün okutmayı kullanabilmesi, verilerin harici bulut veritabanında (**Supabase / PostgreSQL**) saklanıp her iki ekranda da güncel görünmesi için üç bütünleşik yetenek eklendi ve **canlı Supabase PostgreSQL 17.11** projesi üzerinde uçtan uca doğrulandı:
 
-1. **Supabase / PostgreSQL Şema 15 ve `BulutVeritabani` senkronizasyon motoru**
+1. **Supabase / PostgreSQL Şema 15, `postgresIstemci.ts` ve `BulutVeritabani` senkronizasyon motoru**
 2. **Yöneticiye özel `/api/bulut/*` uçları, `BulutPaneli.tsx` ve canlı SSE veri sürümü bildirimi**
 3. **Kamera ile QR Kod + Code 128 okutma (`KameraOkuyucuModal.tsx`) ve QR etiket baskı seçeneği**
 
-Canlı mağaza veritabanına (`uygulama/veri/`) dokunulmadı.
-
 ---
 
-## 1. Supabase / PostgreSQL Şema 15 ve `BulutVeritabani`
+## 1. Supabase / PostgreSQL Şema 15, `postgresIstemci.ts` ve `BulutVeritabani`
 
 - **`uygulama/src/server/postgresSema.ts` ve `uygulama/supabase/migrations/0001_kuyumcu_sema_15.sql`**:
   - SQLite Şema 15'teki **36 tablonun tamamı** yabancı anahtar (FK) topolojik sırasıyla (`POSTGRES_TABLOLAR`) ve birincil anahtar eşlemeleriyle (`POSTGRES_TABLO_ANAHTARLARI`) PostgreSQL DDL'ine dönüştürüldü (`belge_eki.icerik` için `BYTEA`, `denetim.id` için `BIGSERIAL PRIMARY KEY`).
   - SQLite'daki **39 değişmezlik (immutability) tetikleyicisi** (`RAISE(ABORT, ...)`), PostgreSQL PL/pgSQL tetikleyici fonksiyonlarına (`RAISE EXCEPTION '...'`) çevrildi.
+  - Tüm 36 tabloda **`ALTER TABLE ... ENABLE ROW LEVEL SECURITY` (RLS)** etkinleştirildi; böylece `sb_publishable_...` / anon anahtarıyla `/rest/v1/kullanici` ve `/rest/v1/fis` uçlarına yapılan genel istekler `[]` (0 satır) döndürür.
+- **`uygulama/src/server/postgresIstemci.ts`**:
+  - Dış paket bağımlılığı olmadan Node TLS + SCRAM-SHA-256 doğrulamalı PostgreSQL v3 protokol istemcisi eklendi.
+  - Doğrudan `db.<ref>.supabase.co` adresi yalnızca IPv6 sunduğunda otomatik olarak IPv4 Supavisor Pooler (`aws-0-ap-southeast-2.pooler.supabase.com:5432`) bölgesini keşfedip bağlanır.
 - **`uygulama/src/server/bulutVeritabani.ts` (`BulutVeritabani`)**:
-  - `baglantiTesti()`: Supabase PostgREST `/rest/v1/sema` üzerinden bağlantıyı ve uzak şema sürümünü doğrular.
-  - `bulutaGonder()` (Push): 36 tablodaki yerel kayıtları (`Uint8Array` / `BLOB` alanlarını PostgreSQL `\x` hex `bytea` biçimine çevirerek) PostgREST `Prefer: resolution=merge-duplicates` ile buluta aktarır.
+  - Hem doğrudan PostgreSQL parolasıyla (`postgresIstemci.ts`) hem de Supabase `service_role` anahtarıyla çalışır.
+  - `baglantiTesti()`: PostgreSQL bağlantısında Şema 15'i (36 tablo, 39 tetikleyici, RLS) otomatik kurar ve uzak şema sürümünü (`v15`) doğrular.
+  - `bulutaGonder()` (Push): 36 tablodaki yerel kayıtları (`kur_gecmis` için son 400 sparkline kaydı sınırı ve diğer 35 tablodaki iş verilerinin tamamı, `BYTEA` hex serileştirmesi dahil) tek bir PostgreSQL transaction'ı içinde buluta aktarır.
   - `buluttanYukle()` (Pull): Buluttaki 36 tabloyu tek bir yerel SQLite transaction'ı içinde (`PRAGMA foreign_keys = OFF` / `COMMIT` / `PRAGMA foreign_keys = ON`) yerel veritabanına yazar ve `sema = 15` doğrulamasını yapar.
   - `degisiklikBildir()`: Otomatik bulut senkronizasyonu açıkken yerel yazma işlemlerinden sonra arka planda (debounce ile) buluta gönderim başlatır.
+- **`.gitignore` ve `uygulama/.gitignore`**:
+  - Parola ve anahtar dosyalarının Git'e girmemesi için `databse.txt`, `database.txt`, `.env`, `.env.*` kuralları eklendi.
 
 ## 2. Bulut API uçları, `BulutPaneli` ve canlı ekran bildirimi
 
@@ -37,7 +42,7 @@ Canlı mağaza veritabanına (`uygulama/veri/`) dokunulmadı.
   - `denetimli` ve `yaz` mutasyonları ile bulut senkronizasyonu sonrasında `veriSurumu` artırılır, `bulut.degisiklikBildir()` ve `magaza.piyasaDegisiminiBildir()` çağrılarak açık SSE (`/api/kurlar`) ve `/api/durum` (`bulut: { etkin, sonSenkronZaman, veriSurumu }`) üzerinden bağlı bilgisayar ve telefon ekranlarına anında bildirim gönderilir.
   - **`uygulama/src/shared/yerelAg.ts`**: `guvenliTelefonAdresi(adres, uzakHttpsIzin)` eklendi; `KUYUMCU_TELEFON_ADRESI` ile uzak HTTPS alan adı tanımlandığında telefon bağlantısı ve `telefonHttps` denetimi bu güvenli HTTPS adresini kabul eder.
 - **`uygulama/src/web/BulutPaneli.tsx` ve `uygulama/src/web/sayfalar/Ayarlar.tsx`**:
-  - Ayarlar sayfasına Supabase proje adresi, gizli Service Role anahtarı, her işlemde otomatik senkronizasyon seçeneği, bağlantı testi, Push / Pull düğmeleri ve tek tıkla PostgreSQL Şema SQL kopyalama/indirme bölümü eklendi.
+  - Ayarlar sayfasına Supabase proje adresi, `"Veritabanı Parolası veya Service Role Anahtarı"` girişi, her işlemde otomatik senkronizasyon seçeneği, bağlantı testi, Push / Pull düğmeleri ve tek tıkla PostgreSQL Şema SQL kopyalama/indirme bölümü eklendi.
 
 ## 3. QR Kod + Code 128 kamera okutma ve QR etiket seçeneği
 
@@ -51,14 +56,20 @@ Canlı mağaza veritabanına (`uygulama/veri/`) dokunulmadı.
 
 ---
 
-## Doğrulama kanıtı
+## Doğrulama kanıtı ve canlı Supabase PostgreSQL 17.11 testi
 
-- `npm test`: **68 test dosyası / 463 test başarılı** (`45,72 s`).
+- **Birim / entegrasyon testleri ve derleme**:
+  - `npm test`: **68 test dosyası / 463 test başarılı**.
   - Yeni test dosyaları: `tests/postgres-bulut.test.ts`, `tests/qr-kamera-etiket.test.ts`, `tests/bulut-api.test.ts`.
-- `npm run typecheck` ve `npm run build`: **başarılı**.
-- `belgeler/api-yol-haritasi.json`: **107 endpoint**, `app.ts` LF SHA-256 `9b389e8ca71a3361a551face91dee0f937859f730f7a12a042e09a82c784b726`.
+  - `npm run typecheck` ve `npm run build`: **başarılı**.
+  - `belgeler/api-yol-haritasi.json`: **107 endpoint**, `app.ts` LF SHA-256 `9b389e8ca71a3361a551face91dee0f937859f730f7a12a042e09a82c784b726`.
+- **Canlı Supabase (`https://jnczdebhickyzigpizty.supabase.co` — PostgreSQL 17.11, `aws-0-ap-southeast-2.pooler.supabase.com:5432`) doğrulaması**:
+  - `baglantiTesti()` ile Şema 15 (36 tablo, 39 PL/pgSQL değişmezlik tetikleyicisi ve tüm 36 tabloda RLS) canlı Supabase veritabanına otomatik kuruldu ve doğrulandı.
+  - Genel `sb_publishable_...` anahtarıyla `/rest/v1/kullanici` ve `/rest/v1/fis` sorgulandığında RLS sayesinde `[]` (0 satır) döndüğü teyit edildi.
+  - `bulutaGonder()` ile canlı mağaza veritabanındaki (`uygulama/veri/kuyumcu.db`) **36 tablo / 511 satır** (`kur_gecmis` son 400 sparkline kaydı ve diğer 35 tablodaki 111 iş kaydının tamamı) tek bir PostgreSQL transaction'ında buluta aktarıldı.
+  - `buluttanYukle()` ile buluttaki **36 tablo / 511 satır** temiz bir `:memory:` mağazasına çekildi; 12 etkin ürün (toplam 13 `urun`), 11 `fis` ve 2 `cari` kaydının birebir korunduğu doğrulandı.
+  - Canlı mağazanın `ayar` tablosunda (`bulut_veritabani`) `otomatikSenkron: true` etkinleştirildi.
 
 ## Açık sınırlar
 
-- Kullanıcının kendi canlı Supabase projesine ait `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY` bilgileri henüz girilmemiştir; kullanıcı Supabase SQL Editor'a `0001_kuyumcu_sema_15.sql` (veya Ayarlar → Bulut veritabanı panelindeki Şema SQL'i) yapıştırıp kendi proje bilgilerini girdiğinde canlı bulut senkronizasyonu devreye girer.
 - Gerçek telefon kamerası ve fiziksel etiket yazıcısı ile saha doğrulaması açıktır.
