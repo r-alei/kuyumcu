@@ -1,47 +1,41 @@
 ---
-baslik: Guvenlik ve Veri Koruma Standartlari
+baslik: Guvenlik, Denetim ve Sorun Giderme Haritasi
 kategori: Guvenlik
 guncelleme: 2026-10-17
 etiketler:
   - guvenlik
   - veritabani
-  - sifreleme
+  - denetim
+  - sorun-giderme
 ---
 
-# Güvenlik ve Veri Koruma Standartları
+# Güvenlik Katmanları ve "İleride Nereye Bakmalıyım?" Rehberi
 
 Merkez: [[00-Merkez-Harita]] | İlgili: [[01-Mimari-ve-Uc-Kutu-Kurali]], [[03-Uygulama-Donusum-Yol-Haritasi]]
 
-Bu proje herkesin tarayıcıdan girebildiği açık bir web sitesi olarak değil, **sadece kurulu cihazlarda (Bilgisayar `.exe` ve Mobil Uygulama) çalışan kapalı devre bir ticari yazılım** olarak konumlandırılır.
+İleride güvenlik konusunda bir endişen olduğunda, bir müşterinin erişimini kesmek istediğinde veya bir saldırı/hata şüphesi yaşadığında **projenin tamamını aramak zorunda kalmaman için** bakman gereken tam noktalar aşağıdadır.
 
 ---
 
-## 1. Mevcut Veritabanı Korumaları (Şu An Aktif Olanlar)
+## 1. "Şu Sorunu Yaşarsam Nereye Bakmalıyım?" (Hızlı Başvuru Tablosu)
 
-1. **39 Değişmezlik Kilidi (Immutability Triggers — `sema.ts` & `postgresSema.ts`):**
-   - Veritabanı motorunun kendi içinde tanımlı 39 kilit vardır.
-   - Kesilmiş bir satış/alış fişi (`fis`), stok hareketi (`stok_hareket`), para hareketi (`para_hareket`) veya denetim izi (`denetim`) **veritabanı seviyesinde bile silinemez (`DELETE`) ve tutarı değiştirilemez (`UPDATE`)**.
-   - Düzeltme yalnız muhasebe standardına uygun **ters fiş / iade** ile yapılır.
-2. **Ya Hep Ya Hiç (ACID Transaction):**
-   - Satış sırasında stok düşümü, ödeme kaydı, cari borç ve fiş oluşturma tek bir atomik pakettir. İşlem ortasında hata/kesinti olursa yarım kayıt kalmaz; tamamı geri alınır.
-3. **Çift Tıklama ve Tekrar Koruması (`Idempotency`):**
-   - Her işlem `SHA-256` gövde özeti ve tekil `Tekrar-Anahtari` ile imzalanır. İnternet gidip geldiğinde aynı satış iki kez kaydedilmez.
-4. **Parola ve Oturum Güvenliği (`kimlik.ts`):**
-   - Parolalar açık metin olarak tutulmaz; `scrypt` + rastgele tuz (`salt`) ile özetlenir.
-   - Kasiyer, Muhasebe ve Yönetici rolleri sunucu kapısında denetlenir.
-5. **Satır Düzeyi Güvenlik (PostgreSQL RLS):**
-   - Bulut veritabanındaki 36 tablonun tamamında `ROW LEVEL SECURITY` etkindir; dışarıdan genel anahtarla tablo okuması `0 satır` döndürür.
+| Yaşayabileceğin Durum / Endişe | Bakacağın Dosya | Ne Yapar / Nasıl Müdahale Edilir? |
+| :--- | :--- | :--- |
+| **1. "Tarayıcıdan kimse sunucuma giremesin, sadece uygulama bağlansın"** | `uygulama/src/server/agGuvenligi.ts` & `app.ts` | `KUYUMCU_SADECE_API=1` şalteri buradadır. Açık olduğunda tarayıcıdan giren herkese `403` verir. Ayrıca `KUYUMCU_UYGULAMA_ANAHTARI` tanımlandığında, o gizli anahtarı göndermeyen hiçbir cihaz `/api/*` kapısından geçemez. |
+| **2. "Bir müşterinin aboneliği bitti veya erişimini kesmek istiyorum"** | `uygulama/src/server/lisans.ts` & `UygulamaVeLisansPaneli.tsx` | Müşterinin lisans bitiş tarihi (`bitisTarihi`) geçtiği anda `yazmaIzniniDenetle()` fonksiyonu yeni satış/ürün/fiş kaydını otomatik durdurur. |
+| **3. "Müşteri A'nın verisi Müşteri B'ye karışır mı?"** | `uygulama/src/server/postgresSema.ts` & `bulutVeritabani.ts` | `izoleSemaAdiUret` her müşteriye ayrı bir PostgreSQL şeması (`magaza_ankara`, `magaza_bingol` vb.) açar. Her mağaza yalnız kendi şemasına (`SET search_path TO "magaza_..."`) yazar ve okur. |
+| **4. "Kasiyer maliyetleri, kasa bakiyesini veya ayarları görebilir mi?"** | `uygulama/src/server/kimlik.ts` (`yetkili`) & `app.ts` (`onSend`) | Kasiyerin hangi adreslere girebileceği `kimlik.ts` satır 64–81'de kilitlidir. Ayrıca `app.ts` satır 96–100'deki filtre, kasiyere giden yanıtlardan `maliyet`, `maliyetTL`, `bakiye`, `komisyon` alanlarını otomatik siler. |
+| **5. "Birisi şifreyi deneme-yanılma (Brute-Force) ile kırmaya çalışırsa?"** | `uygulama/src/server/kimlik.ts` (`giris` metodu) | Aynı hesaba 5 yanlış denemede veya aynı IP'den 30 yanlış denemede giriş 15 dakika boyunca otomatik kilitlenir ve `denetim` tablosuna `"Başarısız giriş"` olarak kaydedilir. |
+| **6. "Kim, ne zaman, hangi işlemi yaptı? (İç denetim / Şüpheli işlem)"** | `uygulama/src/server/kimlik.ts` (`denetim`) & `GET /api/denetim` | Sisteme yapılan her giriş, ayar değişimi, fiş ve kullanıcı işlemi `denetim` tablosuna kullanıcı adı, saat ve `SHA-256` veri özetiyle kaydedilir. Bu tablo **silinemez ve değiştirilemez**. |
+| **7. "Yanlışlıkla veya kötü niyetle geçmiş bir satış fişi silinebilir mi?"** | `uygulama/src/server/sema.ts` & `gecis.ts` | Veritabanının içinde **39 adet `RAISE(ABORT)` tetikleyicisi (trigger)** vardır. Kodda hata olsa bile veritabanı `fis`, `hareket`, `stok_hareket` ve `denetim` tablolarından satır silinmesini reddeder. |
+| **8. "İnternet kesildi veya aynı tuşa 2 kez basıldı; satış iki kere mi yazılır?"** | `uygulama/src/web/api.ts` & `src/server/magaza.ts` (`tekrarGuvenli`) | Her satış/kayıt isteği `Idempotency-Key` ve `SHA-256` gövde özetiyle gider. Sunucu aynı anahtarı ikinci kez görürse işlemi tekrar yapmaz, ilk işlemin sonucunu döndürür. |
+| **9. "Bilgisayar bozulursa veya güncelleme sırasında hata olursa veriler ne olur?"** | `uygulama/src/server/yedek.ts` & `guncellemeYoneticisi.ts` | Sunucu her saat başı ve her güncelleme öncesinde otomatik SQLite yedeği (`VACUUM INTO`) alır ve kullanıcı klasöründeki `Kuyumcu Yedekleri` dizinine ikinci kopyayı çıkarır. |
 
 ---
 
-## 2. Uygulama Mimarisi Güvenlik Standartları (Dönüşüm Hedefleri)
+## 2. İleride Ekleyebileceğimiz İleri Seviye Güvenlik Katmanları (Gelecek Kontrol Listesi)
 
-Detaylı uygulama adımları [[03-Uygulama-Donusum-Yol-Haritasi]] içindedir:
-
-1. **Tarayıcıya Kapalı Sunucu (Headless API):**
-   - Sunucu dış dünyaya web sayfası (`index.html`) sunmaz. Tarayıcıdan URL yazanlar reddedilir.
-   - Sadece imzalı Masaüstü (`.exe`) ve Mobil (`.ipa`/`.apk`) uygulamalar **Uygulama & Lisans Anahtarı** ile veri kapısından geçebilir.
-2. **Cihaz Üzerinde Veri Şifreleme (Encryption at Rest):**
-   - Bilgisayardaki yerel veritabanı ve yedek paketleri şifrelenir; cihaz fiziksel olarak çalınsa bile diskteki dosya okunamaz.
-3. **Müşteri (Mağaza) İzolasyonu:**
-   - Abonelik satılan her kuyumcunun verisi kendi izole şemasında/kasasında tutulur; bir mağazanın verisi diğerine karışamaz.
+Müşteri sayın arttığında devreye alabileceğimiz 3 ek zırh:
+1. **Merkezi Lisans İptal Listesi (Revocation List):** Müşterinin lisansı henüz bitmemiş olsa bile merkez sunucudan tek tıkla "Anında Dondur" komutu göndermek.
+2. **Cihaz Parmak İzi Sınırı (`cihazSiniri`):** `LisansVerisi` içinde zaten hazır olan `cihazSiniri` (Standart: 3 cihaz, Profesyonel: 10 cihaz) alanını aktif cihaz oturum sayısıyla eşleştirip, lisansın başka dükkânlarla paylaşılmasını engellemek.
+3. **Yerel Disk Şifreleme (SQLCipher):** Müşterinin dükkân bilgisayarı fiziksel olarak çalınırsa içindeki `.db` dosyasının başka bilgisayarda açılmasını önlemek.

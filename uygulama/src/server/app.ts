@@ -27,6 +27,8 @@ import { GUNCEL_SEMA_SURUMU } from './sema';
 import { LisansYoneticisi, lisansAnahtariUret } from './lisans';
 import type { LisansPaketi } from '../shared/lisans';
 import { BASLIK_ISTEMCI_SURUMU, BASLIK_UYGULAMA_ANAHTARI, MIN_UYUMLU_SURUM, UYGULAMA_SURUMU, surumUyumluMu, uygulamaAnahtariDogrula } from '../shared/uygulamaKapisi';
+import { SehirKurMerkezi } from './sehirKurMerkezi';
+import type { SehirKodu } from '../shared/sehirKurMimarisi';
 
 type Govde = Record<string, any>;
 
@@ -63,6 +65,7 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   });
 
   const kimlik = new Kimlik(magaza.db);
+  const sehirKurMerkezi = new SehirKurMerkezi(magaza);
   const lisans = new LisansYoneticisi(magaza, secenek.lisansSirri);
   app.decorateRequest('kullanici', null);
   const yerelLoopbackMi = (ip: string) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip);
@@ -258,6 +261,8 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   app.get('/api/lisans/durum', async () => lisans.durum());
   app.put<{ Body: { anahtar: string } }>('/api/lisans/anahtar', async i => denetimli(i, () => lisans.anahtarKaydet(i.body.anahtar)));
   app.post<{ Body: { magazaKodu: string; magazaAdi: string; paket: LisansPaketi; bitisTarihi: string; cihazSiniri?: number } }>('/api/lisans/uret', async i => denetimli(i, () => lisansAnahtariUret(i.body, secenek.lisansSirri)));
+  app.get('/api/kurlar/sehir-profilleri', async () => sehirKurMerkezi.durum());
+  app.put<{ Body: { sehirKodu: SehirKodu; ekAlisMakasOran?: string; ekSatisMakasOran?: string; otomatikYedekKaynak?: boolean } }>('/api/kurlar/sehir-profili', async i => denetimli(i, () => sehirKurMerkezi.ayarKaydet(i.body)));
   // --- Kurlar --------------------------------------------------------------
   app.get('/api/kurlar', async (i, r) => {
     if (!i.headers.accept?.includes('text/event-stream')) return { kurlar: magaza.kurlar(), kaynak: kaynakDurumu, dovizKaynak: dovizDurumu(magaza) };
