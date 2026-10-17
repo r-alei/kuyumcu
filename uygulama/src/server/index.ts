@@ -34,7 +34,10 @@ const {host,port}=ag;
 (async () => {
   try {
     const s = await bulut.baslangictaSenkronizeEt();
-    if (s.yuklendi) console.log(`Bulut veritabanından ${s.satirSayisi} kayıt yüklendi.`);
+    if (s.yuklendi) {
+      console.log(`Bulut veritabanından ${s.satirSayisi} kayıt yüklendi.`);
+      kurAyariDegisti(magaza);
+    }
   } catch (e) {
     console.warn('Başlangıç bulut senkronizasyonu atlandı:', (e as Error).message);
   }

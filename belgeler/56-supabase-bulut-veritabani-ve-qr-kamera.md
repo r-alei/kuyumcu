@@ -78,14 +78,19 @@ Kullanıcının fiziksel el okuyucusu olmadan hem bilgisayarda hem telefonda tü
 
 1. **GitHub Deposu (`https://github.com/r-alei/kuyumcu.git`)**: Proje `origin/master` dalına bağlanıp gönderildi (`databse.txt` ve `uygulama/veri/` `.gitignore` ile hariç tutuldu).
 2. **Render 7/24 Bulut Web Servisi (`https://kuyumcu-j7t6.onrender.com`)**:
+   - Kullanıcı canlı adresi açıp çalışmasını teyit etti (*"mükemmel istediğimizi başardık"*).
    - `GET /` isteği `200 OK` (`Kuyumcu Yönetim` üretim paketi) döndürdü.
-   - `GET /api/oturum` isteği `200 {"gerekli":true,"kurulum":false,"kullanici":null}` döndürdü; böylece bulut konteynerinin açılışta `baslangictaSenkronizeEt()` ile Supabase PostgreSQL 17.11 (`jnczdebhickyzigpizty.supabase.co`) üzerinden mağaza kullanıcılarını ve verilerini otomatik yüklediği doğrulandı.
-   - `POST /api/telefon/baglan` (`Origin: https://kuyumcu-j7t6.onrender.com`) isteği `istekProtokolu` (`X-Forwarded-Proto: https`) ve `telefonHttps` denetimlerinden geçerek beklenen iş doğrulama yanıtını (`400 {"hata":"Eşleştirme kodu geçersiz veya kullanılmış."}`) verdi.
-3. **Canlı Supabase PostgreSQL 17.11 ve QR / Kamera Özeti**:
-   - 36 tablo, 39 PL/pgSQL değişmezlik tetikleyicisi, RLS ve 511 satırlık mağaza verisi senkronizasyonu (`postgresIstemci.ts` TLS/SCRAM-SHA-256 + IPv4 Supavisor Pooler `aws-0-ap-southeast-2.pooler.supabase.com:5432`) çalışır durumda.
-   - `KameraOkuyucuModal.tsx` (`Tezgah`, `Sayim`, `Urunler`) ve `Etiket.tsx` QR etiket seçeneği hazır (**68 test dosyası / 464 test**, `typecheck` ve `build` başarılı).
+   - `GET /api/oturum` isteği `200 {"gerekli":true,"kurulum":false,"kullanici":null}` döndürdü; bulut konteynerinin açılışta `baslangictaSenkronizeEt()` ile Supabase PostgreSQL 17.11 (`jnczdebhickyzigpizty.supabase.co`) üzerinden mağaza kullanıcılarını ve verilerini otomatik yüklediği doğrulandı.
+   - `POST /api/telefon/baglan` (`Origin: https://kuyumcu-j7t6.onrender.com`) isteği `istekProtokolu` (`X-Forwarded-Proto: https`) ve `telefonHttps` denetimlerinden geçti.
+3. **Bulut Açılışında Kur Kaynağı Yenileme (`index.ts`)**:
+   - Kullanıcı bulut sunucuda *"fakat kur güncellenmemiş"* gözlemini bildirdi.
+   - Kök neden: `index.ts` içinde `kurZamanlayici(magaza)` çağrısı `await bulut.baslangictaSenkronizeEt()` öncesinde çalıştığından, yeni açılan boş konteyner Supabase'den `sarrafiye` ayarını indirmeden önce varsayılan `tcmb` ayarını okuyordu.
+   - Düzeltme: `index.ts` içinde `if (s.yuklendi)` bloğuna `kurAyariDegisti(magaza);` eklendi; böylece Supabase'den `ayar` tablosu yüklendiği anda canlı `sarrafiye` kur adaptörü güncel ayarlarla başlatılır.
 
-## Açık Sınırlar ve İsteğe Bağlı Adımlar
+## Yeni Sohbette İlk Bakılacaklar (17 Ekim 2026 Devri)
 
-1. **Gerçek Cihaz (iPhone Safari) ve Saha Doğrulaması:** `https://kuyumcu-j7t6.onrender.com` adresine iPhone Safari'den girip mevcut yönetici/kasiyer hesabıyla oturum açmak, `KameraOkuyucuModal` ile gerçek QR/Code 128 okutmayı ve PC ↔ Telefon anlık Supabase senkronizasyonunu sahada doğrulamak.
-2. **İsteğe Bağlı Özel Alt Alan Adı (Spaceship CNAME):** İstenirse kullanıcının Spaceship domainlerinden birinde (ör. `kuyumcu.<domain>.com`) `kuyumcu-j7t6.onrender.com` hedefine `CNAME` kaydı tanımlamak.
+1. **Canlı Bulut Kur Güncellemesi Kontrolü (`https://kuyumcu-j7t6.onrender.com/#/kurlar`):**
+   - `index.ts` içindeki `kurAyariDegisti(magaza)` düzeltmesi Render'da devreye girdikten sonra Kurlar ekranında canlı fiyat akışını kontrol et.
+   - Eğer buna rağmen bulut sunucuda kur güncellenmiyorsa iki olası dış nedeni kontrol et: (a) piyasa/hafta sonu kapanışı nedeniyle dış kaynağın yeni fiyat yayını yapmaması veya (b) dış kur kaynağının (`bingolsarrafiye.com` / Socket.IO / CSV) bulut veri merkezi (Render) IP adreslerini engellemesi / sınırlaması. İkinci durumda yerel PC'nin çektiği kurların da Supabase üzerinden paylaşılması veya yedek kaynak davranışı incelenmeli.
+2. **Gerçek Cihaz (iPhone Safari) Kamera/QR Saha Doğrulaması:** `https://kuyumcu-j7t6.onrender.com` üzerinde `KameraOkuyucuModal` ile gerçek QR/Code 128 okutma ve PC ↔ Telefon anlık Supabase senkronizasyonu.
+3. **İsteğe Bağlı Özel Alt Alan Adı (Spaceship CNAME):** İstenirse kullanıcının Spaceship domainlerinden birinde (ör. `kuyumcu.<domain>.com`) `kuyumcu-j7t6.onrender.com` hedefine `CNAME` kaydı tanımlamak.
