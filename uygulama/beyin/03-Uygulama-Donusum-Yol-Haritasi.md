@@ -1,6 +1,7 @@
 ---
 baslik: Uygulama Donusum Yol Haritasi
 kategori: Yol-Haritasi
+durum: Kod ve Test Tamamlandı
 guncelleme: 2026-10-17
 etiketler:
   - yol-haritasi
@@ -9,43 +10,47 @@ etiketler:
   - abonelik
 ---
 
-# Masaüstü + Mobil Uygulama ve Abonelik Yol Haritası
+# Masaüstü + Mobil Uygulama ve Abonelik Mimarisi (Tamamlanan Aşamalar)
 
 Merkez: [[00-Merkez-Harita]] | İlgili: [[02-Guvenlik-ve-Veri-Koruma-Standartlari]], [[04-Otomatik-Guncelleme-ve-Surum-Mimarisi]]
 
-Mevcut çalışan 17 ekranı ([[05-Ekranlar-ve-Moduller-Haritasi]]) ve veritabanı kurallarını bozmadan sistemi **kurulabilir bilgisayar + mobil uygulamaya ve abonelik modeline** taşıyan 4 aşamalı plan:
+4 aşamalı mimari dönüşümün tamamı kodlanmış ve **72 test dosyası / 491 test** ile doğrulanmıştır:
 
 ```mermaid
 flowchart TB
-  A1["Aşama 1: Kapalı API & Uygulama Kilidi\n(Tarayıcıdan Site Girişini Kapatma)"] --> A2["Aşama 2: Bilgisayar Uygulaması (Kuyumcu.exe)\n(Electron Masaüstü + Çevrimdışı Çalışma)"]
-  A2 --> A3["Aşama 3: Tam Mobil Uygulama (iOS / Android)\n(Capacitor 17 Ekran + Kamera Barkod/QR)"]
-  A3 --> A4["Aşama 4: Lisans & Abonelik Sistemi\n(Mağaza Başına İzole Veri + Abonelik Süresi)"]
+  A1["✅ Aşama 1: Kapalı API & Uygulama Kilidi\nsrc/shared/uygulamaKapisi.ts & src/server/app.ts"] --> A2["✅ Aşama 2: Bilgisayar Uygulaması (.exe)\nsrc/desktop/masaustuMotoru.ts & electron/"]
+  A2 --> A3["✅ Aşama 3: Tam Mobil Uygulama (iOS / Android)\nsrc/shared/istemciBaglanti.ts & src/web/App.tsx"]
+  A3 --> A4["✅ Aşama 4: Lisans & Abonelik Sistemi\nsrc/server/lisans.ts & İzole PostgreSQL Şeması"]
 ```
 
 ---
 
-## Aşama 1: Sunucuyu "Web Sitesi" Olmaktan Çıkarma (`Headless API`)
-- **Hedef:** Sunucu adresine Chrome/Safari ile giren hiç kimsenin ekran görmemesi.
-- **Yapılacaklar:**
-  - `KUYUMCU_SADECE_API=1` modunda statik web sayfası sunumunu kapatmak.
-  - `/api/*` uçlarına **Uygulama İstemci Anahtarı / Cihaz İmzası** zorunluluğu getirmek.
-- **Etkilenen Dosyalar:** `src/server/app.ts`, `src/server/agGuvenligi.ts`, `src/web/api.ts`.
+## ✅ Aşama 1: Sunucuyu "Web Sitesi" Olmaktan Çıkarma (`Headless API`)
+- **Kod Yeri:** `src/shared/uygulamaKapisi.ts`, `src/server/agGuvenligi.ts`, `src/server/app.ts`
+- **Nasıl Çalışır?**
+  - `KUYUMCU_SADECE_API=1` (`sadeceApi: true`) etkinleştirildiğinde sunucu hiçbir web sayfası (`index.html`) sunmaz; tarayıcıdan giren herkese `403 — Bu adres bir web sitesi değildir` döndürür.
+  - `KUYUMCU_UYGULAMA_ANAHTARI` tanımlandığında, `X-Kuyumcu-Uygulama-Anahtari` başlığını sabit zamanlı (`timingSafeEqual`) doğrulamayan hiçbir dış istek `/api/*` kapısından geçemez.
+- **Test Kanıtı:** `tests/kapali-api-ve-uygulama.test.ts`, `tests/lisans-ve-izole-sema.test.ts`
 
-## Aşama 2: Bilgisayar Uygulaması (`Kuyumcu.exe` — Masaüstü)
-- **Hedef:** Tarayıcı sekmesi yerine doğrudan Windows'a kurulan bağımsız masaüstü programı.
-- **Yapılacaklar:**
-  - Electron masaüstü katmanı ile yerel sunucu + SQLite motorunu tek `.exe` içinde başlatmak.
-  - İnternet kesilse bile dükkânda %100 çevrimdışı çalışmayı sürdürmek; internet varken arka planda güvenli veri sunucusuyla senkronize olmak.
-  - [[04-Otomatik-Guncelleme-ve-Surum-Mimarisi|Otomatik güncelleme (Auto-Updater)]] modülünü bağlamak.
+## ✅ Aşama 2: Bilgisayar Uygulaması (`Kuyumcu.exe` — Masaüstü)
+- **Kod Yeri:** `src/desktop/masaustuMotoru.ts`, `electron/main.mjs`, `electron/preload.mjs`
+- **Nasıl Çalışır?**
+  - `MasaustuMotoru` yerel SQLite veritabanını ve sunucuyu yalnızca `127.0.0.1:0` (rastgele loopback portu) üzerinde ve oturuma özel 32 bayt kriptografik anahtarla başlatır.
+  - `hariciUrlIzniVarMi` ve sıkı `Content-Security-Policy` ile masaüstü penceresinin dış web sitelerine gitmesi engellenir.
+  - `npm run masaustu:baslat` komutuyla Electron kabuğunda başlatılır.
+- **Test Kanıtı:** `tests/masaustu-ve-guncelleme.test.ts`
 
-## Aşama 3: Tam Kapsamlı Mobil Uygulama (`iOS & Android`)
-- **Hedef:** Evden, dışarıdan veya dükkân içinden tarayıcı açmadan doğrudan telefon uygulamasıyla tüm mağazayı yönetmek ve kamerayla QR/Barkod okutmak.
-- **Yapılacaklar:**
-  - `uygulama/mobil/` altındaki Capacitor projesini sadece okuyucu değil, **tüm 17 ekranı** çalıştıracak şekilde bağlamak.
-  - İlk açılışta **Mağaza Bağlantı / Lisans Anahtarı** eşleştirme ekranı eklemek.
+## ✅ Aşama 3: Tam Kapsamlı Mobil Uygulama (`iOS & Android`)
+- **Kod Yeri:** `src/shared/istemciBaglanti.ts`, `src/web/api.ts`, `src/web/App.tsx`, `capacitor.config.ts`
+- **Nasıl Çalışır?**
+  - Native mobil uygulama (`com.kuyumcu.yonetim` — `Kuyumcu Yönetim`) artık varsayılan `'magaza'` modunda **tüm 17 ekranı + kamera barkod/QR okuyucuyu** açar; istenirse Ayarlar'dan `'okuyucu'` (yalnızca el terminali) moduna geçirilebilir.
+  - `istemciBaglantiKaydet` ile uzak HTTPS sunucu adresi, uygulama anahtarı ve lisans anahtarı kaydedilir; güvensiz dış `http://` bağlantıları reddedilir.
+- **Test Kanıtı:** `tests/istemci-baglanti-ve-panel.test.ts`, `tests/mobil-arayuz.test.ts`
 
-## Aşama 4: Çoklu Mağaza ve Abonelik / Lisans Sistemi
-- **Hedef:** Başka kuyumculara kurulum yapıp aylık/yıllık abonelik satabilmek.
-- **Yapılacaklar:**
-  - Her kuyumcu müşterisi için ayrı `magaza_id`, `lisans_anahtari` ve abonelik bitiş tarihi tanımlamak.
-  - Her mağazanın verisini kendi izole veritabanı şemasında saklamak (Mağaza A ile Mağaza B'nin verisi asla aynı tabloda karışmaz).
+## ✅ Aşama 4: Çoklu Mağaza ve Abonelik / Lisans Sistemi
+- **Kod Yeri:** `src/shared/lisans.ts`, `src/server/lisans.ts`, `src/server/postgresSema.ts`, `src/web/UygulamaVeLisansPaneli.tsx`
+- **Nasıl Çalışır?**
+  - **Kriptografik Lisans (`KYM1.<payload>.<hmacSha256>`):** Yönetici Ayarlar ekranındaki `UygulamaVeLisansPaneli` üzerinden yeni müşteri için mağaza kodu, paket (`standart` / `profesyonel` / `kurumsal`) ve bitiş tarihi seçerek imzalı lisans anahtarı üretir (`POST /api/lisans/uret`).
+  - **Mağaza Başına İzole Veritabanı Şeması:** Her müşteri için `magaza_<kod>` (örn. `magaza_ankara_merkez`) adında izole PostgreSQL şeması üretilir (`GET /api/bulut/sema-sql?semaAdi=...`). Müşterilerin verileri asla aynı tabloda karışmaz.
+  - **Veri Rehin Almama Kuralı:** Müşterinin abonelik süresi dolduğunda mevcut verilerini ve raporlarını görüntülemeye (`GET`) devam edebilir, yedek alabilir; ancak lisans yenilenene kadar yeni satış/ürün/fiş yazma (`POST`/`PUT`/`DELETE`) işlemleri durdurulur.
+- **Test Kanıtı:** `tests/lisans-ve-izole-sema.test.ts`, `tests/kapali-api-ve-uygulama.test.ts`

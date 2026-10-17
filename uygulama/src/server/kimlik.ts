@@ -66,12 +66,12 @@ export function yetkili(k:Kullanici,method:string,yol:string){
   if(yol.startsWith('/api/telefon/')) return (method==='GET'&&yol==='/api/telefon/baglanti') ||
     (method==='POST'&&(yol==='/api/telefon/oturum'||/^\/api\/telefon\/oturum\/[a-f0-9]{64}\/(?:yokla|onay|sonuc|kapat)$/.test(yol)));
   if(['/api/urunler/aktarim-onizle','/api/urunler/toplu-aktar','/api/urunler/disa-aktar'].includes(yol))return k.rol==='muhasebe'&&(method==='GET'||method==='POST');
-  if(yol.startsWith('/api/kullanicilar')||yol.startsWith('/api/denetim')||yol.startsWith('/api/yedekler')||yol.startsWith('/api/bulut')||yol==='/api/ayarlar')return false;
+  if(yol.startsWith('/api/kullanicilar')||yol.startsWith('/api/denetim')||yol.startsWith('/api/yedekler')||yol.startsWith('/api/bulut')||yol.startsWith('/api/lisans')||yol==='/api/ayarlar')return false;
   if(yol.startsWith('/api/sabit-giderler'))return method==='GET'&&k.rol==='muhasebe';
   if(yol.startsWith('/api/gider-kategorileri'))return method==='GET'&&k.rol==='muhasebe';
   if(yol.startsWith('/api/pos/terminaller'))return method==='GET';
   if(yol.startsWith('/api/para-hesaplari'))return method==='GET';
-  if(method==='GET')return k.rol==='muhasebe'||/^\/api\/(?:durum|kurlar(?:\/gecmis\/[^/]+)?|urunler(?:\/[^/]+)?|barkod\/[^/]+|cariler(?:\/[^/]+)?)$/.test(yol);
+  if(method==='GET')return k.rol==='muhasebe'||/^\/api\/(?:durum|uygulama\/bilgi|kurlar(?:\/gecmis\/[^/]+)?|urunler(?:\/[^/]+)?|barkod\/[^/]+|cariler(?:\/[^/]+)?)$/.test(yol);
   if(k.rol==='kasiyer')return method==='POST'&&['/api/fis/satis','/api/cariler'].includes(yol);
   return (method==='POST'&&['/api/fis/satis','/api/fis/iade','/api/fis/degisim','/api/fis/mal-alis','/api/fis/cari','/api/fis/cari-acilis','/api/fis/kasa','/api/fis/stok-duzeltme','/api/fis/mahsup','/api/fis/vade','/api/fis/kapanis','/api/fis/transfer','/api/fis/pos-yatis','/api/fis/gelir-gider','/api/fis/sabit-gider','/api/urunler','/api/cariler','/api/stok-partileri/hurda'].includes(yol))
     || (method==='POST'&&/^\/api\/fis\/[^/]+\/belge-ekleri(?:\/[^/]+\/durum)?$/.test(yol))

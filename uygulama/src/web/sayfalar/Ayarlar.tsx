@@ -7,6 +7,7 @@ import { Alan, Baslik, useBildirim, useDurum } from '../ortak';
 import { YedekPaneli } from '../YedekPaneli';
 import { KullaniciPaneli } from '../KullaniciPaneli';
 import { BulutPaneli } from '../BulutPaneli';
+import { UygulamaVeLisansPaneli } from '../UygulamaVeLisansPaneli';
 
 export function Ayarlar() {
   const { durum, yenile } = useDurum();
@@ -51,6 +52,7 @@ export function Ayarlar() {
 
       <KullaniciPaneli />
       <YedekPaneli />
+      <UygulamaVeLisansPaneli />
       <BulutPaneli />
       <section className="panel">
         <h2>Genel</h2>

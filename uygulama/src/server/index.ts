@@ -24,7 +24,7 @@ const magaza = new Magaza(resolve(veriDizini, 'kuyumcu.db'));
 const bulut = new BulutVeritabani(magaza);
 const yedekler = new Yedekler(magaza,{disDizin:process.env.KUYUMCU_YEDEK_HEDEF??join(homedir(),'Kuyumcu Yedekleri')});
 const yedekDurdur = yedekler.zamanlayici();
-const app = uygulamaKur(magaza, { webDizini: resolve(kok, 'dist'), gunluk: true, yedekler, kimlik: true, https:ag.https, telefonAdresi:process.env.KUYUMCU_TELEFON_ADRESI, telefonSunucusu, kurAyariDegisti: () => kurAyariDegisti(magaza), bulut, bulutSunucu: ag.bulutSunucu });
+const app = uygulamaKur(magaza, { webDizini: resolve(kok, 'dist'), gunluk: true, yedekler, kimlik: true, https:ag.https, telefonAdresi:process.env.KUYUMCU_TELEFON_ADRESI, telefonSunucusu, kurAyariDegisti: () => kurAyariDegisti(magaza), bulut, bulutSunucu: ag.bulutSunucu, sadeceApi: ag.sadeceApi, uygulamaAnahtari: ag.uygulamaAnahtari });
 const durdur = kurZamanlayici(magaza);
 
 // Varsayılan olarak yalnız bu bilgisayardan erişilir.

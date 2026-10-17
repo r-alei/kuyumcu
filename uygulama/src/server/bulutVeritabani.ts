@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { SQLInputValue } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
+import { gecerliSemaAdiMi } from '../shared/lisans';
 import { hata } from '../shared/sayi';
 import type { Magaza } from './magaza';
 import {
@@ -17,12 +18,14 @@ export interface BulutAyarlari {
   url: string;
   anahtar: string;
   otomatikSenkron: boolean;
+  semaAdi?: string;
 }
 
 export interface BulutDurumu {
   etkin: boolean;
   url: string | null;
   otomatikSenkron: boolean;
+  semaAdi: string;
   tabloSayisi: number;
   sonSenkronZaman: string | null;
   sonSenkronYonu: 'gonder' | 'yukle' | null;
@@ -34,6 +37,7 @@ interface KayitliBulutVerisi {
   url?: string;
   anahtar?: string;
   otomatikSenkron?: boolean;
+  semaAdi?: string;
   sonSenkronZaman?: string | null;
   sonSenkronYonu?: 'gonder' | 'yukle' | null;
   sonHata?: string | null;
@@ -68,6 +72,16 @@ function urlDogrula(ham: string): string {
   }
   const temizYol = u.pathname.replace(/\/+$/, '');
   return `${u.origin}${temizYol}`;
+}
+
+function semaAdiDogrula(ham?: string): string {
+  if (ham === undefined || ham === null) return 'public';
+  const temiz = String(ham).trim();
+  if (!temiz) return 'public';
+  if (!gecerliSemaAdiMi(temiz)) {
+    return hata('Geçersiz PostgreSQL şema adı.');
+  }
+  return temiz;
 }
 
 export function databseTxtOku(ozelYol?: string): { url: string; anahtar: string } | null {
@@ -134,6 +148,7 @@ export class BulutVeritabani {
     url: '',
     anahtar: '',
     otomatikSenkron: false,
+    semaAdi: 'public',
   };
   private sonSenkronZaman: string | null = null;
   private sonSenkronYonu: 'gonder' | 'yukle' | null = null;
@@ -161,6 +176,9 @@ export class BulutVeritabani {
         }
         if (typeof kayitli.otomatikSenkron === 'boolean') {
           this.ayarlar.otomatikSenkron = kayitli.otomatikSenkron;
+        }
+        if (typeof kayitli.semaAdi === 'string' && kayitli.semaAdi.trim()) {
+          this.ayarlar.semaAdi = semaAdiDogrula(kayitli.semaAdi);
         }
         this.sonSenkronZaman = kayitli.sonSenkronZaman ?? null;
         this.sonSenkronYonu = kayitli.sonSenkronYonu ?? null;
@@ -204,6 +222,7 @@ export class BulutVeritabani {
           url: dosyaBilgisi.url,
           anahtar: dosyaBilgisi.anahtar,
           otomatikSenkron: true,
+          semaAdi: this.ayarlar.semaAdi || 'public',
         };
         this.durumuSakla();
       }
@@ -219,6 +238,9 @@ export class BulutVeritabani {
       if (typeof baslangic.otomatikSenkron === 'boolean') {
         this.ayarlar.otomatikSenkron = baslangic.otomatikSenkron;
       }
+      if (baslangic.semaAdi !== undefined) {
+        this.ayarlar.semaAdi = semaAdiDogrula(baslangic.semaAdi);
+      }
       if (this.ayarlar.url && this.ayarlar.anahtar) {
         this.durumuSakla();
       }
@@ -230,6 +252,7 @@ export class BulutVeritabani {
       url: this.ayarlar.url,
       anahtar: this.ayarlar.anahtar,
       otomatikSenkron: this.ayarlar.otomatikSenkron,
+      semaAdi: this.ayarlar.semaAdi || 'public',
       sonSenkronZaman: this.sonSenkronZaman,
       sonSenkronYonu: this.sonSenkronYonu,
       sonHata: this.sonHata,
@@ -320,19 +343,35 @@ export class BulutVeritabani {
     };
   }
 
+  private aktifSemaAdi(): string {
+    const aday = this.ayarlar.semaAdi?.trim();
+    return aday && gecerliSemaAdiMi(aday) ? aday : 'public';
+  }
+
+  private pgSearchPathSql(): string {
+    const sema = this.aktifSemaAdi();
+    return sema === 'public' ? '' : `SET search_path TO "${sema}";\n`;
+  }
+
   private async pgSemaKuruluMuKontrolEt(baglanti: PgBaglantiBilgisi): Promise<void> {
-    const kontrol = await pgSorgu(baglanti, "SELECT to_regclass('public.sema') AS tablo;");
+    const sema = this.aktifSemaAdi();
+    const kontrol = await pgSorgu(baglanti, `SELECT to_regclass('${sema}.sema') AS tablo;`);
     if (!kontrol[0]?.tablo) {
-      await pgSorgu(baglanti, postgresSemaSql());
+      await pgSorgu(baglanti, postgresSemaSql(sema));
     }
   }
 
   private istekBasliklari(ek?: Record<string, string>): Record<string, string> {
+    const sema = this.aktifSemaAdi();
     const basliklar: Record<string, string> = {
       apikey: this.ayarlar.anahtar,
       Authorization: `Bearer ${this.ayarlar.anahtar}`,
       Accept: 'application/json',
     };
+    if (sema !== 'public') {
+      basliklar['Accept-Profile'] = sema;
+      basliklar['Content-Profile'] = sema;
+    }
     if (ek) Object.assign(basliklar, ek);
     return basliklar;
   }
@@ -366,11 +405,21 @@ export class BulutVeritabani {
     return hata(mesaj);
   }
 
+  ayarlarOku(): BulutAyarlari {
+    return {
+      url: this.ayarlar.url,
+      anahtar: this.ayarlar.anahtar,
+      otomatikSenkron: this.ayarlar.otomatikSenkron,
+      semaAdi: this.aktifSemaAdi(),
+    };
+  }
+
   durum(): BulutDurumu {
     return {
       etkin: Boolean(this.ayarlar.url && this.ayarlar.anahtar),
       url: this.ayarlar.url || null,
       otomatikSenkron: this.ayarlar.otomatikSenkron,
+      semaAdi: this.aktifSemaAdi(),
       tabloSayisi: POSTGRES_TABLOLAR.length,
       sonSenkronZaman: this.sonSenkronZaman,
       sonSenkronYonu: this.sonSenkronYonu,
@@ -379,7 +428,12 @@ export class BulutVeritabani {
     };
   }
 
-  ayarlariKaydet(ayar: { url: string; anahtar?: string; otomatikSenkron?: boolean }): BulutDurumu {
+  ayarlariKaydet(ayar: {
+    url: string;
+    anahtar?: string;
+    otomatikSenkron?: boolean;
+    semaAdi?: string;
+  }): BulutDurumu {
     if (!ayar || typeof ayar !== 'object') hata('Bulut ayarları geçersiz.');
     const temizUrl = urlDogrula(ayar.url);
     const girilenAnahtar = typeof ayar.anahtar === 'string' ? ayar.anahtar.trim() : '';
@@ -392,11 +446,14 @@ export class BulutVeritabani {
     }
     const otomatikSenkron =
       typeof ayar.otomatikSenkron === 'boolean' ? ayar.otomatikSenkron : this.ayarlar.otomatikSenkron;
+    const semaAdi =
+      ayar.semaAdi !== undefined ? semaAdiDogrula(ayar.semaAdi) : this.aktifSemaAdi();
 
     this.ayarlar = {
       url: temizUrl,
       anahtar: temizAnahtar,
       otomatikSenkron,
+      semaAdi,
     };
     this.sonHata = null;
     this.durumuSakla();
@@ -412,7 +469,7 @@ export class BulutVeritabani {
         await this.pgSemaKuruluMuKontrolEt(baglanti);
         const satirlar = await pgSorgu(
           baglanti,
-          'SELECT surum FROM sema ORDER BY surum DESC LIMIT 1;',
+          `${this.pgSearchPathSql()}SELECT surum FROM sema ORDER BY surum DESC LIMIT 1;`,
         );
         const uzakSemaSurumu =
           satirlar.length > 0 && satirlar[0]?.surum !== null && satirlar[0]?.surum !== undefined
@@ -503,7 +560,9 @@ export class BulutVeritabani {
       kapanis_olay: true,
       belge_eki_olay: true,
     };
-    const komutlar: string[] = ['BEGIN;'];
+    const sema = this.aktifSemaAdi();
+    const komutlar: string[] =
+      sema === 'public' ? ['BEGIN;'] : [`SET search_path TO "${sema}";`, 'BEGIN;'];
     const sonradanTersFisler: Array<{ id: string; tersFisId: string }> = [];
     const sonradanKapaliSayimlar: Array<Record<string, unknown>> = [];
     let satirSayisi = 0;
@@ -806,7 +865,7 @@ export class BulutVeritabani {
           }
           return `'${tablo}', COALESCE((SELECT json_agg(t) FROM "${tablo}" t), '[]'::json)`;
         });
-        const sql = `SELECT json_build_object(${parcalar.join(', ')}) AS veri;`;
+        const sql = `${this.pgSearchPathSql()}SELECT json_build_object(${parcalar.join(', ')}) AS veri;`;
         const sonuc = await pgSorgu(baglanti, sql);
         const hamJson = sonuc[0]?.veri;
         if (!hamJson) {

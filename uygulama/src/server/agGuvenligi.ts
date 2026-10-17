@@ -6,13 +6,17 @@ import { networkInterfaces } from 'node:os';
 import { guvenliTelefonAdresi, yerelTelefonAdresi } from '../shared/yerelAg';
 
 /** Ağ erişimi TLS olmadan açılmaz; yerel HTTP varsayılanı korunur. Bulut sunucuda kenar vekil TLS sonlandırır. */
-export function agAyarlariniOku(env: NodeJS.ProcessEnv = process.env): { host: string; port: number; https: { cert: Buffer; key: Buffer; minVersion: 'TLSv1.2' } | undefined; bulutSunucu?: boolean } {
+export function agAyarlariniOku(env: NodeJS.ProcessEnv = process.env): { host: string; port: number; https: { cert: Buffer; key: Buffer; minVersion: 'TLSv1.2' } | undefined; bulutSunucu?: boolean; sadeceApi?: boolean; uygulamaAnahtari?: string } {
   const port=Number(env.PORT??8787);
   if(!Number.isInteger(port)||port<1||port>65535)throw new Error('PORT 1–65535 arasında tam sayı olmalı.');
+  const sadeceApi=env.KUYUMCU_SADECE_API==='1';
+  const uygulamaAnahtari=env.KUYUMCU_UYGULAMA_ANAHTARI?.trim()||undefined;
+  if(uygulamaAnahtari!==undefined&&uygulamaAnahtari.length<16)throw new Error('KUYUMCU_UYGULAMA_ANAHTARI en az 16 karakter olmalıdır.');
+  const ek={...(sadeceApi?{sadeceApi:true}:{}),...(uygulamaAnahtari?{uygulamaAnahtari}:{})};
   const bulutSunucu=env.KUYUMCU_BULUT_SUNUCU==='1'||env.RENDER==='true'||Boolean(env.RAILWAY_ENVIRONMENT)||Boolean(env.FLY_APP_NAME);
   if(bulutSunucu) {
     if(env.KUYUMCU_TELEFON_ADRESI) guvenliTelefonAdresi(env.KUYUMCU_TELEFON_ADRESI, true);
-    return {host:'0.0.0.0',port,https:undefined,bulutSunucu:true};
+    return {host:'0.0.0.0',port,https:undefined,bulutSunucu:true,...ek};
   }
   const ag=env.KUYUMCU_AG==='1';
   if(env.KUYUMCU_TELEFON_ADRESI) yerelTelefonAdresi(env.KUYUMCU_TELEFON_ADRESI);
@@ -21,7 +25,7 @@ export function agAyarlariniOku(env: NodeJS.ProcessEnv = process.env): { host: s
   if(ag&&!sertifika)throw new Error('Ağ erişimi HTTPS gerektirir. Sertifika ve anahtar yollarını ayarlayın; yerel kullanım için KUYUMCU_AG değişkenini kaldırın.');
   const https=sertifika&&anahtar?{cert:readFileSync(sertifika),key:readFileSync(anahtar),minVersion:'TLSv1.2' as const}:undefined;
   if(https)createSecureContext(https);
-  return {host:ag?'0.0.0.0':'127.0.0.1',port,https};
+  return {host:ag?'0.0.0.0':'127.0.0.1',port,https,...ek};
 }
 
 /** Kullanıcının telefon:hazirla ile oluşturduğu yerel yapılandırma. HTTP bilgisayar adresi korunur. */

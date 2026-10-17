@@ -1,0 +1,204 @@
+{
+  "main": {
+    "id": "22ad9ec9c45b3a21",
+    "type": "split",
+    "children": [
+      {
+        "id": "e1a6553d6d7f1714",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "ab853c4c63c77e08",
+            "type": "leaf",
+            "state": {
+              "type": "canvas",
+              "state": {
+                "file": "Mimari-Tuval.canvas",
+                "viewState": {
+                  "x": 220,
+                  "y": 240,
+                  "zoom": -1.2594940481285455
+                }
+              },
+              "icon": "lucide-layout-dashboard",
+              "title": "Mimari-Tuval"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "b6ddf35a7e20cc61",
+    "type": "split",
+    "children": [
+      {
+        "id": "fd9e09dbb49569a7",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "b5d16dbf95c2bcde",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Dosya Gezgini"
+            }
+          },
+          {
+            "id": "a4849486fd1c58e3",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Ara"
+            }
+          },
+          {
+            "id": "95d5491e006b4b6d",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "Yer İmleri"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "842804dcbd6e12f1",
+    "type": "split",
+    "children": [
+      {
+        "id": "181a921f2399c107",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "4c917abea5c64b9b",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "Mimari-Tuval.canvas",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Geri Bağlantılar"
+            }
+          },
+          {
+            "id": "f23354a10855fc03",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "Mimari-Tuval.canvas",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Giden bağlantılar"
+            }
+          },
+          {
+            "id": "3356d90d357b803d",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Etiketler"
+            }
+          },
+          {
+            "id": "7a726293a9ec8657",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "Tüm özellikler"
+            }
+          },
+          {
+            "id": "617ebaaf33cf429d",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "Mimari-Tuval.canvas",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Anahat"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Hızlı geçişi aç": false,
+      "graph:Grafik görünümünü aç": false,
+      "canvas:Yeni tuval oluşturun": false,
+      "daily-notes:Bugünün Notunu Aç": false,
+      "templates:Şablon ekle": false,
+      "command-palette:Komut paletini aç": false,
+      "bases:Yeni taban oluştur": false
+    }
+  },
+  "active": "ab853c4c63c77e08",
+  "lastOpenFiles": [
+    "Mimari-Tuval.canvas",
+    "05-Ekranlar-ve-Moduller-Haritasi.md",
+    "04-Otomatik-Guncelleme-ve-Surum-Mimarisi.md",
+    "03-Uygulama-Donusum-Yol-Haritasi.md",
+    "02-Guvenlik-ve-Veri-Koruma-Standartlari.md",
+    "01-Mimari-ve-Uc-Kutu-Kurali.md",
+    "00-Merkez-Harita.md"
+  ]
+}

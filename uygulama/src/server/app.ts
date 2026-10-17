@@ -23,10 +23,14 @@ import type { TelefonHedefi } from '../shared/telefonOkuyucu';
 import { guvenliTelefonAdresi, yerelAgIp, yerelTelefonAdresi } from '../shared/yerelAg';
 import { BulutVeritabani } from './bulutVeritabani';
 import { POSTGRES_TABLOLAR, postgresSemaSql } from './postgresSema';
+import { GUNCEL_SEMA_SURUMU } from './sema';
+import { LisansYoneticisi, lisansAnahtariUret } from './lisans';
+import type { LisansPaketi } from '../shared/lisans';
+import { BASLIK_ISTEMCI_SURUMU, BASLIK_UYGULAMA_ANAHTARI, MIN_UYUMLU_SURUM, UYGULAMA_SURUMU, surumUyumluMu, uygulamaAnahtariDogrula } from '../shared/uygulamaKapisi';
 
 type Govde = Record<string, any>;
 
-export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunluk?: boolean; yedekler?: Yedekler; kimlik?: boolean; https?: ServerOptions; telefonAdresi?: string; telefonSunucusu?: {host:string;port:number;adres:string;https:ServerOptions}; kurAyariDegisti?: () => void; bulut?: BulutVeritabani; bulutSunucu?: boolean } = {}): FastifyInstance {
+export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunluk?: boolean; yedekler?: Yedekler; kimlik?: boolean; https?: ServerOptions; telefonAdresi?: string; telefonSunucusu?: {host:string;port:number;adres:string;https:ServerOptions}; kurAyariDegisti?: () => void; bulut?: BulutVeritabani; bulutSunucu?: boolean; sadeceApi?: boolean; uygulamaAnahtari?: string; lisansSirri?: string } = {}): FastifyInstance {
   const ayarlar = { logger: secenek.gunluk ? { level: 'info' as const } : false as const, bodyLimit: 1_000_000, ajv: { customOptions: { coerceTypes: false, removeAdditional: false, formats: { 'takvim-tarihi': { type: 'string' as const, validate: takvimTarihi } } } } };
   const app = (secenek.https ? Fastify({...ayarlar,https:secenek.https}) : Fastify(ayarlar)) as FastifyInstance;
   let telefonYayinda=false;
@@ -59,23 +63,41 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   });
 
   const kimlik = new Kimlik(magaza.db);
+  const lisans = new LisansYoneticisi(magaza, secenek.lisansSirri);
   app.decorateRequest('kullanici', null);
   const yerelLoopbackMi = (ip: string) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip);
   const istekProtokolu = (i: FastifyRequest) => (i.protocol === 'https' || ((yerelLoopbackMi(i.ip) || (Boolean(secenek.bulutSunucu) && yerelAgIp(i.ip))) && String(i.headers['x-forwarded-proto'] ?? '').split(',')[0].trim() === 'https')) ? 'https' : i.protocol;
   const token = (i: FastifyRequest) => String(i.headers.cookie ?? '').split(';').map((x: string) => x.trim()).find((x: string) => x.startsWith('kuyumcu-oturum='))?.slice(15);
   app.addHook('onRequest', async (i, r) => {
-    if(!secenek.kimlik || !i.url.startsWith('/api/')) return;
-    const yol=i.url.split('?')[0]; const k=kimlik.oturum(token(i)); (i as Istek).kullanici=k;
+    if(!i.url.startsWith('/api/')) return;
+    const yol=i.url.split('?')[0];
+    const istemciSurumu = typeof i.headers[BASLIK_ISTEMCI_SURUMU] === 'string' ? i.headers[BASLIK_ISTEMCI_SURUMU].trim() : '';
+    if(istemciSurumu && !surumUyumluMu(istemciSurumu)) {
+      return r.code(426).send({hata:'Uygulama sürümünüz eski. Devam etmek için uygulamayı güncelleyin.',minUyumluSurum:MIN_UYUMLU_SURUM,guncelSurum:UYGULAMA_SURUMU});
+    }
+    const gelenUygulamaAnahtari = typeof i.headers[BASLIK_UYGULAMA_ANAHTARI] === 'string' ? i.headers[BASLIK_UYGULAMA_ANAHTARI] : undefined;
+    if(secenek.uygulamaAnahtari && !['/api/telefon/baglan','/api/telefon/oku','/api/telefon/durum'].includes(yol)) {
+      if(!uygulamaAnahtariDogrula(gelenUygulamaAnahtari, secenek.uygulamaAnahtari)) {
+        return r.code(403).send({hata:'Bu sunucuya yalnız yetkili Kuyumcu uygulaması erişebilir.'});
+      }
+    }
+    const yazmaKontrolGerekli = ['POST','PUT','DELETE'].includes(i.method) && !yol.startsWith('/api/oturum') && !yol.startsWith('/api/lisans') && !yol.startsWith('/api/telefon') && !yol.startsWith('/api/yedekler');
+    if(!secenek.kimlik) {
+      if(yazmaKontrolGerekli) lisans.yazmaIzniniDenetle();
+      return;
+    }
+    const k=kimlik.oturum(token(i)); (i as Istek).kullanici=k;
     if(!['GET','HEAD','OPTIONS'].includes(i.method)) {
       if(i.headers['sec-fetch-site']==='cross-site') return r.code(403).send({hata:'Bu kaynaktan işlem kabul edilmiyor.'});
       if(i.headers.origin) { try { if(new URL(i.headers.origin).origin !== new URL(istekProtokolu(i)+'://'+i.headers.host).origin) return r.code(403).send({hata:'İstek kaynağı mağaza adresiyle uyuşmuyor.'}); } catch { return r.code(403).send({hata:'İstek kaynağı geçersiz.'}); } }
     }
-    if(['/api/oturum','/api/oturum/giris','/api/oturum/kurulum','/api/oturum/cikis'].includes(yol)) return;
+    if(['/api/oturum','/api/oturum/giris','/api/oturum/kurulum','/api/oturum/cikis','/api/uygulama/bilgi'].includes(yol)) return;
     // Telefon yalnız kısa ömürlü okuyucu anahtarıyla bu üç uca erişir.
     // Kaynak denetimi yukarıda, hedef/anahtar/yetki denetimi aşağıda korunur.
     if(['/api/telefon/baglan','/api/telefon/oku','/api/telefon/durum'].includes(yol)) return;
     if(!k) return r.code(401).send({hata:'Devam etmek için oturum açın.'});
     if(!yetkili(k,i.method,yol)) return r.code(403).send({hata:'Bu işlem için yetkiniz yok.'});
+    if(yazmaKontrolGerekli) lisans.yazmaIzniniDenetle();
   });
   app.addHook('onSend', async (i,_r,payload) => {
     if(i.url.startsWith('/api/telefon/')) _r.header('Cache-Control','no-store').header('Referrer-Policy','no-referrer').header('X-Content-Type-Options','nosniff');
@@ -220,18 +242,22 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
 
   // --- Bulut veritabanı (Supabase / PostgreSQL) ----------------------------
   app.get('/api/bulut/durum', async () => bulut.durum());
-  app.put('/api/bulut/ayarlar', async i => denetimli(i as Istek, () => bulut.ayarlariKaydet(i.body as { url: string; anahtar?: string; otomatikSenkron?: boolean })));
+  app.put<{ Body: { url: string; anahtar?: string; otomatikSenkron?: boolean; semaAdi?: string } }>('/api/bulut/ayarlar', async i => denetimli(i, () => bulut.ayarlariKaydet(i.body)));
   app.post('/api/bulut/baglanti-testi', async () => bulut.baglantiTesti());
-  app.post('/api/bulut/senkronize', async i => {
-    const b = i.body as { yon: 'gonder' | 'yukle' };
-    const s = b.yon === 'yukle' ? await bulut.buluttanYukle() : await bulut.bulutaGonder();
-    if (secenek.kimlik) kimlik.denetim((i as Istek).kullanici ?? null, 'POST /api/bulut/senkronize', { yon: b.yon, ...s });
-    veriSurumu += 1;
+  app.post<{ Body: { yon: 'gonder' | 'yukle' } }>('/api/bulut/senkronize', async i => {
+    const istek = i as Istek;
+    const s = i.body.yon === 'yukle' ? await bulut.buluttanYukle() : await bulut.bulutaGonder();
+    if (secenek.kimlik) kimlik.denetim(istek.kullanici ?? null, 'POST /api/bulut/senkronize', { yon: i.body.yon, ...s });
     magaza.piyasaDegisiminiBildir();
     return s;
   });
-  app.get('/api/bulut/sema-sql', async () => ({ sql: postgresSemaSql(), tabloSayisi: POSTGRES_TABLOLAR.length }));
+  app.get<{ Querystring: { semaAdi?: string } }>('/api/bulut/sema-sql', async i => ({ sql: postgresSemaSql(i.query.semaAdi || bulut.ayarlarOku().semaAdi || 'public'), tabloSayisi: POSTGRES_TABLOLAR.length }));
 
+  // --- Uygulama kapısı, sürüm ve abonelik/lisans yönetimi ------------------
+  app.get('/api/uygulama/bilgi', async () => ({ surum: UYGULAMA_SURUMU, minUyumluSurum: MIN_UYUMLU_SURUM, semaSurumu: GUNCEL_SEMA_SURUMU, sadeceApi: Boolean(secenek.sadeceApi), anahtarKorumali: Boolean(secenek.uygulamaAnahtari), lisans: lisans.durum() }));
+  app.get('/api/lisans/durum', async () => lisans.durum());
+  app.put<{ Body: { anahtar: string } }>('/api/lisans/anahtar', async i => denetimli(i, () => lisans.anahtarKaydet(i.body.anahtar)));
+  app.post<{ Body: { magazaKodu: string; magazaAdi: string; paket: LisansPaketi; bitisTarihi: string; cihazSiniri?: number } }>('/api/lisans/uret', async i => denetimli(i, () => lisansAnahtariUret(i.body, secenek.lisansSirri)));
   // --- Kurlar --------------------------------------------------------------
   app.get('/api/kurlar', async (i, r) => {
     if (!i.headers.accept?.includes('text/event-stream')) return { kurlar: magaza.kurlar(), kaynak: kaynakDurumu, dovizKaynak: dovizDurumu(magaza) };
@@ -384,8 +410,13 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   app.post('/api/sayimlar/:id/onay', async i => yaz(i, () => magaza.sayimOnayla((i.params as Govde).id, i.body as any, kul(i))));
   app.post('/api/sayimlar/:id/iptal', async i => yaz(i, () => magaza.sayimIptal((i.params as Govde).id, (i.body as Govde).aciklama, kul(i))));
 
-  // --- Derlenmiş arayüz (üretim modu) ---------------------------------------
-  if (secenek.webDizini && existsSync(secenek.webDizini)) {
+  // --- Derlenmiş arayüz veya kapalı API (Headless) modu ---------------------
+  if (secenek.sadeceApi) {
+    app.setNotFoundHandler((istek, yanit) => {
+      if (istek.url.startsWith('/api/')) return yanit.status(404).send({ hata: 'Bulunamadı' });
+      return yanit.status(403).send({ hata: 'Bu adres bir web sitesi değildir. Yalnızca Kuyumcu masaüstü ve mobil uygulaması üzerinden erişilebilir.' });
+    });
+  } else if (secenek.webDizini && existsSync(secenek.webDizini)) {
     app.register(fastifyStatic, { root: secenek.webDizini });
     app.setNotFoundHandler((istek, yanit) => {
       // Eski/eksik ekran paketi HTML fallback almamalı; istemci yükleme hatasını yönetir.
@@ -393,6 +424,5 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
       return yanit.sendFile('index.html');
     });
   }
-
   return app;
 }

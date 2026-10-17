@@ -1,6 +1,7 @@
 // Sunucuyla konuşan ince katman.
 import type { Ayarlar, Kurlar } from '../shared/tipler';
 import { sha256 as sha256Js } from '@noble/hashes/sha2.js';
+import { istemciBaglantiOku } from '../shared/istemciBaglanti';
 
 export class ApiHatasi extends Error { constructor(mesaj:string,readonly status?:number){super(mesaj);} }
 const bekleyen = new Map<string, string>();
@@ -47,9 +48,16 @@ export async function api<T = any>(yol: string, secenek: { method?: string; govd
     } catch { anahtar = bekleyen.get(kimlik) || yeniAnahtar(); }
     bekleyen.set(kimlik, anahtar!);
   }
-  const r = await fetch(`/api${yol}`, {
+  const baglanti = istemciBaglantiOku();
+  const istekAdresi = baglanti.sunucuAdresi ? `${baglanti.sunucuAdresi}/api${yol}` : `/api${yol}`;
+  const r = await fetch(istekAdresi, {
     method,
-    headers: { ...(secenek.govde !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(anahtar ? { 'Idempotency-Key': anahtar } : {}) },
+    headers: {
+      ...(secenek.govde !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(anahtar ? { 'Idempotency-Key': anahtar } : {}),
+      ...(baglanti.uygulamaAnahtari ? { 'X-Kuyumcu-Uygulama-Anahtari': baglanti.uygulamaAnahtari } : {}),
+      ...(baglanti.lisansAnahtari ? { 'X-Kuyumcu-Lisans': baglanti.lisansAnahtari } : {}),
+    },
     body: secenek.govde !== undefined ? JSON.stringify(secenek.govde) : undefined,
   });
   let veri: any = null;let okundu=false;

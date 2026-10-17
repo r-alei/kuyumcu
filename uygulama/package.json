@@ -20,7 +20,8 @@
     "mobil:build": "tsc --noEmit && vite build --config vite.mobil.config.ts",
     "mobil:sync": "npm run mobil:build && cap sync && node scripts/mobil-ios-kaynaklari.mjs",
     "mobil:ios": "cap open ios",
-    "mobil:android": "cap open android"
+    "mobil:android": "cap open android",
+    "masaustu:baslat": "electron electron/main.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.5.3",

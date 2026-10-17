@@ -1,3 +1,5 @@
+import { gecerliSemaAdiMi } from '../shared/lisans';
+import { hata } from '../shared/sayi';
 import { GUNCEL_SEMA_SURUMU } from './sema';
 
 export const POSTGRES_TABLOLAR: readonly string[] = [
@@ -130,7 +132,15 @@ const SABIT_TETIKLEYICILER: ReadonlyArray<{
   { ad: 'sayim_silinmez', tablo: 'sayim', olay: 'DELETE', mesaj: 'Sayım silinemez; iptal edilebilir.' },
 ];
 
-export function postgresSemaSql(): string {
+export function postgresSemaSql(semaAdi = 'public'): string {
+  const temizSema = String(semaAdi ?? '').trim();
+  if (!gecerliSemaAdiMi(temizSema)) {
+    hata('Geçersiz PostgreSQL şema adı.');
+  }
+  const izoleSemaOnEki =
+    temizSema === 'public'
+      ? ''
+      : `CREATE SCHEMA IF NOT EXISTS "${temizSema}";\nSET search_path TO "${temizSema}";\n\n`;
   const sabitTetikleyiciSql = SABIT_TETIKLEYICILER.map((t) => {
     const gövde =
       t.olay === 'UPDATE'
@@ -149,7 +159,7 @@ export function postgresSemaSql(): string {
 
   const rlsSql = POSTGRES_TABLOLAR.map((t) => `ALTER TABLE "${t}" ENABLE ROW LEVEL SECURITY;`).join('\n');
 
-  return `-- Kuyumcu Yönetim Sistemi — PostgreSQL / Supabase Şeması (Sürüm ${GUNCEL_SEMA_SURUMU})
+  return `${izoleSemaOnEki}-- Kuyumcu Yönetim Sistemi — PostgreSQL / Supabase Şeması (Sürüm ${GUNCEL_SEMA_SURUMU})
 -- Para ve gram değerleri hassasiyet kaybı olmaması için TEXT olarak saklanır.
 
 CREATE TABLE IF NOT EXISTS sema (

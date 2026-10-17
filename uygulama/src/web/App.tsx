@@ -12,6 +12,7 @@ import { ROLLER, type Kullanici } from '../shared/kimlik';
 import { MUHASEBE_MENU } from './muhasebeMenu';
 import { ertelenenSayfa } from './SayfaYukleyici';
 import { mobilUygulama } from './mobilOkuyucu';
+import { istemciBaglantiOku } from '../shared/istemciBaglanti';
 
 const Ayarlar = ertelenenSayfa<object>(() => import('./sayfalar/Ayarlar').then(m => ({ default: m.Ayarlar })));
 const Cariler = ertelenenSayfa<object>(() => import('./sayfalar/Cariler').then(m => ({ default: m.Cariler })));
@@ -58,7 +59,8 @@ function hashSayfa(): SayfaId {
 }
 
 export function App() {
-  if (mobilUygulama() || /^#\/telefon(?:\?|$)/.test(location.hash)) return <TelefonOkuyucu />;
+  if (/^#\/telefon(?:\?|$)/.test(location.hash)) return <TelefonOkuyucu />;
+  if (mobilUygulama() && istemciBaglantiOku().mobilMod === 'okuyucu') return <TelefonOkuyucu />;
   return <KimlikKapisi>{(k,cikis)=><SatisTaslagiSaglayici key={k?.id??'yerel'} kullaniciId={k?.id??'yerel'}><EtiketKuyruguSaglayici kullaniciId={k?.id??'yerel'}><MagazaArayuzu kullanici={k} cikis={cikis}/></EtiketKuyruguSaglayici></SatisTaslagiSaglayici>}</KimlikKapisi>;
 }
 

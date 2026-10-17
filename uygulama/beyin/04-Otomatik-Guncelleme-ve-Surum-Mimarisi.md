@@ -1,6 +1,7 @@
 ---
 baslik: Otomatik Guncelleme ve Surum Mimarisi
 kategori: Guncelleme
+durum: Aktif — v0.2.0
 guncelleme: 2026-10-17
 etiketler:
   - guncelleme
@@ -13,36 +14,31 @@ etiketler:
 
 Merkez: [[00-Merkez-Harita]] | İlgili: [[03-Uygulama-Donusum-Yol-Haritasi]], [[01-Mimari-ve-Uc-Kutu-Kurali]]
 
-Uygulamaya ilerleyen dönemlerde sürekli **hata düzeltmeleri (bugfix)** ve **yeni özellikler (feature)** eklenecektir. Müşterilerin bilgisayarlarına tek tek gidip yeniden kurulum yapmadan, **hiçbir mağaza verisini kaybetmeden** güncelleme göndermek için sistem 3 katmanlı çalışır:
+Uygulamaya yeni özellikler (feature) ve hata düzeltmeleri (bugfix) eklendiğinde müşterilerdeki uygulamaların **hiçbir veriyi bozmadan** güncellenmesi için `src/desktop/guncellemeYoneticisi.ts` ve `src/shared/uygulamaKapisi.ts` devreye alınmıştır.
 
 ```mermaid
 flowchart LR
-  Dev["Yeni Özellik / Bugfix\n+ 464 Test Kontrolü"] --> Yayin["Sürüm Paketi Yayını\n(Örn: v1.2.0 -> v1.3.0)"]
-  Yayin --> PC["💻 Masaüstü Uygulaması\nArka Planda Otomatik İndirir & Günceller"]
-  Yayin --> Mobil["📱 Mobil Uygulama\nUygulama İçi OTA / Mağaza Güncellemesi"]
-  Yayin --> DB["🗄️ Otomatik Şema Göçü (Migration)\nEski Veriyi Koruyarak Yeni Tablo/Sütun Ekler"]
+  Dev["Yeni Özellik / Bugfix\n+ 491 Test Kontrolü"] --> Manifest["İmzalı Sürüm Manifesti\n(HTTPS + 64-hex SHA-256)"]
+  Manifest --> Dogrula["1. SHA-256 Paket Doğrulama\n(paketButunlugunuDogrula)"]
+  Dogrula --> Yedek["2. Otomatik SQLite Yedeği\n(guncellemeOncesiGuvenliHazirlik)"]
+  Yedek --> Gecis["3. Şema Göçü (semaGecisi)\nVeri Kaybetmeden Yükseltme"]
 ```
 
 ---
 
-## 1. Veritabanı Güncellemesi: Veri Kaybetmeden Yeni Özellik Ekleme (`Migration`)
-Yeni bir özellik eklediğimizde (örneğin yeni bir rapor veya tabloya yeni bir sütun eklendiğinde) müşterinin mevcut ürünleri, fişleri ve bakiyeleri **asla silinmez**.
-- Projede halihazırda `src/server/gecis.ts` (Şema 1'den Şema 15'e kadar adım adım yükseltme motoru) mevcuttur.
-- **Nasıl çalışır?**
-  1. Yeni özellik Şema 16 gerektiriyorsa `gecis.ts` içine `15 -> 16` yükseltme adımı yazılır.
-  2. Uygulama güncellenip açıldığı ilk saniyede önce otomatik yedek alır (`yedek.ts`).
-  3. Ardından veritabanını Şema 15'ten Şema 16'ya tek bir transaction içinde yükseltir.
+## 1. İndirilen Güncellemenin Doğrulanması ve Otomatik Yedek (`GuncellemeYoneticisi`)
+- **Dosya:** `uygulama/src/desktop/guncellemeYoneticisi.ts`
+- `manifestDogrula(ham)`: Güncelleme sunucusundan gelen manifestin geçerli bir semver (`0.2.0`), güvenli `https://` paket adresi ve 64 haneli `sha256` özeti içerdiğini doğrular. Güvensiz `http://` adreslerini reddeder.
+- `paketButunlugunuDogrula(paket, beklenenSha256)`: İndirilen güncelleme dosyasının yolda bozulmadığını veya değiştirilmediğini sabit zamanlı `SHA-256` karşılaştırmasıyla doğrular.
+- `guncellemeOncesiGuvenliHazirlik(magaza, yedekler, manifest, paket)`:
+  1. Önce güncelleme paketinin `SHA-256` bütünlüğünü doğrular.
+  2. Ardından güncelleme uygulanmadan hemen önce `yedekler.olustur()` ile mağaza veritabanının (`kuyumcu.db`) tam yedeğini alır.
 
-## 2. Bilgisayar Uygulaması (`.exe`) Otomatik Güncelleme
-- **Electron `autoUpdater` Standardı:**
-  - Sen yeni bir sürüm yayımladığında (`npm run release`), kurulu olan bütün `Kuyumcu.exe` uygulamaları açılışta (veya arka planda) yeni imzalı sürümü algılar.
-  - Güncellemeyi sessizce indirir ve kullanıcıya *"Yeni sürüm hazır, yeniden başlatarak uygulayın"* bildirimi gösterir.
+## 2. Veritabanı Şema Göçü (`src/server/gecis.ts`)
+- Yeni bir sürüm yeni tablo veya sütun gerektirdiğinde `GUNCEL_SEMA_SURUMU` artırılır.
+- Uygulama yeni sürümle açıldığında `semaGecisi` mevcut fişleri, ürünleri ve bakiyeleri koruyarak tek bir SQLite transaction'ı içinde şemayı yükseltir.
 
-## 3. Mobil Uygulama Güncellemesi
-- **İki Seviyeli Güncelleme:**
-  1. **Arayüz, Ekran ve İş Kuralı Güncellemeleri (Hızlı Güncelleme):** Kamera/donanım kodu değişmediği sürece, ekran ve iş mantığı güncellemeleri anında devreye alınabilir.
-  2. **Donanım / Native Kabuk Güncellemeleri:** Kamera veya işletim sistemi izinleri değiştiğinde App Store / TestFlight / APK paketi üzerinden sürüm yükseltilir.
-
-## 4. Geriye Dönük Uyumluluk Kuralı (API Sürüm Denetimi)
-- Sunucu, bağlanan masaüstü veya mobil uygulamanın sürümünü (`X-Uygulama-Surumu`) kontrol eder.
-- Eğer bir cihaz çok eski ve uyumsuz bir sürümde kaldıysa, hatalı işlem yapmasını engeller ve *"Lütfen uygulamayı güncelleyin"* uyarısı verir.
+## 3. Sunucu Sürüm Uyumluluk Kapısı (`426 Upgrade Required`)
+- **Dosya:** `uygulama/src/shared/uygulamaKapisi.ts` & `uygulama/src/server/app.ts`
+- Güncel uygulama sürümü `UYGULAMA_SURUMU = '0.2.0'`, en düşük uyumlu sürüm `MIN_UYUMLU_SURUM = '0.1.0'` olarak tanımlıdır.
+- `X-Kuyumcu-Istemci-Surumu` başlığı `MIN_UYUMLU_SURUM` altında kalan eski istemciler `426 Upgrade Required` yanıtı alarak uyumsuz işlem yapmaktan korunur.
