@@ -74,17 +74,18 @@ Kullanıcının fiziksel el okuyucusu olmadan hem bilgisayarda hem telefonda tü
   - `buluttanYukle()` ile buluttaki **36 tablo / 511 satır** temiz bir `:memory:` mağazasına çekildi; 12 etkin ürün (toplam 13 `urun`), 11 `fis` ve 2 `cari` kaydının birebir korunduğu doğrulandı.
   - Canlı mağazanın `ayar` tablosunda (`bulut_veritabani`) `otomatikSenkron: true` etkinleştirildi.
 
-## Bugün Tamamlananlar Özeti (16 Ekim 2026)
+## Canlı Bulut Yayını Doğrulaması (17 Ekim 2026)
 
-1. **Canlı Supabase PostgreSQL 17.11 bağlantısı ve şema kurulumu**: `https://jnczdebhickyzigpizty.supabase.co` üzerinde Şema 15'in 36 tablosu, 39 PL/pgSQL değişmezlik tetikleyicisi ve tüm 36 tabloda Row Level Security (RLS) otomatik kuruldu ve doğrulandı.
-2. **Canlı mağaza verisi senkronizasyonu**: Yerel mağazadaki (`uygulama/veri/kuyumcu.db`) 36 tablo / 511 satır buluta aktarıldı (`bulutaGonder`), temiz `:memory:` mağazasına geri çekilerek (`buluttanYukle`) birebir doğrulandı ve `otomatikSenkron: true` etkinleştirildi.
-3. **Sıfır bağımlılıklı PostgreSQL v3 istemcisi (`postgresIstemci.ts`)**: Node TLS + SCRAM-SHA-256 doğrulama ve `db.<ref>.supabase.co` IPv6-only olduğunda otomatik IPv4 Supavisor Pooler (`aws-0-ap-southeast-2.pooler.supabase.com:5432`) keşfi eklendi.
-4. **Kamera ile QR + Code 128 okutma ve QR etiket**: `KameraOkuyucuModal.tsx` (`Tezgah`, `Sayim`, `Urunler`), `@zxing/library` yedek çözücüsü ve `Etiket.tsx` içinde QR etiket baskı seçeneği eklendi.
-5. **7/24 bulut sunucu ve Spaceship alt alan adı hazırlığı**: `Dockerfile`, `.dockerignore`, `render.yaml`, `railway.json`, `KUYUMCU_BULUT_SUNUCU=1`, `X-Forwarded-Proto: https` alt alan adı desteği ve açılışta `baslangictaSenkronizeEt()` otomatik bulut yüklemesi tamamlandı (**68 test dosyası / 464 test**, `typecheck` ve `build` başarılı).
+1. **GitHub Deposu (`https://github.com/r-alei/kuyumcu.git`)**: Proje `origin/master` dalına bağlanıp gönderildi (`databse.txt` ve `uygulama/veri/` `.gitignore` ile hariç tutuldu).
+2. **Render 7/24 Bulut Web Servisi (`https://kuyumcu-j7t6.onrender.com`)**:
+   - `GET /` isteği `200 OK` (`Kuyumcu Yönetim` üretim paketi) döndürdü.
+   - `GET /api/oturum` isteği `200 {"gerekli":true,"kurulum":false,"kullanici":null}` döndürdü; böylece bulut konteynerinin açılışta `baslangictaSenkronizeEt()` ile Supabase PostgreSQL 17.11 (`jnczdebhickyzigpizty.supabase.co`) üzerinden mağaza kullanıcılarını ve verilerini otomatik yüklediği doğrulandı.
+   - `POST /api/telefon/baglan` (`Origin: https://kuyumcu-j7t6.onrender.com`) isteği `istekProtokolu` (`X-Forwarded-Proto: https`) ve `telefonHttps` denetimlerinden geçerek beklenen iş doğrulama yanıtını (`400 {"hata":"Eşleştirme kodu geçersiz veya kullanılmış."}`) verdi.
+3. **Canlı Supabase PostgreSQL 17.11 ve QR / Kamera Özeti**:
+   - 36 tablo, 39 PL/pgSQL değişmezlik tetikleyicisi, RLS ve 511 satırlık mağaza verisi senkronizasyonu (`postgresIstemci.ts` TLS/SCRAM-SHA-256 + IPv4 Supavisor Pooler `aws-0-ap-southeast-2.pooler.supabase.com:5432`) çalışır durumda.
+   - `KameraOkuyucuModal.tsx` (`Tezgah`, `Sayim`, `Urunler`) ve `Etiket.tsx` QR etiket seçeneği hazır (**68 test dosyası / 464 test**, `typecheck` ve `build` başarılı).
 
-## Şu Andan İtibaren Yapılacaklar (Devam Yol Haritası)
+## Açık Sınırlar ve İsteğe Bağlı Adımlar
 
-1. **GitHub Özel (Private) Depo Bağlantısı:** Projeyi kullanıcının GitHub hesabındaki özel (private) depoya push etmek (`databse.txt` ve `uygulama/veri/` `.gitignore` ile hariç tutuldu).
-2. **7/24 Bulut Sunucu Kurulumu (Render.com Ücretsiz Plan veya Railway):** GitHub deposunu Render/Railway'e bağlamak (`render.yaml` / `Dockerfile` hazır) ve ortam değişkenlerine `KUYUMCU_BULUT_SUNUCU=1`, `SUPABASE_URL=https://jnczdebhickyzigpizty.supabase.co` ve `SUPABASE_ANAHTAR=<PostgreSQL parolası>` tanımlamak.
-3. **Spaceship Alt Alan Adı (Subdomain) Yönlendirmesi:** Kullanıcının mevcut Spaceship domainlerinden birinde (ör. `kuyumcu.<domain>.com`) Advanced DNS üzerinden bulut servisine `CNAME` kaydı açmak ve otomatik SSL (`https://`) aktifleşmesini doğrulamak.
-4. **Gerçek Cihaz (iPhone Safari) ve Saha Doğrulaması:** `https://kuyumcu.<domain>.com` adresine iPhone Safari'den sertifikasız girip kullanıcı hesabıyla oturum açmak, `KameraOkuyucuModal` ile gerçek QR/Code 128 okutmayı ve PC ↔ Telefon anlık Supabase senkronizasyonunu doğrulamak.
+1. **Gerçek Cihaz (iPhone Safari) ve Saha Doğrulaması:** `https://kuyumcu-j7t6.onrender.com` adresine iPhone Safari'den girip mevcut yönetici/kasiyer hesabıyla oturum açmak, `KameraOkuyucuModal` ile gerçek QR/Code 128 okutmayı ve PC ↔ Telefon anlık Supabase senkronizasyonunu sahada doğrulamak.
+2. **İsteğe Bağlı Özel Alt Alan Adı (Spaceship CNAME):** İstenirse kullanıcının Spaceship domainlerinden birinde (ör. `kuyumcu.<domain>.com`) `kuyumcu-j7t6.onrender.com` hedefine `CNAME` kaydı tanımlamak.
