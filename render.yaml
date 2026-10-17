@@ -6,6 +6,8 @@ services:
     envVars:
       - key: KUYUMCU_BULUT_SUNUCU
         value: "1"
+      - key: KUYUMCU_SADECE_API
+        value: "1"
       - key: SUPABASE_URL
         value: "https://jnczdebhickyzigpizty.supabase.co"
       - key: SUPABASE_ANAHTAR

@@ -21,7 +21,8 @@
     "mobil:sync": "npm run mobil:build && cap sync && node scripts/mobil-ios-kaynaklari.mjs",
     "mobil:ios": "cap open ios",
     "mobil:android": "cap open android",
-    "masaustu:baslat": "electron electron/main.mjs"
+    "masaustu:baslat": "tsx src/desktop/baslat.ts",
+    "masaustu:electron": "electron electron/main.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.5.3",

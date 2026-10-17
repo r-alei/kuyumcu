@@ -15,6 +15,7 @@ Bu Obsidian kasası (`uygulama/beyin/`), projenin **nasıl çalıştığını**,
 > [!success] Güncel Durum Özeti (17 Ekim 2026 — Sürüm `0.2.0`)
 > - **Test & Derleme Kanıtı:** **72 test dosyası / 491 otomatik test başarılı**, **111 API ucu**, **Şema 15 (36 tablo / 39 değişmezlik kilidi)**.
 > - **Mimari Dönüşüm:** 4 aşamanın tamamı (Kapalı API Kilidi, Masaüstü `.exe` Motoru, Tam Mobil Uygulama Modu, Abonelik/Lisans & İzole Şema ve SHA-256 Doğrulamalı Otomatik Güncelleme) koda işlendi ve doğrulandı.
+> - **Canlı Bulut & Masaüstü Başlatıcı:** `Dockerfile` ve `render.yaml` içinde `KUYUMCU_SADECE_API=1` etkinleştirilerek canlı Render sunucusunun tarayıcıya web sitesi sunması kapatıldı. Bilgisayarda doğrudan masaüstü uygulama penceresi açmak için `Kuyumcu-Masaustu.cmd` ve `npm run masaustu:baslat` (`src/desktop/baslat.ts`) eklendi.
 
 ---
 
