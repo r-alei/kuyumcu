@@ -1,0 +1,114 @@
+{
+  "nodes": [
+    {
+      "id": "merkez",
+      "type": "file",
+      "file": "00-Merkez-Harita.md",
+      "x": 0,
+      "y": 0,
+      "width": 420,
+      "height": 340,
+      "color": "3"
+    },
+    {
+      "id": "mimari",
+      "type": "file",
+      "file": "01-Mimari-ve-Uc-Kutu-Kurali.md",
+      "x": -520,
+      "y": -220,
+      "width": 420,
+      "height": 320,
+      "color": "4"
+    },
+    {
+      "id": "guvenlik",
+      "type": "file",
+      "file": "02-Guvenlik-ve-Veri-Koruma-Standartlari.md",
+      "x": -520,
+      "y": 180,
+      "width": 420,
+      "height": 320,
+      "color": "1"
+    },
+    {
+      "id": "yolharitasi",
+      "type": "file",
+      "file": "03-Uygulama-Donusum-Yol-Haritasi.md",
+      "x": 520,
+      "y": -220,
+      "width": 440,
+      "height": 340,
+      "color": "5"
+    },
+    {
+      "id": "guncelleme",
+      "type": "file",
+      "file": "04-Otomatik-Guncelleme-ve-Surum-Mimarisi.md",
+      "x": 520,
+      "y": 180,
+      "width": 440,
+      "height": 320,
+      "color": "2"
+    },
+    {
+      "id": "ekranlar",
+      "type": "file",
+      "file": "05-Ekranlar-ve-Moduller-Haritasi.md",
+      "x": 0,
+      "y": 420,
+      "width": 420,
+      "height": 280,
+      "color": "6"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "merkez",
+      "fromSide": "left",
+      "toNode": "mimari",
+      "toSide": "right",
+      "label": "3 Kutu Yapısı"
+    },
+    {
+      "id": "e2",
+      "fromNode": "merkez",
+      "fromSide": "left",
+      "toNode": "guvenlik",
+      "toSide": "right",
+      "label": "39 Kilit & Kapalı API"
+    },
+    {
+      "id": "e3",
+      "fromNode": "merkez",
+      "fromSide": "right",
+      "toNode": "yolharitasi",
+      "toSide": "left",
+      "label": "Masaüstü + Mobil + Lisans"
+    },
+    {
+      "id": "e4",
+      "fromNode": "merkez",
+      "fromSide": "right",
+      "toNode": "guncelleme",
+      "toSide": "left",
+      "label": "Auto-Update & Migration"
+    },
+    {
+      "id": "e5",
+      "fromNode": "merkez",
+      "fromSide": "bottom",
+      "toNode": "ekranlar",
+      "toSide": "top",
+      "label": "17 Ekran"
+    },
+    {
+      "id": "e6",
+      "fromNode": "yolharitasi",
+      "fromSide": "bottom",
+      "toNode": "guncelleme",
+      "toSide": "top",
+      "label": "Sürekli Güncelleme"
+    }
+  ]
+}
