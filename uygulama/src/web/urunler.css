@@ -162,7 +162,8 @@
   .urun-listesi .urun-kimlik-hucresi { grid-area: kimlik; min-width: 0; }
   .urun-listesi .urun-olcu { grid-area: olcu; white-space: normal; }
   .urun-listesi .urun-olcu small { display: inline; margin: 0 0 0 8px; }
-  .urun-listesi .urun-fiyat { grid-area: fiyat; text-align: right; }
+  .urun-listesi .urun-fiyat { grid-area: fiyat; text-align: right; min-width: 0; white-space: normal; }
+  .urun-listesi .urun-fiyat small { display: block; overflow-wrap: anywhere; }
   .urun-listesi .urun-islemler { grid-area: islem; display: flex; justify-content: flex-end; }
   .urun-alt-bilgi { flex-wrap: wrap; gap: 0 10px; }
   .urun-sayfalama > span { flex-basis: 100%; }
