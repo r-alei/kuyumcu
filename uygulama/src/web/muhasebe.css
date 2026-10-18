@@ -1,5 +1,5 @@
-/* Muhasebe çalışma alanı: genel görünüm, cariler, kasa, hesaplar, POS, giderler,
-   dönem kapanışı ve raporlar (fişler: fisler.css). Ortak yüzey/araç şeridi ortak-tasarim.css içindedir. */
+/* Muhasebe çalışma alanı: genel görünüm, kasa, hesaplar, POS, giderler, dönem kapanışı ve raporlar.
+   Cariler: cariler.css, fişler: fisler.css. Ortak yüzey/araç şeridi ortak-tasarim.css içindedir. */
 .muhasebe-sayfasi .sayfa-baslik { margin-bottom: 20px; }
 .muhasebe-yuzey { min-width: 0; margin: 0 0 var(--muhasebe-bosluk); padding: 22px 24px; background: var(--kart); border: 1px solid var(--cizgi); border-radius: var(--yaricap); box-shadow: var(--golge); }
 .muhasebe-sayfasi fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -40,57 +40,14 @@ a.muhasebe-ozet-karti:hover { box-shadow: inset 0 0 0 1px var(--altin); }
 .muhasebe-hizli-islemler > a > div, .muhasebe-sayfasi .muhasebe-moduller > a > div { flex: 1; min-width: 0; }
 .muhasebe-hizli-islemler > a > .simge-svg, .muhasebe-sayfasi .muhasebe-moduller > a > .simge-svg { width: 16px; color: var(--altin-koyu); }
 
-/* --- Cariler: önce tam genişlikte dizin, kişi seçilince yan yana çalışma ------- */
-.cari-calisma { display: grid; grid-template-columns: minmax(250px, .65fr) minmax(0, 1.8fr); align-items: start; gap: 20px; }
-.cari-calisma.dizin-gorunumu { grid-template-columns: minmax(0, 1fr); }
-.cari-calisma.kisi-secili { grid-template-columns: minmax(300px, .8fr) minmax(0, 1.8fr); }
-.cari-secim { padding: 20px; }
-.cari-secim .muhasebe-araclar { margin-bottom: 14px; }
-.cari-secim .muhasebe-araclar input { flex: 1 1 150px; }
-.cari-dizin-araclari input { width: 260px; }
-.cari-listesi { width: 100%; }
-.cari-listesi td:first-child button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 0; border: 0; background: transparent; color: var(--yazi); text-align: left; white-space: normal; }
-.cari-avatar { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; background: var(--grafit); color: var(--gece-yazi); font-weight: 650; }
-.cari-listesi .rozetler { gap: 6px; }
-.kisi-secili .cari-listesi th:nth-child(2), .kisi-secili .cari-listesi td:nth-child(2) { display: none; }
-.cari-detay { min-width: 0; }
-.cari-detay[hidden] { display: none; }
-.bakiye-kartlari { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 18px; }
-.bakiye-karti { min-width: 135px; }
-.bakiye-karti span { color: var(--soluk); font-size: 12px; }
-.bakiye-karti strong { display: block; margin-top: 6px; color: var(--yazi); font-size: 25px; font-variant-numeric: tabular-nums; }
-.bakiye-karti small { font-size: 12px; }
-.cari-odeme-ozeti .tablo { min-width: 400px; margin-top: 18px; font-size: 13px; }
-.cari-odeme-ozeti .aciklama { margin-top: 10px; font-size: 12px; }
-.cari-pesin-ozet { display: flex; flex-wrap: wrap; align-items: start; gap: 14px 30px; padding: 16px; border-radius: 8px; background: var(--gumus); }
-.cari-pesin-ozet > span { color: var(--soluk); font-size: 12px; }
-.cari-pesin-ozet strong { display: block; margin: 5px 0; color: var(--yazi); font-size: 22px; font-variant-numeric: tabular-nums; }
-.cari-pesin-ozet small { font-size: 12px; }
-.cari-bolumler { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
-.cari-bolumler > button { flex: 0 1 auto; }
-.cari-odeme-formu .buyuk-secenek { gap: 10px; margin-bottom: 20px; }
-.cari-odeme-formu .buyuk-secenek label { min-width: 190px; padding: 12px; font-size: 12px; }
-.cari-odeme-formu .buyuk-secenek small { font-size: 12px; }
-.cari-tahsis { margin-top: 20px; }
-.cari-tahsis .bolum-baslik { margin-bottom: 5px; }
-.cari-tahsis .tablo-kaydir { margin-top: 14px; }
-.cari-tahsis-tablosu { min-width: 480px; }
-.cari-tahsis-tablosu th:last-child { width: 140px; }
-.cari-tahsis-tablosu td:last-child input { width: 100%; text-align: right; }
-.cari-tahsis-secim { display: flex; align-items: center; gap: 9px; }
-.cari-tahsis-secim > input[type='checkbox'] { width: 18px; min-height: 18px; padding: 0; }
-.cari-tahsis-secim > span { font-size: 12px; white-space: normal; }
-.cari-tahsis-bos { padding: 14px; border-radius: 6px; background: var(--gumus); color: var(--soluk); font-size: 12px; }
-.cari-odeme-onizleme { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; padding: 16px; border-radius: 8px; background: var(--satis-zemin); }
-.cari-odeme-onizleme > span, .kasa-sayim-ozet > span { color: var(--soluk); font-size: 10px; }
-.cari-odeme-onizleme strong, .kasa-sayim-ozet strong { display: block; margin-top: 7px; color: var(--yazi); font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
-
 /* --- Kasa, hesaplar, kapanış ------------------------------------------------ */
 .kasa-calisma { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 20px; }
 .kasa-calisma.hareket-acik { grid-template-columns: minmax(0, 1.6fr) minmax(310px, 1fr); }
 .kasa-calisma .tablo { min-width: 540px; }
 .kasa-hareket-formu .izgara { grid-template-columns: minmax(0, 1fr); }
 .kasa-sayim-ozet { display: flex; gap: 36px; padding: 16px; border-radius: 8px; background: var(--gumus); }
+.kasa-sayim-ozet > span { color: var(--soluk); font-size: 10px; }
+.kasa-sayim-ozet strong { display: block; margin-top: 7px; color: var(--yazi); font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .kasa-sayim-ozet strong.kirmizi-yazi { color: var(--kirmizi); }
 .kasa-sayim-ozet strong.yesil-yazi { color: var(--yesil); }
 /* Hesaplar birbirine eklenmeyen para birimleriyle aynı boyda sunulur. */
@@ -122,13 +79,11 @@ a.muhasebe-ozet-karti:hover { box-shadow: inset 0 0 0 1px var(--altin); }
 @media (max-width: 1280px) {
   .muhasebe-ozet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .muhasebe-hizli-islemler { grid-template-columns: minmax(0, 1fr); }
-  .cari-calisma { grid-template-columns: minmax(230px, .7fr) minmax(0, 1.8fr); gap: 14px; }
-  .cari-calisma.kisi-secili { grid-template-columns: minmax(0, 1fr); }
   .hesap-kartlari, .muhasebe-sayfasi .muhasebe-moduller { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .raporlar-sayfasi > .iki-kolon { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 960px) {
-  .cari-calisma, .kasa-calisma.hareket-acik { grid-template-columns: minmax(0, 1fr); }
+  .kasa-calisma.hareket-acik { grid-template-columns: minmax(0, 1fr); }
   .kasa-hareket-formu { grid-row: 1; }
   .muhasebe-yuzey { padding: 18px 16px; }
   .muhasebe-sayfasi .baslik-sag { width: 100%; }
@@ -141,12 +96,6 @@ a.muhasebe-ozet-karti:hover { box-shadow: inset 0 0 0 1px var(--altin); }
   .hesap-kartlari, .muhasebe-sayfasi .muhasebe-moduller, .raporlar-sayfasi > .kartlar { grid-template-columns: minmax(0, 1fr); }
   .muhasebe-sayfasi .muhasebe-moduller { gap: 10px; }
   .raporlar-sayfasi .iki-kolon > .panel { padding: 18px 16px; }
-  .cari-dizin-araclari input { width: 100%; }
-  .cari-listesi { min-width: 480px; }
-  .kisi-secili .cari-listesi { min-width: 360px; }
-  .cari-odeme-onizleme { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .cari-odeme-onizleme > span { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  .cari-odeme-onizleme strong { margin: 0; font-size: 16px; }
   .muhasebe-form-alt { flex-wrap: wrap; }
   .muhasebe-form-alt > span { width: 100%; max-width: none; }
   .muhasebe-form-alt > button { width: 100%; }

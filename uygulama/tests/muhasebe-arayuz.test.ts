@@ -52,6 +52,8 @@ async function cariyiAc() {
   await tikla(host.querySelector<HTMLButtonElement>('.cari-listesi button')!);
   await vi.waitFor(async () => { await act(async () => {}); expect(host.querySelector('.cari-odeme-formu')).not.toBeNull(); expect(host.textContent).not.toContain('Açık kalemler yükleniyor'); });
 }
+/** Cari tahsilat/ödeme formunun gönder düğmesi (metni yöne göre değişir). */
+const kaydetDugmesi = () => host.querySelector<HTMLButtonElement>('.cari-odeme-formu button[type="submit"]')!;
 const odemeIstekleri = () => vi.mocked(fetch).mock.calls.filter(([url, o]) => url === '/api/fis/cari' && o?.method === 'POST').map(([, o]) => JSON.parse(o!.body as string));
 
 it('iki TL alacağına kullanıcı seçimiyle kısmi tahsis yapar; avansı gösterip tek transaction kaydeder', async () => {
@@ -131,7 +133,7 @@ it('tahsis hassasiyetini ve işlem sınırını doğrular; birim değişince esk
   await tikla(host.querySelector<HTMLInputElement>(`input[aria-label="Fiş #${a.no} seç"]`)!);
   await yaz(host.querySelector<HTMLInputElement>(`input[aria-label="Fiş #${a.no} kapatılacak miktar"]`)!, '50.001');
   expect(host.querySelector('.cari-tahsis [role="alert"]')?.textContent).toContain('en fazla 2');
-  expect(host.querySelector<HTMLButtonElement>('.muhasebe-form-alt button')!.disabled).toBe(true);
+  expect(kaydetDugmesi().disabled).toBe(true);
   await gonder(host.querySelector('.cari-odeme-formu')!); expect(odemeIstekleri()).toHaveLength(0);
   await yaz(host.querySelector<HTMLInputElement>(`input[aria-label="Fiş #${a.no} kapatılacak miktar"]`)!, '70');
   expect(host.querySelector('.cari-tahsis [role="alert"]')?.textContent).toContain('işlem miktarını aşıyor');
@@ -150,11 +152,11 @@ it('seçilen borç başka işlemde kapanırsa fazla tahsisi atomik reddeder; se�
   await gonder(host.querySelector('.cari-odeme-formu')!);
   await vi.waitFor(async () => { await act(async () => {}); expect(host.querySelector('.cari-tahsis [role="alert"]')?.textContent).toContain('artık uygun değil'); });
   expect(m.fisler()).toHaveLength(once); expect(m.rapor().kasa.TRY).toBe('100.00');
-  expect(host.querySelector<HTMLButtonElement>('.cari-odeme-formu .muhasebe-form-alt button')!.disabled).toBe(true);
+  expect(kaydetDugmesi().disabled).toBe(true);
   await tikla([...host.querySelectorAll<HTMLButtonElement>('.cari-tahsis button')].find(b => b.textContent === 'Seçimi temizle')!);
   expect(host.querySelector('.cari-tahsis [role="alert"]')).toBeNull();
   expect(host.querySelector('.cari-odeme-onizleme')?.textContent).toContain('Eşleşmemiş ödeme / avans50,00 ₺');
-  expect(host.querySelector<HTMLButtonElement>('.cari-odeme-formu .muhasebe-form-alt button')!.disabled).toBe(false);
+  expect(kaydetDugmesi().disabled).toBe(false);
 });
 
 it('sayım negatif veya fazla hassasiyetli tutarı reddeder; gerekçeyle doğru fark fişi yazar', async () => {
@@ -240,7 +242,7 @@ it('tahsilat sonrası cari bakiye yenilemesi hata verirse eski bakiyeyi sessizce
   expect(m.cariEkstre(cariId).bakiye).toEqual({});
   expect(host.querySelector('.bakiye-kartlari')?.textContent).not.toContain('100,00 ₺');
   expect(host.querySelector('.bakiye-kartlari')?.textContent).not.toContain('Net bakiye yok');
-  expect(host.querySelector<HTMLButtonElement>('.cari-odeme-formu .muhasebe-form-alt button')!.disabled).toBe(true);
+  expect(kaydetDugmesi().disabled).toBe(true);
 });
 
 it('kapanış listesi alınamazsa seçilen tarihe açık diye kesin durum atamaz', async () => {
@@ -300,24 +302,42 @@ it('cari dizininde tür, Türkçe arama ve çok birimli bakiye yönünü birlikt
   const kisiler = () => [...host.querySelectorAll('.cari-listesi tbody tr')].map(r => r.textContent);
   expect(kisiler()).toHaveLength(2);
   expect(host.querySelector('.cari-detay')?.hasAttribute('hidden')).toBe(true);
-  await sec(host.querySelector('[aria-label="Cari türü"]')!, 'toptanci');
+  await sec(alan<HTMLSelectElement>('Kişi türü'), 'toptanci');
   expect(kisiler()).toHaveLength(2); // ikisi türündeki kişi de toptancıdır
-  await sec(host.querySelector('[aria-label="Cari bakiye yönü"]')!, 'borc');
+  await sec(alan<HTMLSelectElement>('Bakiye yönü'), 'borc');
   expect(kisiler()).toHaveLength(1);
   expect(kisiler()[0]).toContain('Işıl');
   expect(kisiler()[0]).toContain('2,000 has gr');
-  await yaz(host.querySelector('[aria-label="Cari ara"]')!, 'ışıl');
+  await yaz(alan<HTMLInputElement>('Ad veya telefon'), 'ışıl');
   expect(kisiler()).toHaveLength(1);
   await tikla(host.querySelector('.cari-listesi button')!);
   await vi.waitFor(async () => { await act(async () => {}); expect(host.querySelector('.cari-odeme-formu')).not.toBeNull(); });
-  await tikla([...host.querySelectorAll('button')].find(b => b.textContent === 'Kişi listesine dön')!);
+  await tikla([...host.querySelectorAll('button')].find(b => b.textContent === '← Kişiler')!);
   expect(host.querySelector('.cari-detay')?.hasAttribute('hidden')).toBe(true);
   expect(host.querySelector('.cari-odeme-formu')).toBeNull();
   expect(kisiler()).toHaveLength(1);
-  await yaz(host.querySelector('[aria-label="Cari ara"]')!, '9876');
+  await yaz(alan<HTMLInputElement>('Ad veya telefon'), '9876');
   expect(kisiler()).toHaveLength(1);
-  await sec(host.querySelector('[aria-label="Cari bakiye yönü"]')!, 'alacak');
+  await sec(alan<HTMLSelectElement>('Bakiye yönü'), 'alacak');
   expect(kisiler()).toHaveLength(0);
+});
+
+it('yeni cari penceresi Escape ile taslağı korur; kayıttan sonra kişiyi seçip çalışma alanını açar', async () => {
+  await render(createElement(Cariler));
+  const yeniCari = () => [...host.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === 'Yeni cari')!;
+  const adAlani = () => [...document.querySelectorAll('dialog .alan')].find(a => a.querySelector('.alan-etiket')?.textContent === 'Ad soyad / firma')!.querySelector('input')!;
+  await tikla(yeniCari());
+  await yaz(adAlani(), 'Pencere Kuyumcu');
+  await act(async () => { document.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true })); });
+  expect(document.querySelector('dialog')).toBeNull();
+  await tikla(yeniCari());
+  expect(adAlani().value).toBe('Pencere Kuyumcu');
+  await gonder(document.querySelector<HTMLFormElement>('dialog form')!);
+  await vi.waitFor(async () => { await act(async () => {}); expect(host.querySelector('.cari-ozet h2')?.textContent).toBe('Pencere Kuyumcu'); });
+  expect(document.querySelector('dialog')).toBeNull();
+  expect(m.cariler().map(c => c.ad)).toContain('Pencere Kuyumcu');
+  expect(host.querySelector('.cari-detay')?.hasAttribute('hidden')).toBe(false);
+  expect(host.querySelector('[role="tablist"][aria-label="Cari işlemleri"]')).not.toBeNull();
 });
 
 it('hesap kartlarında TL ve dövizi ayrı gösterir; düzenleme doğru hesabın politikasını açar', async () => {

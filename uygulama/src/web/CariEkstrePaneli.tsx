@@ -3,18 +3,22 @@ import type { CariEkstre } from '../shared/cariEkstre';
 import { BIRIM_KODLARI, FIS_TURLERI } from '../shared/tipler';
 import { api } from './api';
 import { useKimlik } from './KimlikKapisi';
-import { Alan, Bos, miktarYaz, useBildirim, useVeri, zamanYaz } from './ortak';
+import { Bos, miktarYaz, useBildirim, useVeri, zamanYaz } from './ortak';
+import { Alan, Dugme, DugmeGrubu, Girdi, TabloKabi, Uyari, Yuzey } from './kit';
 
 export function CariEkstrePaneli({ id, surum }: { id: string; surum: string }) {
   const [baslangic, setBaslangic] = useState(''), [bitis, setBitis] = useState('');
   const q = new URLSearchParams();
   if (baslangic) q.set('baslangic', baslangic);
   if (bitis) q.set('bitis', bitis);
-  return <section className="panel"><h2>Ekstre</h2><div className="izgara">
-    <Alan etiket="Ekstre başlangıcı"><input type="date" value={baslangic} onChange={e => setBaslangic(e.target.value)} /></Alan>
-    <Alan etiket="Ekstre bitişi"><input type="date" value={bitis} onChange={e => setBitis(e.target.value)} /></Alan>
-    <button onClick={() => { setBaslangic(''); setBitis(''); }}>Tüm tarihler</button>
-  </div><EkstreSonucu key={id + ':' + q.toString() + ':' + surum} id={id} sorgu={q.toString()} /></section>;
+  return <Yuzey baslik="Ekstre" etiket="Hesap ekstresi" className="cari-ekstre">
+    <div className="cari-ekstre-araclari" role="group" aria-label="Ekstre tarih aralığı">
+      <Alan etiket="Ekstre başlangıcı"><Girdi type="date" value={baslangic} onChange={e => setBaslangic(e.target.value)} /></Alan>
+      <Alan etiket="Ekstre bitişi"><Girdi type="date" value={bitis} onChange={e => setBitis(e.target.value)} /></Alan>
+      <Dugme onClick={() => { setBaslangic(''); setBitis(''); }}>Tüm tarihler</Dugme>
+    </div>
+    <EkstreSonucu key={id + ':' + q.toString() + ':' + surum} id={id} sorgu={q.toString()} />
+  </Yuzey>;
 }
 
 function EkstreSonucu({ id, sorgu }: { id: string; sorgu: string }) {
@@ -36,14 +40,17 @@ function EkstreSonucu({ id, sorgu }: { id: string; sorgu: string }) {
     } catch (e) { bildir((e as Error).message, 'hata'); }
     finally { setIndiriliyor(false); }
   }
-  if (veri.hata) return <div className="uyari" role="alert">{veri.hata}<button onClick={veri.yenile}>Yenile</button></div>;
-  if (!veri.veri) return <p>Ekstre yükleniyor…</p>;
+  if (veri.hata) return <Uyari eylem={<Dugme onClick={veri.yenile}>Yenile</Dugme>}>{veri.hata}</Uyari>;
+  if (!veri.veri) return <p className="aciklama">Ekstre yükleniyor…</p>;
   const e = veri.veri;
   const birimler = BIRIM_KODLARI.filter(b => e.acilis[b] || e.donemHareketi[b] || e.kapanis[b] || e.hareketler.some(h => h.birim === b));
   return <>
-    <div className="dugmeler"><button onClick={veri.yenile}>Yenile</button>{k?.rol !== 'kasiyer' && <><button disabled={indiriliyor} onClick={() => void indir('xlsx')}>Excel indir</button><button disabled={indiriliyor} onClick={() => void indir('csv')}>CSV indir</button></>}</div>
+    <DugmeGrubu className="cari-ekstre-ciktisi">
+      <Dugme onClick={veri.yenile}>Yenile</Dugme>
+      {k?.rol !== 'kasiyer' && <><Dugme disabled={indiriliyor} onClick={() => void indir('xlsx')}>Excel indir</Dugme><Dugme disabled={indiriliyor} onClick={() => void indir('csv')}>CSV indir</Dugme></>}
+    </DugmeGrubu>
     <p className="aciklama">Pozitif: bize borçlu · Negatif: biz borçluyuz. Üst kart güncel bakiyeyi gösterir.</p>
-    {!!birimler.length && <table className="tablo"><thead><tr><th>Birim</th><th>Devir</th><th>Dönem net hareketi</th><th>Dönem sonu</th></tr></thead><tbody>{birimler.map(b => <tr key={b}><td>{b}</td><td>{miktarYaz(b,e.acilis[b] ?? '0')}</td><td>{miktarYaz(b,e.donemHareketi[b] ?? '0')}</td><td>{miktarYaz(b,e.kapanis[b] ?? '0')}</td></tr>)}</tbody></table>}
-    {!e.hareketler.length ? <Bos>Bu dönemde hareket yok.</Bos> : <table className="tablo"><thead><tr><th>Fiş</th><th>Açıklama</th><th>Hareket</th><th>Bakiye</th></tr></thead><tbody>{[...e.hareketler].reverse().map((h,i) => <tr key={i} className={h.iptal ? 'soluk' : ''}><td>#{h.fisNo}<small>{zamanYaz(h.zaman)}</small></td><td>{h.aciklama}<small>{FIS_TURLERI[h.fisTur]}{h.iptal ? ' · iptal / ters fiş' : ''}</small></td><td>{miktarYaz(h.birim,h.miktar)}</td><td>{miktarYaz(h.birim,h.bakiye)}</td></tr>)}</tbody></table>}
+    {!!birimler.length && <TabloKabi><table className="tablo cari-kart-tablo cari-ekstre-ozeti"><thead><tr><th>Birim</th><th className="sag">Devir</th><th className="sag">Dönem net hareketi</th><th className="sag">Dönem sonu</th></tr></thead><tbody>{birimler.map(b => <tr key={b}><td>{b}</td><td className="sag" data-etiket="Devir">{miktarYaz(b, e.acilis[b] ?? '0')}</td><td className="sag" data-etiket="Dönem net hareketi">{miktarYaz(b, e.donemHareketi[b] ?? '0')}</td><td className="sag tutar" data-etiket="Dönem sonu">{miktarYaz(b, e.kapanis[b] ?? '0')}</td></tr>)}</tbody></table></TabloKabi>}
+    {!e.hareketler.length ? <Bos>Bu dönemde hareket yok.</Bos> : <TabloKabi><table className="tablo cari-kart-tablo cari-ekstre-hareketleri"><thead><tr><th>Fiş</th><th>Açıklama</th><th className="sag">Hareket</th><th className="sag">Bakiye</th></tr></thead><tbody>{[...e.hareketler].reverse().map((h, i) => <tr key={i} className={h.iptal ? 'soluk' : ''}><td>#{h.fisNo}<small>{zamanYaz(h.zaman)}</small></td><td className="cari-kart-genis">{h.aciklama}<small>{FIS_TURLERI[h.fisTur]}{h.iptal ? ' · iptal / ters fiş' : ''}</small></td><td className="sag" data-etiket="Hareket">{miktarYaz(h.birim, h.miktar)}</td><td className="sag tutar" data-etiket="Bakiye">{miktarYaz(h.birim, h.bakiye)}</td></tr>)}</tbody></table></TabloKabi>}
   </>;
 }
