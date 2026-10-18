@@ -26,3 +26,6 @@ databse.txt
 database.txt
 .env
 .env.*
+
+# Claude Code yerel dosyalari (onizleme yapilandirmasi, ajan worktree kopyalari)
+.claude/

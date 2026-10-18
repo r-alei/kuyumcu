@@ -1,8 +1,8 @@
 ---
 baslik: Otomatik Guncelleme ve Surum Mimarisi
 kategori: Guncelleme
-durum: Aktif — v0.2.0
-guncelleme: 2026-10-17
+durum: Yardımcılar yazıldı — üretimde bağlı değil
+guncelleme: 2026-10-18
 etiketler:
   - guncelleme
   - surum
@@ -13,6 +13,9 @@ etiketler:
 # Otomatik Güncelleme (Auto-Update) ve Sürüm Mimarisi
 
 Merkez: [[00-Merkez-Harita]] | İlgili: [[03-Uygulama-Donusum-Yol-Haritasi]], [[01-Mimari-ve-Uc-Kutu-Kurali]]
+
+> [!warning] 18 Ekim 2026 kod denetimi
+> `GuncellemeYoneticisi` üretim kodunda **hiçbir yerden çağrılmıyor**; yalnız testler kullanıyor. Electron tarafında yalnız sabit bir güncelleme durumu yanıtı var (`electron/main.mjs`), `electron` paketi `package.json`'da yok. `package.json` sürümü `0.1.0`, `UYGULAMA_SURUMU` `0.2.0`. Yani aşağıdaki doğrulama/yedek yardımcıları hazır ama **otomatik güncelleme akışı çalışmıyor**. Bağlamak ayrı ve açık bir iştir (dağıtım kanalı, imzalı manifest sunucusu, paketleme kararı gerekir); sadeleştirme planında donduruldu.
 
 Uygulamaya yeni özellikler (feature) ve hata düzeltmeleri (bugfix) eklendiğinde müşterilerdeki uygulamaların **hiçbir veriyi bozmadan** güncellenmesi için `src/desktop/guncellemeYoneticisi.ts` ve `src/shared/uygulamaKapisi.ts` devreye alınmıştır.
 

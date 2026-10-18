@@ -61,9 +61,9 @@
       "color": "6"
     },
     {
-      "id": "sehirkur",
+      "id": "kur",
       "type": "file",
-      "file": "06-Sehir-ve-Bolge-Bazli-Kur-Mimarisi.md",
+      "file": "06-Kur-Sistemi-ve-Piyasa-Kapali-Modu.md",
       "x": 260,
       "y": 540,
       "width": 440,
@@ -79,6 +79,16 @@
       "width": 440,
       "height": 300,
       "color": "4"
+    },
+    {
+      "id": "kit",
+      "type": "file",
+      "file": "08-Arayuz-Kiti-ve-Sadelestirme.md",
+      "x": 760,
+      "y": 540,
+      "width": 440,
+      "height": 300,
+      "color": "5"
     }
   ],
   "edges": [
@@ -126,9 +136,9 @@
       "id": "e6",
       "fromNode": "merkez",
       "fromSide": "bottom",
-      "toNode": "sehirkur",
+      "toNode": "kur",
       "toSide": "top",
-      "label": "Şehir Bazlı Kur Dağıtımı"
+      "label": "Kur & Piyasa Kapalı"
     },
     {
       "id": "e7",
@@ -137,6 +147,14 @@
       "toNode": "kurulum",
       "toSide": "bottom",
       "label": "PC & Telefon Kurulum"
+    },
+    {
+      "id": "e8",
+      "fromNode": "merkez",
+      "fromSide": "bottom",
+      "toNode": "kit",
+      "toSide": "top",
+      "label": "Arayüz Kiti & Sadeleştirme"
     }
   ]
 }

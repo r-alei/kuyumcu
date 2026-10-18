@@ -1,7 +1,7 @@
 ---
 baslik: Kuyumcu Yönetim — Merkez Beyin Haritası
-durum: Tamamlandı — v0.2.0 (73 Dosya / 493 Test)
-guncelleme: 2026-10-17
+durum: Sadeleştirme sürüyor — 74 dosya / 509 test (18 Ekim 2026)
+guncelleme: 2026-10-18
 etiketler:
   - merkez
   - mimari
@@ -12,10 +12,12 @@ etiketler:
 
 Bu Obsidian kasası (`uygulama/beyin/`), projenin **nasıl çalıştığını**, **bir şeyi değiştirdiğinde nerenin etkileneceğini**, **güvenlik/sorun giderme noktalarını**, **farklı şehirlere farklı kur yansıtma mimarisini** ve **cihazlara kurulum adımlarını** tek bakışta görebilmen için yaşayan ikinci beynindir.
 
-> [!success] Güncel Durum Özeti (17 Ekim 2026 — Sürüm `0.2.0`)
-> - **Test & Derleme Kanıtı:** **73 test dosyası / 493 otomatik test başarılı**, **113 API ucu**, **Şema 15 (36 tablo / 39 değişmezlik kilidi)**.
-> - **Mimari Dönüşüm:** Kapalı API Kilidi, Masaüstü `.exe` Motoru (`Kuyumcu-Masaustu.cmd`), Tam Mobil Uygulama Modu, Abonelik/Lisans & İzole Şema, Şehir/Bölge Bazlı Kur Merkezi ve SHA-256 Doğrulamalı Otomatik Güncelleme tamamlandı.
-> - **Görünüm (UI/UX) Aşamasına Hazırlık:** Alt yapı, güvenlik ve veri kilitleri tamamen oturduğu için artık **görünüm/tasarım değişikliklerine %100 güvenle geçilebilir**.
+> [!success] Güncel Durum Özeti (18 Ekim 2026)
+> - **Yön değişikliği:** Kullanıcı projeyi dağınık buldu; Claude şef olarak **esnaf odaklı sadeleştirmeyi** yürütüyor → [[08-Arayuz-Kiti-ve-Sadelestirme]], plan `belgeler/58`.
+> - **Kur:** Hafta sonu satış kilidi çözüldü — piyasa kapalı modu (Cmt/Pazar kapanışı 72 saat), her modda elle düzeltme, tek kaynak Bingöl Sarrafiye → [[06-Kur-Sistemi-ve-Piyasa-Kapali-Modu]]. Şehir bazlı kur kaldırıldı.
+> - **Arayüz:** Ortak bileşen kiti, tek temel CSS, 600/960/1280 kırılımları, telefon üst çubuğu + çekmece, varsayılan açılış Tezgâh. Sayfa grupları kite taşınıyor (3. dalga).
+> - **Kanıt:** 18 Ekim 2026, Node v24.18.1 — **74 test dosyası / 509 test**, typecheck ve `npm run build` başarılı. Telefon çerçevesi geçici veriyle uygulama içi tarayıcıda (375 px) görüldü.
+> - **Dürüst durum:** Otomatik güncelleme yardımcıları üretimde bağlı değil ([[04-Otomatik-Guncelleme-ve-Surum-Mimarisi]]); APK/IPA derlenmedi; gerçek telefon, yazıcı, okuyucu ve saha kontrolü açık. 17 Ekim'deki "%100 güvenle" ifadesi geri alındı: testler hesap/veri katmanını korur, görünüm ayrıca gözle doğrulanmalıdır.
 
 ---
 
@@ -41,9 +43,12 @@ Bu Obsidian kasası (`uygulama/beyin/`), projenin **nasıl çalıştığını**,
 5. **[[05-Ekranlar-ve-Moduller-Haritasi|17 Ekran ve Modüller Haritası]]**
    - Mağaza ve Muhasebe ekranlarının hangi dosyalarda yaşadığı.
 
-6. **[[06-Sehir-ve-Bolge-Bazli-Kur-Mimarisi|Şehir ve Bölge Bazlı Kur Mimarisi (Farklı Şehirdeki Aboneye Farklı Kur)]]**
-   - Bingöl, İstanbul Kapalıçarşı, Ankara, İzmir, Diyarbakır, Gaziantep ve Genel Türkiye kur profilleri (`sehirKurMimarisi.ts`, `sehirKurMerkezi.ts`).
-   - Her aboneye kendi şehrinin kurunu ve mağazaya özel ek makası yansıtma sistemi.
+6. **[[06-Kur-Sistemi-ve-Piyasa-Kapali-Modu|Kur Sistemi ve Piyasa Kapalı Modu]]**
+   - Bingöl Sarrafiye (Harem ALTIN × Bingöl katsayıları) + dükkân makası; hafta sonu kapanış fiyatıyla satış, elle düzeltme önceliği.
+   - Şehir bazlı kur 18 Ekim 2026'da kaldırıldı (kullanılmıyordu).
 
 7. **[[07-Telefona-ve-Bilgisayara-Kurulum-Rehberi|Uygulamayı Bilgisayara ve Telefona Nasıl Kurarım? (Basit Rehber)]]**
    - Bilgisayar (`Kuyumcu-Masaustu.cmd`), Android (`.apk`) ve iPhone (`TestFlight / App Store` veya tam ekran uygulama) kurulum adımları.
+
+8. **[[08-Arayuz-Kiti-ve-Sadelestirme|Arayüz Kiti ve Esnaf Odaklı Sadeleştirme]]**
+   - Yeni ekran/alan yazarken kullanılacak `src/web/kit/` bileşenleri, CSS katman düzeni, telefon çerçevesi ve dalga durumu.
