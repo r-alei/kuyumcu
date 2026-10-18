@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GuncellemeYoneticisi, type SurumManifesti } from '../src/desktop/guncellemeYoneticisi';
 import { MASAUSTU_CSP, MasaustuMotoru } from '../src/desktop/masaustuMotoru';
 import { Magaza } from '../src/server/magaza';
@@ -33,7 +33,7 @@ describe('MasaustuMotoru', () => {
     const yedekDizini = join(kok, 'dis-yedek');
     const motor = new MasaustuMotoru();
 
-    const oturum = await motor.baslat({ veriDizini, yedekDizini });
+    const oturum = await motor.baslat({ veriDizini, yedekDizini, kurZamanlayici: false });
     try {
       expect(oturum.port).toBeGreaterThan(0);
       expect(oturum.adres).toBe(`http://127.0.0.1:${oturum.port}`);
@@ -54,6 +54,19 @@ describe('MasaustuMotoru', () => {
     }
 
     await expect(fetch(`${oturum.adres}/api/oturum`)).rejects.toThrow();
+  });
+
+  it('açılışta kur zamanlayıcısını mağazayla başlatır ve kapanışta durdurur', async () => {
+    const kok = geciciKlasorOlustur();
+    const motor = new MasaustuMotoru();
+    const durdur = vi.fn();
+    const baslat = vi.fn((_magaza: unknown) => durdur);
+    const oturum = await motor.baslat({ veriDizini: join(kok, 'kur'), kurZamanlayici: baslat });
+    expect(baslat).toHaveBeenCalledTimes(1);
+    expect(baslat.mock.calls[0][0]).toBe(oturum.magaza);
+    expect(durdur).not.toHaveBeenCalled();
+    await motor.kapat();
+    expect(durdur).toHaveBeenCalledTimes(1);
   });
 
   it('harici web sitelerine navigasyonu engeller ve yalnız yerel oturum adresine izin verir', () => {
@@ -78,13 +91,14 @@ describe('MasaustuMotoru', () => {
     const motor = new MasaustuMotoru();
 
     await expect(
-      motor.baslat({ veriDizini: join(kok, 'v1'), uygulamaAnahtari: 'kisa-anahtar' }),
+      motor.baslat({ veriDizini: join(kok, 'v1'), uygulamaAnahtari: 'kisa-anahtar', kurZamanlayici: false }),
     ).rejects.toThrow(IsHatasi);
 
     const ozelAnahtar = 'masaustu-ozel-guvenli-anahtar-2026';
     const oturum = await motor.baslat({
       veriDizini: join(kok, 'v2'),
       uygulamaAnahtari: ozelAnahtar,
+      kurZamanlayici: false,
     });
     try {
       expect(oturum.uygulamaAnahtari).toBe(ozelAnahtar);

@@ -9,6 +9,7 @@ import type { CariOdemeOzeti } from '../shared/cariOdemeOzeti';
 import { ayniOlcu, olcuDuzeltmesi, urunOlcusu, type OlcuDuzeltmeOnayi, type OlcuDuzeltmesi } from '../shared/urunOlcu';
 import { DatabaseSync } from 'node:sqlite';
 import { kurAl, urunFiyati, type FiyatSonucu } from '../shared/fiyat';
+import { SARRAFIYE_KAPANIS_KAYNAK, SARRAFIYE_KAYNAK, sarrafiyeKaynagiMi } from '../shared/sarrafiye';
 import {
   LOT_HAS,
   cariTaslagi,
@@ -227,7 +228,7 @@ export class Magaza {
     return sonuc;
   }
 
-  kurKaydet(liste: { kod: string; alis: unknown; satis: unknown }[], kaynak: string, zaman = simdiIso(), secenek: { yalnizFiyatDegisimi?: boolean; kaynakZamanlari?: Partial<Record<KurKod, string>> } = {}): Kurlar {
+  kurKaydet(liste: { kod: string; alis: unknown; satis: unknown }[], kaynak: string, zaman = simdiIso(), secenek: { yalnizFiyatDegisimi?: boolean; kaynakZamanlari?: Partial<Record<KurKod, string>>; kaynaklar?: Partial<Record<KurKod, string>> } = {}): Kurlar {
     if (!Array.isArray(liste) || !liste.length) hata('Kaydedilecek kur yok.');
     if (new Set(liste.map(k => k.kod)).size !== liste.length) hata('Aynı kur kodu birden fazla kez gönderilemez.');
     const hazir: Kur[] = liste.map((k) => {
@@ -238,7 +239,7 @@ export class Magaza {
       if (alis.gt(satis)) hata(`${ad}: alış fiyatı satıştan büyük olamaz.`);
       const hane = k.kod === 'USD' || k.kod === 'EUR' ? 4 : 2;
       if (D(alis.toFixed(hane)).lte(0) || D(satis.toFixed(hane)).lte(0)) hata(`${ad}: fiyat hassasiyet sınırının altında.`);
-      return { kod: k.kod as KurKod, alis: alis.toFixed(hane), satis: satis.toFixed(hane), zaman: secenek.kaynakZamanlari?.[k.kod as KurKod] ?? zaman, kaynak };
+      return { kod: k.kod as KurKod, alis: alis.toFixed(hane), satis: satis.toFixed(hane), zaman: secenek.kaynakZamanlari?.[k.kod as KurKod] ?? zaman, kaynak: secenek.kaynaklar?.[k.kod as KurKod] ?? kaynak };
     });
     this.islem(() => {
       const onceki = secenek.yalnizFiyatDegisimi ? this.kurlar() : {};
@@ -271,13 +272,15 @@ export class Magaza {
   kurOncekiFiyatlar(kurlar = this.kurlar()): Kurlar {
     const oncekiler: Kurlar = {};
     const sorgu = this.db.prepare(`SELECT kod, alis, satis, zaman, kaynak FROM kur_gecmis
-      WHERE kod = ? AND kaynak = ? AND zaman <= ? AND satis <> ? ORDER BY zaman DESC, id DESC`);
+      WHERE kod = ? AND kaynak IN (?, ?) AND zaman <= ? AND satis <> ? ORDER BY zaman DESC, id DESC`);
     for (const kur of Object.values(kurlar)) {
       if (!kur) continue;
-      for (const r of sorgu.iterate(kur.kod, kur.kaynak, kur.zaman, kur.satis) as Iterable<Satir>) {
+      // Canlı Bingöl fiyatı ile aynı yayının kapanış fiyatı tek kaynak ailesidir.
+      const [k1, k2] = sarrafiyeKaynagiMi(kur.kaynak) ? [SARRAFIYE_KAYNAK, SARRAFIYE_KAPANIS_KAYNAK] : [kur.kaynak, kur.kaynak];
+      for (const r of sorgu.iterate(kur.kod, k1, k2, kur.zaman, kur.satis) as Iterable<Satir>) {
         // Eski iki haneli döviz kayıtları, dört haneli aynı fiyatla eşdeğer olabilir.
         if (D(String(r.satis)).eq(kur.satis)) continue;
-        oncekiler[kur.kod] = { kod: kur.kod, alis: String(r.alis), satis: String(r.satis), zaman: String(r.zaman), kaynak: String(r.kaynak) };
+        oncekiler[kur.kod] = { kod: kur.kod, alis: String(r.alis), satis: String(r.satis), zaman: String(r.zaman), kaynak: sarrafiyeKaynagiMi(kur.kaynak) ? kur.kaynak : String(r.kaynak) };
         break;
       }
     }

@@ -9,6 +9,7 @@ import { KullaniciPaneli } from '../KullaniciPaneli';
 import { BulutPaneli } from '../BulutPaneli';
 import { UygulamaVeLisansPaneli } from '../UygulamaVeLisansPaneli';
 
+
 export function Ayarlar() {
   const { durum, yenile } = useDurum();
   const bildir = useBildirim();
@@ -38,6 +39,7 @@ export function Ayarlar() {
   }
 
   const k = a.kurKaynagi;
+  const ayriDoviz = k.doviz === 'tcmb' || k.doviz === 'truncgil';
 
   return (
     <>
@@ -167,11 +169,18 @@ export function Ayarlar() {
 
       <section className="panel">
         <h2>Kur kaynağı</h2>
-        <p><a href={SARRAFIYE_URL} target="_blank" rel="noreferrer">Bingöl Sarrafiye</a> · Canlı altın, döviz, ons ve bilezik fiyatları</p>
-        {k.tur !== 'sarrafiye' || k.doviz !== 'elle' ? <button type="button" onClick={() => guncelle(x => {
-          x.kurKaynagi = { ...x.kurKaynagi, tur: 'sarrafiye', doviz: 'elle', url: SARRAFIYE_URL, yenilemeDakika: 5 };
-        })}>Bingöl canlı kaynağını seç</button> : <span className="kur-durum-etiketi guncel">Canlı kaynak seçili</span>}
-        <p className="aciklama">Fiyatları ve bağlantı durumunu <a href="#/kurlar">Kurlar</a> ekranından takip edebilirsiniz.</p>
+        {/* Yalnız iki seçenek. Eski kaynak kayıtları (CSV, Bingöl Derneği, TCMB, Trunçgil) okunur ama buradan seçilemez. */}
+        <div className="secenekler" role="radiogroup" aria-label="Kur kaynağı">
+          <label><input type="radio" name="kur-kaynagi" checked={k.tur === 'sarrafiye' && !ayriDoviz} onChange={() => guncelle(x => {
+            x.kurKaynagi = { ...x.kurKaynagi, tur: 'sarrafiye', doviz: 'elle', url: SARRAFIYE_URL, yenilemeDakika: 5 };
+          })} />Bingöl Sarrafiye (canlı)</label>
+          <label><input type="radio" name="kur-kaynagi" checked={k.tur === 'elle' && !ayriDoviz} onChange={() => guncelle(x => {
+            x.kurKaynagi = { ...x.kurKaynagi, tur: 'elle', doviz: 'elle' };
+          })} />Elle</label>
+        </div>
+        {(k.tur === 'csv' || k.tur === 'bingolder') && <p className="aciklama">Kayıtlı eski kaynak ayarı artık seçilemiyor; iki seçenekten birini seçip kaydedin.</p>}
+        {ayriDoviz && <p className="aciklama">Döviz şu an ayrı {k.doviz === 'tcmb' ? 'TCMB' : 'Trunçgil'} kaynağından okunuyor (artık sunulmayan eski ayar). Bir seçenek seçip kaydederseniz döviz de o kaynağa geçer.</p>}
+        <p className="aciklama"><a href={SARRAFIYE_URL} target="_blank" rel="noreferrer">Bingöl Sarrafiye</a> canlı altın, döviz, ons ve bilezik fiyatlarını verir; piyasa kapalıyken son kapanış fiyatı kullanılır. Her iki modda da <a href="#/kurlar">Kurlar</a> ekranından elle düzeltme yapılabilir.</p>
 
         <h3>Dükkân makası</h3>
         <p className="aciklama">İşlem fiyatına eklenecek fark (TL). Boş = fark yok. Üst şerit ve piyasa ekranı sitenin fiyatlarını gösterir; bu fark yalnız mağaza işlemlerine uygulanır.</p>

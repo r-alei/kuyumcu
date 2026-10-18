@@ -131,4 +131,3 @@ istekSemalari['/api/bulut/senkronize']=nesne({yon:{enum:['gonder','yukle']}},['y
 sorguSemalari['/api/bulut/sema-sql']=nesne({semaAdi:{type:'string',maxLength:64}},[]);
 istekSemalari['PUT /api/lisans/anahtar']=nesne({anahtar:{type:'string',minLength:10,maxLength:2000}},['anahtar']);
 istekSemalari['/api/lisans/uret']=nesne({magazaKodu:{type:'string',minLength:2,maxLength:40},magazaAdi:id,paket:{enum:['standart','profesyonel','kurumsal']},bitisTarihi:tarih,cihazSiniri:{type:'integer',minimum:1,maximum:500}},['magazaKodu','magazaAdi','paket','bitisTarihi']);
-istekSemalari['PUT /api/kurlar/sehir-profili']=nesne({sehirKodu:{enum:['bingol','istanbul_kapalicarsi','ankara','izmir','diyarbakir','gaziantep','genel_turkiye']},ekAlisMakasOran:sayi,ekSatisMakasOran:sayi,otomatikYedekKaynak:{type:'boolean'}},['sehirKodu']);

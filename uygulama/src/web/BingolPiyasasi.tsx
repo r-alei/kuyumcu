@@ -1,6 +1,8 @@
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import type { KaynakSatiri } from '../shared/kurCsv';
 import { D } from '../shared/sayi';
+import { KAPANIS_MAX_DAKIKA, elleKaynakMi, kapanisEtiketi } from '../shared/kur';
+import type { KaynakDurumu } from './api';
 import { useDurum } from './ortak';
 
 export function piyasaFiyati(s: KaynakSatiri, yon: 'alis' | 'satis') {
@@ -8,9 +10,13 @@ export function piyasaFiyati(s: KaynakSatiri, yon: 'alis' | 'satis') {
   if (v === null) return '—';
   return Number(D(v).toFixed(s.hane ?? 2)).toLocaleString('tr-TR', { minimumFractionDigits: s.hane ?? 2, maximumFractionDigits: s.hane ?? 2 });
 }
-function zamanDurumu(s: KaynakSatiri, simdi: string, max: number) {
+/** Piyasa kapalıyken 72 saate kadar olan fiyat "eski" değil kapanış fiyatıdır. */
+function zamanDurumu(s: KaynakSatiri, simdi: string, max: number, piyasa?: KaynakDurumu['piyasa']) {
   const yas = (Date.parse(simdi) - Date.parse(s.zaman ?? '')) / 60_000;
-  return !Number.isFinite(yas) ? 'Fiyat zamanı yok' : yas < -1 ? 'Zaman hatası' : yas > max ? 'Eski fiyat' : 'Güncel';
+  if (!Number.isFinite(yas)) return 'Fiyat zamanı yok';
+  if (yas < -1) return 'Zaman hatası';
+  if (yas <= max) return 'Güncel';
+  return piyasa?.kapali && yas <= KAPANIS_MAX_DAKIKA ? 'Kapanış fiyatı' : 'Eski fiyat';
 }
 /** Aynı fiyatın yeniden okunması hareket değildir. Görünen hassasiyette karşılaştır. */
 function CanliFiyat({ satir, yon, para = false }: { satir: KaynakSatiri; yon: 'alis' | 'satis'; para?: boolean }) {
@@ -46,7 +52,7 @@ export function BingolSeridi({ baglanti }: { baglanti: boolean }) {
     <div className="piyasa-fiyatlar">
       {durum.kaynak.satirlar.length === 0 && <span className="bingol-serit-bekliyor">Canlı fiyatlar bekleniyor…</span>}
       {satirlar.map(s => {
-        const saglik = zamanDurumu(s, durum.sunucuZamani, sinir(s, durum.ayarlar.kurMaxDakika));
+        const saglik = zamanDurumu(s, durum.sunucuZamani, sinir(s, durum.ayarlar.kurMaxDakika), durum.kaynak.piyasa);
         return <a className={`serit-kur ${saglik !== 'Güncel' ? 'eski' : ''}`} key={s.kod} href="#/kurlar" title={`${s.ad} · ${saglik}`}>
           <span className="kur-ad">{s.kod === 'GRAMALTIN' ? 'Gram Altın' : s.ad}</span>
           <span className="bingol-serit-cift"><span><small>Alış</small><CanliFiyat satir={s} yon="alis" para /></span><span><small>Satış</small><CanliFiyat satir={s} yon="satis" para /></span></span>
@@ -57,7 +63,7 @@ export function BingolSeridi({ baglanti }: { baglanti: boolean }) {
   </div>;
 }
 
-export function BingolPiyasasi() {
+export function BingolPiyasasi({ duzenle }: { duzenle?: () => void } = {}) {
   const { durum } = useDurum();
   const alan = useRef<HTMLDivElement>(null);
   const [sutun, setSutun] = useState(3);
@@ -82,7 +88,17 @@ export function BingolPiyasasi() {
   const grupAdlari = ['Altın ve piyasa', 'Sarrafiye ve Reşat', 'Bilezik'];
   // Aralıklar ayrı sütundur: üç bağımsız fiyat grubunu aynı yatay satıra karıştırma.
   const genislik = (oran: number) => `calc(${oran / sutun}% - ${24 * (sutun - 1) * oran / 100 / sutun}px)`;
+  const kapali = durum.kaynak.piyasa?.kapali === true;
+  // Tablo sitenin fiyatlarını gösterir; işlemde elle düzeltilmiş kur varsa bunu belirt.
+  const elleDuzeltme = elleKaynakMi(durum.kurlar.HAS?.kaynak);
   return <div className="kurlar-sayfasi bingol-piyasasi" aria-label="Canlı kur listesi" ref={alan}>
+    {(kapali || duzenle || elleDuzeltme) && <div className="dugmeler" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
+      <span className="dugmeler">
+        {kapali && <span className="kur-durum-etiketi" role="status" style={{ marginBottom: 0 }}>{kapanisEtiketi(durum.kaynak.piyasa?.kapanis)}</span>}
+        {elleDuzeltme && <span className="kur-durum-etiketi" style={{ marginBottom: 0 }}>İşlemde elle düzeltilmiş kur geçerli</span>}
+      </span>
+      {duzenle && <button type="button" onClick={duzenle}>Kurları düzenle</button>}
+    </div>}
     {durum.kaynak.hata && <p role="alert" className="kirmizi-yazi">{durum.kaynak.hata}</p>}
     {!satirlar.length && <p role="status">Canlı fiyatlar bekleniyor. Önceki kaynak fiyatları burada gösterilmez.</p>}
     <div className="bingol-tek-tablo"><table aria-label="Bingöl alış ve satış fiyatları" data-blok={sutun}>
@@ -92,7 +108,7 @@ export function BingolPiyasasi() {
       <tbody>{Array.from({ length: adet }, (_, satir) => <tr key={satir}>{bloklar.map((blok, i) => {
         const s = blok[satir];
         if (!s) return <Fragment key={`bos-${i}`}>{i > 0 && <td className="bingol-aralik" aria-hidden="true" />}<td className="bingol-bos" /><td className="bingol-bos" /><td className="bingol-bos" /></Fragment>;
-        const saglik = zamanDurumu(s, durum.sunucuZamani, sinir(s, durum.ayarlar.kurMaxDakika));
+        const saglik = zamanDurumu(s, durum.sunucuZamani, sinir(s, durum.ayarlar.kurMaxDakika), durum.kaynak.piyasa);
         const kimlik = `piyasa-${s.id ?? s.ad}`;
         const grupBaslangici = satir > 0 && s.grup !== blok[satir - 1]?.grup ? ' bingol-yeni-grup' : '';
         return <Fragment key={s.id ?? s.ad}>{i > 0 && <td className="bingol-aralik" aria-hidden="true" />}<th id={kimlik} className={`bingol-kalem${grupBaslangici}`} data-kalem={s.id ?? s.ad}><span>{s.ad}</span>

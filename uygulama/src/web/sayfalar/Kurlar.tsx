@@ -1,8 +1,8 @@
 import { BingolPiyasasi } from '../BingolPiyasasi';
 import { useEffect, useState } from 'react';
 import { BIRIMLER, type Kur, type KurKod } from '../../shared/tipler';
-import { kurSureSiniri, kurYaz, TCMB_KAYNAK, TRUNCGIL_KAYNAK } from '../../shared/kur';
-import { SARRAFIYE_KAYNAK } from '../../shared/sarrafiye';
+import { elleKaynakMi, kapanisEtiketi, kurSureSiniri, kurYaz, TCMB_KAYNAK, TRUNCGIL_KAYNAK } from '../../shared/kur';
+import { SARRAFIYE_KAPANIS_KAYNAK, sarrafiyeKaynagiMi } from '../../shared/sarrafiye';
 import { BINGOLDER_KAYNAK } from '../../shared/bingolder';
 import { D } from '../../shared/sayi';
 import { api } from '../api';
@@ -28,16 +28,22 @@ function Grafik({ kayitlar, kod }: { kayitlar: Kur[]; kod: KurKod }) {
 
 export function Kurlar() {
   const { durum } = useDurum();
-  return durum?.ayarlar.kurKaynagi.tur === 'sarrafiye' ? <BingolPiyasasi /> : <KayitliKurlar />;
+  const kullanici = useKimlik(), yazabilir = !kullanici || kullanici.rol === 'yonetici';
+  const [elle, setElle] = useState(false);
+  if (durum?.ayarlar.kurKaynagi.tur !== 'sarrafiye') return <KayitliKurlar />;
+  // Canlı kaynakta da elle düzeltme: işlemde kullanılan kur tablosu düzenleme modunda açılır.
+  if (elle && yazabilir) return <KayitliKurlar acikDuzenle canliyaDon={() => setElle(false)} />;
+  return <BingolPiyasasi duzenle={yazabilir ? () => setElle(true) : undefined} />;
 }
 
-function KayitliKurlar() {
+function KayitliKurlar({ acikDuzenle = false, canliyaDon }: { acikDuzenle?: boolean; canliyaDon?: () => void }) {
   const kullanici = useKimlik(), yazabilir = !kullanici || kullanici.rol === 'yonetici';
   const { durum, yenile } = useDurum();
   const bildir = useBildirim();
   const [filtre, setFiltre] = useState<'hepsi' | 'altin' | 'doviz'>('hepsi');
   const [siralama, setSiralama] = useState<Siralama | null>(null);
   const [duzenle, setDuzenle] = useState(false);
+  const [acildi, setAcildi] = useState(false);
   const [taslak, setTaslak] = useState<Taslak>({});
   const [degisen, setDegisen] = useState<KurKod[]>([]);
   const [mesgul, setMesgul] = useState(false);
@@ -56,21 +62,27 @@ function KayitliKurlar() {
     return () => { etkin = false; };
   }, [anahtar]);
 
+  useEffect(() => {
+    if (acikDuzenle && durum && !acildi) { setAcildi(true); duzenlemeyiAc(); }
+  });
+
   if (!durum) return null;
   const tcmb = durum.ayarlar.kurKaynagi.doviz === 'tcmb';
   const canliDoviz = durum.ayarlar.kurKaynagi.doviz === 'truncgil';
   const dovizOtomatik = tcmb || canliDoviz;
   const altinOtomatik = durum.ayarlar.kurKaynagi.tur !== 'elle';
   const canliAltin = durum.ayarlar.kurKaynagi.tur === 'sarrafiye';
+  const piyasaKapali = canliAltin && durum.kaynak.piyasa?.kapali === true;
   const kurDurumu = (kur: Kur | undefined) => {
     if (!kur) return { ad: 'Veri yok', tur: 'bekliyor' };
     const yas = (Date.parse(durum.sunucuZamani) - Date.parse(kur.zaman)) / 60_000;
     if (!Number.isFinite(yas) || yas < -1) return { ad: 'Zaman hatası', tur: 'uyari' };
     if (yas > kurSureSiniri(kur, durum.ayarlar.kurMaxDakika)) return { ad: 'Eski kur', tur: 'uyari' };
     const doviz = kur.kod === 'USD' || kur.kod === 'EUR';
-    const beklenen = doviz && tcmb ? TCMB_KAYNAK : doviz && canliDoviz ? TRUNCGIL_KAYNAK : canliAltin ? SARRAFIYE_KAYNAK : durum.ayarlar.kurKaynagi.tur === 'bingolder' && !doviz ? BINGOLDER_KAYNAK : null;
-    if (beklenen && kur.kaynak !== beklenen && kur.kaynak !== 'Elle giriş') return { ad: 'Önceki kaynak', tur: 'uyari' };
-    return { ad: kur.kaynak === 'Elle giriş' ? 'Elle girildi' : 'Güncel', tur: 'guncel' };
+    const beklenen = doviz && tcmb ? TCMB_KAYNAK : doviz && canliDoviz ? TRUNCGIL_KAYNAK : canliAltin ? 'sarrafiye' : durum.ayarlar.kurKaynagi.tur === 'bingolder' && !doviz ? BINGOLDER_KAYNAK : null;
+    const beklenenKaynak = beklenen === 'sarrafiye' ? sarrafiyeKaynagiMi(kur.kaynak) : kur.kaynak === beklenen;
+    if (beklenen && !beklenenKaynak && !elleKaynakMi(kur.kaynak)) return { ad: 'Önceki kaynak', tur: 'uyari' };
+    return { ad: elleKaynakMi(kur.kaynak) ? 'Elle girildi' : kur.kaynak === SARRAFIYE_KAPANIS_KAYNAK ? 'Kapanış fiyatı' : 'Güncel', tur: 'guncel' };
   };
   const guncel = SIRA.filter(k => kurDurumu(durum.kurlar[k]).tur === 'guncel').length;
   const kodlar = SIRA.filter(k => filtre === 'hepsi' || (filtre === 'doviz' ? k === 'USD' || k === 'EUR' : k !== 'USD' && k !== 'EUR'));
@@ -111,9 +123,10 @@ function KayitliKurlar() {
     <Baslik baslik="Altın ve döviz kurları" sag={<div className="dugmeler">
       {yazabilir && (dovizOtomatik || altinOtomatik) && <button onClick={cek} disabled={mesgul || duzenle}>{mesgul ? 'Kontrol ediliyor…' : canliAltin ? 'Kaynakları kontrol et' : 'Kurları yenile'}</button>}
       {yazabilir && !duzenle && <button onClick={duzenlemeyiAc}>Kurları düzenle</button>}
+      {canliyaDon && <button onClick={canliyaDon} disabled={mesgul}>Canlı tabloya dön</button>}
     </div>} />
     <div className="kur-durum-bandi">
-      <div><span className="kur-ust-etiket">Altın kaynağı</span><strong>{canliAltin ? 'Bingöl Sarrafiye' : durum.ayarlar.kurKaynagi.tur === 'bingolder' ? 'Bingöl Derneği · eski tablo' : altinOtomatik ? 'CSV tablosu' : 'Elle giriş'}</strong><small>{canliAltin ? durum.kaynak.baglanti === 'bagli' ? 'Bağlantı açık · fiyat zamanı satırlarda' : durum.kaynak.baglanti === 'yeniden-baglaniyor' ? 'Yeniden bağlanıyor' : 'Canlı fiyat bekleniyor' : 'Kaynak ve fiyat zamanı ayrı izlenir'}</small></div>
+      <div><span className="kur-ust-etiket">Altın kaynağı</span><strong>{canliAltin ? 'Bingöl Sarrafiye' : durum.ayarlar.kurKaynagi.tur === 'bingolder' ? 'Bingöl Derneği · eski tablo' : altinOtomatik ? 'CSV tablosu' : 'Elle giriş'}</strong><small>{piyasaKapali ? kapanisEtiketi(durum.kaynak.piyasa?.kapanis) : canliAltin ? durum.kaynak.baglanti === 'bagli' ? 'Bağlantı açık · fiyat zamanı satırlarda' : durum.kaynak.baglanti === 'yeniden-baglaniyor' ? 'Yeniden bağlanıyor' : 'Canlı fiyat bekleniyor' : 'Kaynak ve fiyat zamanı ayrı izlenir'}</small></div>
       <div><span className="kur-ust-etiket">Döviz kaynağı</span><strong>{canliDoviz ? 'Trunçgil' : tcmb ? 'TCMB' : canliAltin ? 'Bingöl Sarrafiye' : 'Elle / CSV'}</strong><small>{tcmb ? 'Günlük bülten' : 'Her kalemin kendi kaynak zamanı'}</small></div>
       <div className="kur-saglik-ozeti"><span className="kur-ust-etiket">İşlem süresi içinde</span><strong>{guncel}<span> / {SIRA.length} kalem</span></strong><small>{SIRA.length - guncel > 0 ? `${SIRA.length - guncel} kalem için fiyat / zaman kontrolü gerekli` : 'Bütün kayıtların zamanı geçerli'}</small></div>
     </div>
@@ -127,7 +140,7 @@ function KayitliKurlar() {
     {dovizOtomatik && durum.dovizKaynak?.hata && <p role="alert" className="kirmizi-yazi">{durum.dovizKaynak.hata} Son kayıtlı değerler gösteriliyor.</p>}
     {altinOtomatik && durum.kaynak.hata && <p role="alert" className="kirmizi-yazi">{durum.kaynak.hata} Son kayıtlı değerler ve tarihleri gösteriliyor.</p>}
     <div className="kur-tablo-araclari"><div className="kur-filtreler" aria-label="Kur türü">{(['hepsi', 'altin', 'doviz'] as const).map(f => <button key={f} aria-pressed={filtre === f} onClick={() => setFiltre(f)}>{f === 'hepsi' ? 'Tümü' : f === 'altin' ? 'Altın' : 'Döviz'}</button>)}</div><span>Fiyatlar TL · {kodlar.length} kalem</span></div>
-    {duzenle && <div className="kur-duzenleme-notu">Yalnız değiştirdiğiniz satırlar kaydedilir. {dovizOtomatik && <>USD/EUR {canliDoviz ? 'Trunçgil' : 'TCMB'} kaynağından gelir; elle giriş için <a href="#/ayarlar">döviz kaynağını</a> değiştirin.</>}</div>}
+    {duzenle && <div className="kur-duzenleme-notu">Yalnız değiştirdiğiniz satırlar kaydedilir. {canliAltin && <>Elle girilen fiyat, kendisinden daha yeni zamanlı canlı fiyat gelene kadar geçerli kalır{piyasaKapali ? '; piyasa kapalıyken kapanış fiyatı gibi 72 saate kadar satışta kullanılır' : ''}. </>}{dovizOtomatik && <>USD/EUR {canliDoviz ? 'Trunçgil' : 'TCMB'} kaynağından gelir; elle giriş için <a href="#/ayarlar">döviz kaynağını</a> değiştirin.</>}</div>}
     <div className="kur-tablo-kapsayici"><table className="kur-piyasa-tablosu">
       <colgroup><col /><col className="kur-fiyat-sutunu" /><col className="kur-fiyat-sutunu" /><col className="kur-fark-sutunu" /><col className="kur-grafik-sutunu" /><col className="kur-kaynak-sutunu" /></colgroup>
       <thead><tr>

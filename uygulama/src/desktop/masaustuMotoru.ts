@@ -6,6 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import { uygulamaKur } from '../server/app';
 import { Magaza } from '../server/magaza';
 import { Yedekler } from '../server/yedek';
+import { kurAyariDegisti, kurZamanlayici, sarrafiyeCanliDurdur } from '../server/kurKaynagi';
 import { IsHatasi } from '../shared/sayi';
 
 export const MASAUSTU_CSP =
@@ -16,6 +17,11 @@ export interface MasaustuBaslatSecenekleri {
   yedekDizini?: string;
   webDizini?: string;
   uygulamaAnahtari?: string;
+  /**
+   * Açılışta kur çekme ve kaynak zamanlayıcısı (index.ts ile aynı). Varsayılan gerçek
+   * `kurZamanlayici`; testler ağ isteği olmaması için `false` ya da sahte başlatıcı verir.
+   */
+  kurZamanlayici?: false | ((magaza: Magaza) => () => void);
 }
 
 export interface MasaustuOturumu {
@@ -31,6 +37,7 @@ export class MasaustuMotoru {
   private magaza: Magaza | null = null;
   private yedekler: Yedekler | null = null;
   private yedekDurdur: (() => void) | null = null;
+  private kurDurdur: (() => void) | null = null;
   private aktifOturum: MasaustuOturumu | null = null;
 
   guvenlikBasliklari(): Record<string, string> {
@@ -105,6 +112,8 @@ export class MasaustuMotoru {
         gunluk: false,
         yedekler,
         kimlik: true,
+        // Ayarlar'da kur kaynağı değişince eski yayın bırakılır, yeni adaptör hemen başlar.
+        kurAyariDegisti: () => kurAyariDegisti(magaza),
       });
       this.app = app;
 
@@ -118,6 +127,8 @@ export class MasaustuMotoru {
 
       // Yalnızca yerel loopback (127.0.0.1) ve dinamik boş port (0) üzerinde dinler.
       await app.listen({ host: '127.0.0.1', port: 0 });
+      const kurBaslat = secenek.kurZamanlayici ?? kurZamanlayici;
+      if (kurBaslat) this.kurDurdur = kurBaslat(magaza);
       const adresBilgisi = app.server.address() as AddressInfo | null;
       if (!adresBilgisi || typeof adresBilgisi !== 'object' || !adresBilgisi.port) {
         throw new IsHatasi('Masaüstü yerel sunucu portu alınamadı.');
@@ -141,6 +152,13 @@ export class MasaustuMotoru {
   }
 
   async kapat(): Promise<void> {
+    // Kur zamanlayıcısı ve canlı kur bağlantısı kapanan veritabanına yazmasın.
+    if (this.kurDurdur) {
+      const durdur = this.kurDurdur;
+      this.kurDurdur = null;
+      try { durdur(); } catch { /* Zamanlayıcı durdurma hatası kapatmayı kesmez */ }
+    }
+    if (this.magaza) sarrafiyeCanliDurdur();
     if (this.yedekDurdur) {
       const durdur = this.yedekDurdur;
       this.yedekDurdur = null;

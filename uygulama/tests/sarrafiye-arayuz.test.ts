@@ -8,7 +8,7 @@ import { KurSeridi } from '../src/web/KurSeridi';
 import { DurumBaglam } from '../src/web/ortak';
 import type { Durum } from '../src/web/api';
 import { VARSAYILAN_AYARLAR } from '../src/shared/tipler';
-import { SARRAFIYE_URL, SARRAFIYE_KAYNAK } from '../src/shared/sarrafiye';
+import { SARRAFIYE_URL, SARRAFIYE_KAYNAK, SARRAFIYE_KAPANIS_KAYNAK } from '../src/shared/sarrafiye';
 import { TCMB_KAYNAK } from '../src/shared/kur';
 
 let root: Root, host: HTMLDivElement;
@@ -26,14 +26,22 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
 const render = async (component: typeof Ayarlar | typeof Kurlar) => act(async () => root.render(createElement(DurumBaglam.Provider, { value: { durum, yenile: async () => {} }, children: createElement(component) })));
 
-it('eski kaynak seçeneklerini kaldırır; Bingöl seçimini kaydedilene kadar uygulamaz', async () => {
+// Kaynak seçimi tek düğmeden iki açık etiketli seçeneğe ("Bingöl Sarrafiye (canlı)" / "Elle") geçti.
+it('eski kaynak seçeneklerini kaldırır; iki kaynak seçeneği sunar ve seçimi kaydedilene kadar uygulamaz', async () => {
   await render(Ayarlar);
   expect(host.querySelector('option[value="bingolder"]')).toBeNull();
   expect(host.querySelector('option[value="truncgil"]')).toBeNull();
-  const sec = [...host.querySelectorAll('button')].find(b => b.textContent === 'Bingöl canlı kaynağını seç')!;
-  await act(async () => sec.click());
-  expect(host.textContent).toContain('Canlı kaynak seçili');
+  const radyolar = [...host.querySelectorAll<HTMLInputElement>('input[name="kur-kaynagi"]')];
+  expect(radyolar.map(r => r.parentElement!.textContent)).toEqual(['Bingöl Sarrafiye (canlı)', 'Elle']);
+  // Kayıtlı ayar eski Bingöl Derneği tablosu: iki seçenek de işaretli değil, açıklama gösterilir.
+  expect(radyolar.some(r => r.checked)).toBe(false);
+  expect(host.textContent).toContain('eski kaynak ayarı artık seçilemiyor');
+  await act(async () => radyolar[0].click());
+  expect(host.querySelector<HTMLInputElement>('input[name="kur-kaynagi"]')!.checked).toBe(true);
   expect(host.querySelector('a[href="https://bingol.sarrafiye.net/"]')).not.toBeNull();
+  expect(host.textContent).toContain('Dükkân makası');
+  await act(async () => [...host.querySelectorAll<HTMLInputElement>('input[name="kur-kaynagi"]')][1].click());
+  expect([...host.querySelectorAll<HTMLInputElement>('input[name="kur-kaynagi"]')][1].checked).toBe(true);
   expect(vi.mocked(fetch).mock.calls.some(([url]) => url === '/api/ayarlar')).toBe(false);
 });
 
@@ -55,7 +63,37 @@ it('canlı kaynak beklenirken eski finansal fiyatları Bingöl fiyatı olarak g�
   await act(async () => root.render(createElement(DurumBaglam.Provider, { value: { durum: canli, yenile: async () => {} }, children: createElement(Kurlar) })));
   expect(host.textContent).toContain('Canlı fiyatlar bekleniyor');
   expect(host.querySelector('.kur-piyasa-tablosu')).toBeNull();
-  expect(host.textContent).not.toContain('Kurları düzenle');
+  // Elle düzeltme artık her modda var: düğme işlem kurlarını düzenleme modunda açar.
+  const duzenle = [...host.querySelectorAll('button')].find(b => b.textContent === 'Kurları düzenle')!;
+  expect(duzenle).toBeTruthy();
+  await act(async () => duzenle.click());
+  expect(host.querySelector('.kur-piyasa-tablosu')).not.toBeNull();
+  // Bu durumda döviz ayrı TCMB kaynağından gelir; yalnız altın satırları (6 × alış/satış) düzenlenir.
+  expect(host.querySelectorAll('.kur-piyasa-tablosu input').length).toBe(12);
+  expect(host.querySelector('.kur-duzenleme-notu')!.textContent).toContain('daha yeni zamanlı canlı fiyat gelene kadar');
+  const don = [...host.querySelectorAll('button')].find(b => b.textContent === 'Canlı tabloya dön')!;
+  await act(async () => don.click());
+  expect(host.querySelector('.kur-piyasa-tablosu')).toBeNull();
+});
+
+it('piyasa kapalıyken Kurlar ekranı kapanış etiketini gösterir; satırları eski fiyat saymaz', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { fiyatHesapla, tabloAyristir } = await import('../src/shared/sarrafiyeHesap');
+  const kapanis = '2026-10-17T10:39:00.000Z', pazar = '2026-10-18T03:32:00.000Z';
+  const hesap = fiyatHesapla(tabloAyristir(readFileSync('tests/fixtures/sarrafiye-bingol.csv','utf8')),
+    {altinAlis:'6600',altinSatis:'6700',usd:{alis:'49',satis:'50'},eur:null,ons:null}, durum.ayarlar.kurKaynagi, kapanis, {ALTIN:kapanis,USDTRY:kapanis});
+  const kapali: Durum = { ...durum, sunucuZamani: pazar, ayarlar: { ...durum.ayarlar, kurKaynagi: { ...durum.ayarlar.kurKaynagi, tur: 'sarrafiye', doviz: 'elle' } },
+    kurlar: { HAS: { kod: 'HAS', alis: '6600.00', satis: '6700.00', kaynak: SARRAFIYE_KAPANIS_KAYNAK, zaman: kapanis } },
+    kaynak: { ...durum.kaynak, hata: null, baglanti: 'bagli', satirlar: hesap.satirlar, piyasa: { kapali: true, kapanis } } };
+  await tabloAc(kapali);
+  expect(host.querySelector('[role="status"]')!.textContent).toBe('Piyasa kapalı · son kapanış Cmt 13:39');
+  expect(host.textContent).not.toContain('Eski fiyat');
+  expect(host.textContent).toContain('Kapanış fiyatı');
+  const duzenle = [...host.querySelectorAll('button')].find(b => b.textContent === 'Kurları düzenle')!;
+  await act(async () => duzenle.click());
+  expect(host.querySelector('.kur-durum-bandi')!.textContent).toContain('Piyasa kapalı · son kapanış Cmt 13:39');
+  expect(host.querySelector('.kur-kaynak-hucre .kur-durum-etiketi')!.textContent).toBe('Kapanış fiyatı');
+  expect(host.querySelector('.kur-kaynak-hucre .kur-durum-etiketi')!.className).toContain('guncel');
 });
 
 const tabloAc = async (d: Durum) => act(async () => root.render(createElement(DurumBaglam.Provider, { value: { durum:d, yenile:async()=>{} }, children:createElement(Kurlar) })));

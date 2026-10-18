@@ -1,12 +1,16 @@
 export const SARRAFIYE_URL = 'https://bingol.sarrafiye.net/';
-/** Operatörün özel katsayı proxy'si; yetkisiz Origin/IP için 403 verir. Katsayılar için kullanılmaz. */
-export const SARRAFIYE_AYAR_URL = 'https://ayarlar.bingolder.com/bingol';
 export const SARRAFIYE_KAYNAK = 'Bingöl Sarrafiye · Canlı';
+/**
+ * Piyasa kapalıyken (ör. Cumartesi öğleden sonra–Pazartesi sabahı) yayının verdiği
+ * son kapanış fiyatı. Kaynak zamanı kapanış anıdır; okuma zamanı değildir.
+ */
+export const SARRAFIYE_KAPANIS_KAYNAK = 'Bingöl Sarrafiye · Kapanış';
+export const sarrafiyeKaynagiMi = (kaynak: string | undefined) => kaynak === SARRAFIYE_KAYNAK || kaynak === SARRAFIYE_KAPANIS_KAYNAK;
 
 /**
  * Yeni sitenin katsayılarını okuduğu halka açık Google tablosunun `bingol` sekmesi.
- * Sitenin kendi proxy'si (SARRAFIYE_AYAR_URL) bu tablonun önünde durur; bizim için
- * gerekli olmadığından doğrudan Google'ın yayımladığı CSV dışa aktarımı okunur.
+ * Sitenin kendi katsayı proxy'si (yetkisiz Origin/IP için 403) bu tablonun önünde durur;
+ * bizim için gerekli olmadığından doğrudan Google'ın yayımladığı CSV dışa aktarımı okunur.
  */
 export const SARRAFIYE_TABLO_URL = 'https://docs.google.com/spreadsheets/d/1M6jmgsZh3F7Oh_kM1fSwqPWmwiLpgZGjNR1MBR7SNF8/gviz/tq?tqx=out:csv&sheet=bingol';
 
