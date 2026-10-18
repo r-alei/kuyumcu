@@ -8,7 +8,7 @@ import { sarrafiyeCanli } from '../src/server/sarrafiyeCanli';
 import { elleKurKaydet, kaynakDurumu, sarrafiyeCanliDurdur } from '../src/server/kurKaynagi';
 import { uygulamaKur } from '../src/server/app';
 import { kurAl } from '../src/shared/fiyat';
-import { ELLE_KAPANIS_KAYNAK, ELLE_KAYNAK, KAPANIS_MAX_DAKIKA, kapanisEtiketi } from '../src/shared/kur';
+import { ELLE_KAPANIS_KAYNAK, ELLE_KAYNAK, KAPANIS_MAX_DAKIKA, kapanisEtiketi, kapanisGunuMu } from '../src/shared/kur';
 import { SARRAFIYE_KAPANIS_KAYNAK, SARRAFIYE_KAYNAK } from '../src/shared/sarrafiye';
 
 const CSV = readFileSync('tests/fixtures/sarrafiye-bingol.csv', 'utf8');
@@ -158,4 +158,41 @@ it('API ve SSE durumu piyasa alanını taşır; PUT /api/kurlar sarrafiye modund
     expect(r.statusCode).toBe(200);
     expect(r.json().CEYREK).toMatchObject({ kaynak: ELLE_KAPANIS_KAYNAK, satis: '11100.00' });
   } finally { await app.close(); }
+});
+
+/** Salı 20 Ekim 2026 10:00 (İstanbul) = 07:00Z. */
+const SALI = Date.parse('2026-10-20T07:00:00.000Z');
+
+it('kapanış günü İstanbul saatiyle Cumartesi/Pazar; gece yarısı sınırları UTC değil İstanbul', () => {
+  expect(kapanisGunuMu(KAPANIS)).toBe(true);
+  expect(kapanisGunuMu(PAZAR)).toBe(true);
+  expect(kapanisGunuMu(PAZARTESI)).toBe(false);
+  expect(kapanisGunuMu(SALI)).toBe(false);
+  // Cuma 23:30 İstanbul = Cuma 20:30Z; Cumartesi 00:30 İstanbul = Cuma 21:30Z.
+  expect(kapanisGunuMu(Date.parse('2026-10-16T20:30:00.000Z'))).toBe(false);
+  expect(kapanisGunuMu(Date.parse('2026-10-16T21:30:00.000Z'))).toBe(true);
+  // Pazar 23:59 İstanbul = Pazar 20:59Z; Pazartesi 00:01 İstanbul = Pazar 21:01Z.
+  expect(kapanisGunuMu(Date.parse('2026-10-18T20:59:00.000Z'))).toBe(true);
+  expect(kapanisGunuMu(Date.parse('2026-10-18T21:01:00.000Z'))).toBe(false);
+  expect(kapanisGunuMu(NaN)).toBe(false);
+});
+
+it('hafta içi (Salı 10:00 kaynak zamanlı) 2 saatlik eski görüntü kapanış sayılmaz, reddedilir', async () => {
+  vi.setSystemTime(SALI + 2 * 3_600_000);
+  const s = await baslat();
+  s.emit({ ALTIN: { alis: '6600', satis: '6700', tarih: '20-10-2026 10:00:00' }, USDTRY: { alis: '49', satis: '50', tarih: '20-10-2026 10:00:00' } }, SALI);
+  expect(m.kurlar().HAS).toBeUndefined(); expect(m.kurlar().USD).toBeUndefined();
+  expect(kaynakDurumu.hata).toContain('ALTIN kaynak zamanı eski');
+  expect(kaynakDurumu.piyasa).toBeUndefined();
+});
+
+it('hafta içi bağlantı açıkken yayın donarsa kapanış olarak işaretlenmez; 60 dk sonra satış kur eski hatası verir', async () => {
+  vi.setSystemTime(SALI);
+  const s = await baslat(); s.emit({ ALTIN: { alis: '6600', satis: '6700' } }, SALI);
+  const ping = setInterval(() => s.ping(), 25_000);
+  await vi.advanceTimersByTimeAsync(61 * 60_000);
+  clearInterval(ping);
+  expect(m.kurlar().HAS!.kaynak).toBe(SARRAFIYE_KAYNAK);
+  expect(kaynakDurumu.piyasa).toEqual({ kapali: false, kapanis: null });
+  expect(() => kurAl(m.kurlar(), 'HAS', 60, new Date())).toThrow(/sınır 60 dk/);
 });

@@ -14,6 +14,17 @@ export const ELLE_KAPANIS_KAYNAK = 'Elle düzeltme · Piyasa kapalı';
  * süre dolunca "kur eski" hatası ve elle giriş yönlendirmesi geri gelir.
  */
 export const KAPANIS_MAX_DAKIKA = 72 * 60;
+const ISTANBUL_GUN = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Europe/Istanbul' });
+/**
+ * Kapanış yalnız hafta sonu geçerlidir: ALTIN'ın kaynak zamanı İstanbul saatiyle
+ * Cumartesi veya Pazar olmalı. Hafta içi bayat yayın (donmuş socket) kapanış sayılmaz;
+ * 60 dk kuralıyla reddedilir. Bayram/resmî tatil kapsam dışıdır (elle düzeltme yolu var).
+ */
+export function kapanisGunuMu(ms: number): boolean {
+  if (!Number.isFinite(ms)) return false;
+  const gun = ISTANBUL_GUN.format(new Date(ms));
+  return gun === 'Sat' || gun === 'Sun';
+}
 export const elleKaynakMi = (kaynak: string | undefined) => kaynak === ELLE_KAYNAK || kaynak === ELLE_KAPANIS_KAYNAK;
 export const kapanisKaynagiMi = (kaynak: string | undefined) => kaynak === SARRAFIYE_KAPANIS_KAYNAK || kaynak === ELLE_KAPANIS_KAYNAK;
 

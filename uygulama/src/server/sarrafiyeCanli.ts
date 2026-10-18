@@ -1,16 +1,18 @@
 // Fiyat kalemleri kendi kaynak zamanlarını taşır. Reddedilen mesaj birikimi değiştirmez.
 //
 // Piyasa kapalı modu: Harem yayını piyasa kapanınca (ör. Cumartesi öğleden sonra) yeni
-// tik göndermez; bağlanınca yalnız kapanış anının görüntüsünü verir. Kapanış şu koşulla
-// belirlenir: fiyat AÇIK bağlantıdan gelmiş/gelmekte (bağlantı canlı, katsayılar taze)
-// ama ALTIN'ın kaynak zamanı normal canlı sınırından (kurMaxDakika) eskidir. Böyle bir
-// fiyat reddedilmez; KAYNAK zamanıyla "Bingöl Sarrafiye · Kapanış" olarak kaydedilir ve
+// tik göndermez; bağlanınca yalnız kapanış anının görüntüsünü verir. Kapanış şu üç koşulla
+// belirlenir: (1) fiyat AÇIK bağlantıdan gelmiş/gelmekte (bağlantı canlı, katsayılar taze),
+// (2) ALTIN'ın kaynak zamanı normal canlı sınırından (kurMaxDakika) eski, (3) bu kaynak
+// zamanı İstanbul saatiyle Cumartesi veya Pazar (shared/kur.ts kapanisGunuMu). Hafta içi
+// eski kaynak zamanı (donmuş yayın) kapanış sayılmaz, eskisi gibi reddedilir; kullanıcı
+// elle düzeltebilir. Bayram/resmî tatil kapsam dışıdır. Kapanış sayılan fiyat reddedilmez; KAYNAK zamanıyla "Bingöl Sarrafiye · Kapanış" olarak kaydedilir ve
 // satışta 72 saate kadar kabul edilir (shared/kur.ts kurSureSiniri). Döviz yalnız altın da
 // kapanıştayken kapanış sayılır; hafta içi seyrek döviz tiki 72 saate dönüşmez.
 import { tabloAyristir, fiyatHesapla, type SarrafiyeKatsayi } from '../shared/sarrafiyeHesap';
 import { D, sayi } from '../shared/sayi';
 import type { KurKod } from '../shared/tipler';
-import { CANLI_DOVIZ_MAX_DAKIKA, KAPANIS_MAX_DAKIKA, elleKaynakMi } from '../shared/kur';
+import { CANLI_DOVIZ_MAX_DAKIKA, KAPANIS_MAX_DAKIKA, elleKaynakMi, kapanisGunuMu } from '../shared/kur';
 import { SARRAFIYE_KAPANIS_KAYNAK, SARRAFIYE_KATSAYI_ARALIK_MS, SARRAFIYE_KAYNAK, SARRAFIYE_TABLO_URL, SARRAFIYE_YENIDEN_BASLANGIC_MS, SARRAFIYE_YENIDEN_UST_MS, sarrafiyeKaynagiMi, socketAdresi } from '../shared/sarrafiye';
 import { kaynakDurumu } from './kurKaynagi';
 import type { Magaza } from './magaza';
@@ -148,7 +150,7 @@ export function sarrafiyeCanli(magaza: Magaza, devam: () => boolean, secenek: Sa
       const satirSaati = typeof v.tarih === 'string' && v.tarih !== '';
       const yas = simdi() - zaman, eskimis = yas > (k === 'ALTIN' ? altinSiniri() : dovizSiniri());
       // Bağlantı canlıyken gelen eski kaynak zamanı = piyasa kapalı (kapanış görüntüsü).
-      const kapanis = eskimis && yas <= KAPANIS_MS && (k === 'ALTIN' || altinKapanis);
+      const kapanis = eskimis && yas <= KAPANIS_MS && (k === 'ALTIN' ? kapanisGunuMu(zaman) : altinKapanis);
       if (zaman > meta + 60_000 || zaman > simdi() + 60_000 || (eskimis && !kapanis)) throw new Error(`${k} kaynak zamanı eski veya gelecekte.`);
       if (k === 'ALTIN') altinKapanis = kapanis;
       const eski = aday[k];
@@ -202,7 +204,8 @@ export function sarrafiyeCanli(magaza: Magaza, devam: () => boolean, secenek: Sa
     const altin = birikim.ALTIN;
     if (!altin || altin.kapanis) return;
     const yas = simdi() - altin.zaman;
-    if (yas <= altinSiniri() || yas > KAPANIS_MS) return;
+    // Hafta içi susan yayın donmuş olabilir: kapanış değil, 60 dk sonra kur eski sayılır.
+    if (yas <= altinSiniri() || yas > KAPANIS_MS || !kapanisGunuMu(altin.zaman)) return;
     const yeni: Birikim = { ...birikim, ALTIN: { ...altin, kapanis: true } };
     for (const k of ['USDTRY', 'EURTRY', 'ONS'] as const) {
       const d = yeni[k], dYas = d ? simdi() - d.zaman : 0;
