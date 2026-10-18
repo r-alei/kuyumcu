@@ -1,5 +1,5 @@
 /* Muhasebe çalışma alanı: genel görünüm, cariler, kasa, hesaplar, POS, giderler,
-   dönem kapanışı, raporlar ve fişler. Ortak yüzey/araç şeridi ortak-tasarim.css içindedir. */
+   dönem kapanışı ve raporlar (fişler: fisler.css). Ortak yüzey/araç şeridi ortak-tasarim.css içindedir. */
 .muhasebe-sayfasi .sayfa-baslik { margin-bottom: 20px; }
 .muhasebe-yuzey { min-width: 0; margin: 0 0 var(--muhasebe-bosluk); padding: 22px 24px; background: var(--kart); border: 1px solid var(--cizgi); border-radius: var(--yaricap); box-shadow: var(--golge); }
 .muhasebe-sayfasi fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -118,20 +118,6 @@ a.muhasebe-ozet-karti:hover { box-shadow: inset 0 0 0 1px var(--altin); }
 .raporlar-sayfasi .kart-alt { margin-top: auto; padding-top: 12px; }
 .raporlar-sayfasi > .iki-kolon { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
 .raporlar-sayfasi .iki-kolon > .panel { margin-bottom: 24px; padding: 22px 24px; }
-
-/* --- Fişler ------------------------------------------------------------------ */
-.fis-tablosu { min-width: 920px; }
-.fis-tablosu td:first-child { font-weight: 650; }
-.fis-tablosu td:last-child { width: 140px; }
-.fis-tablosu small { font-weight: 400; }
-.fis-tablosu .dugmeler { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.fis-tablosu .dugmeler button:not(.simge-islem) { min-height: 34px; padding: 7px 10px; font-size: 12px; }
-.fis-tablosu .tehlike:not(.simge-islem) { border-color: transparent; background: transparent; }
-.fis-tur { display: inline-flex; align-items: center; gap: 8px; padding: 0; background: transparent; color: var(--mavi); font-size: 13px; font-weight: 600; white-space: nowrap; }
-.fis-tur .simge-svg { width: 21px; height: 21px; }
-.fis-tur-satis { color: var(--yesil); }
-.fis-tur-malAlis { color: var(--altin-koyu); }
-.fis-tur-ters, .fis-tur-iade { color: var(--kirmizi); }
 
 @media (max-width: 1280px) {
   .muhasebe-ozet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

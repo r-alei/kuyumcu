@@ -1,0 +1,65 @@
+/* Fişler sayfası (fiş geçmişi), satır ayrıntısı, iade/değişim formları ve belge ekleri.
+   Katman: sayfa (arayuz.css). Fiş kâğıdı/önizleme görünümü fis.css içindedir.
+   Sayfa .muhasebe-sayfasi sınıfını da taşır; muhasebe.css'in genel kuralları burada düzeltilir. */
+
+/* Kit ızgarası/araç şeridi kendi aralığını verir; muhasebe.css'in .alan alt boşluğunu sıfırla. */
+.fisler-sayfasi .liste-arac-cubugu > .alan,
+.fisler-sayfasi .kit-form-izgarasi > .alan,
+.fisler-sayfasi .degisim-yeni-satir > .alan { margin-bottom: 0; }
+.fisler-sayfasi .liste-arac-cubugu > .alan .alan-etiket { color: var(--soluk); font-size: 12px; }
+
+/* --- Fiş tablosu -------------------------------------------------------------- */
+.fis-tablosu { min-width: 920px; }
+.fis-tablosu .fis-no { font-weight: 650; }
+.fis-tablosu .fis-islemler { width: 140px; }
+.fis-tablosu small { font-weight: 400; }
+.fis-tablosu .dugmeler { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.fis-tur { display: inline-flex; align-items: center; gap: 8px; padding: 0; background: transparent; color: var(--mavi); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.fis-tur .simge-svg { width: 21px; height: 21px; }
+.fis-tur-satis { color: var(--yesil); }
+.fis-tur-malAlis { color: var(--altin-koyu); }
+.fis-tur-ters, .fis-tur-iade { color: var(--kirmizi); }
+
+/* --- Satır ayrıntısı ------------------------------------------------------------ */
+.fis-tablosu .detay-satir > td { cursor: default; }
+.fis-hareketleri { margin-bottom: 8px; }
+.fis-hareketleri h3, .belge-ekleri h3 { margin: 16px 0 6px; font-size: 14px; }
+.belge-ekleri { margin-top: 12px; }
+.belge-ekleri .tablo-kaydir { margin-bottom: 16px; }
+.belge-eki-tablosu { min-width: 560px; }
+.belge-eki-tablosu .dugmeler { flex-wrap: nowrap; justify-content: flex-end; }
+.belge-eki-tablosu details > summary { cursor: pointer; font-size: 12px; }
+.belge-durum-formu { margin-top: 12px; }
+
+/* İade ve değişim formları */
+.fis-ek-formu .kume + .kume, .fis-ek-formu .kume .kume { margin-top: 16px; }
+.degisim-yeni-satir { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; align-items: end; gap: 12px 16px; margin-bottom: 12px; }
+.degisim-farki { margin-top: 12px; border-top: 1px solid var(--cizgi); }
+
+@media (max-width: 600px) {
+  /* Telefonda fiş satırları kart gibi alt alta: no/tarih + tür, kişi, tutar + ödeme, işlemler.
+     Yalnız fiş tablosunun kendi satırlarına uygulanır; ayrıntıdaki iç tablolar etkilenmez. */
+  .fis-tablosu { min-width: 0; }
+  .fis-tablosu, .fis-tablosu > tbody { display: block; width: 100%; }
+  .fis-tablosu > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .fis-tablosu > tbody > tr.fis-satiri { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; padding: 14px 4px; border-bottom: 1px solid var(--cizgi); }
+  .fis-tablosu > tbody > tr.fis-satiri:hover { background: var(--satir-hover); }
+  .fis-tablosu > tbody > tr.fis-satiri:hover > td { background: transparent; }
+  .fis-tablosu > tbody > tr.fis-satiri > td { display: block; min-width: 0; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+  .fis-tablosu > tbody > tr.fis-satiri > .fis-tur-hucre { text-align: right; }
+  .fis-tablosu > tbody > tr.fis-satiri > .fis-kisi { grid-column: 1 / -1; }
+  .fis-tablosu > tbody > tr.fis-satiri > .fis-odeme { text-align: right; }
+  .fis-tablosu > tbody > tr.fis-satiri > td[data-etiket]::before { content: attr(data-etiket); display: block; margin-bottom: 2px; color: var(--soluk); font-size: 12px; font-weight: 500; }
+  .fis-tablosu > tbody > tr.fis-satiri > .fis-tutar { white-space: normal; }
+  .fis-tablosu > tbody > tr.fis-satiri > .fis-islemler { grid-column: 1 / -1; width: auto; }
+  .fis-tablosu > tbody > tr.fis-satiri > .fis-islemler .dugmeler { justify-content: flex-start; gap: 4px; }
+  .fis-tablosu > tbody > tr.fis-satiri > .fis-islemler .simge-islem { width: 44px; height: 44px; }
+  .fis-tablosu > tbody > tr.fis-satiri .fis-tur { white-space: normal; }
+  .fis-tablosu > tbody > tr.detay-satir { display: block; }
+  .fis-tablosu > tbody > tr.detay-satir > td { display: block; padding: 14px 12px; }
+
+  .degisim-yeni-satir { grid-template-columns: minmax(0, 1fr); gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--cizgi); }
+  .degisim-yeni-satir > button { justify-self: start; }
+  .fis-ek-formu .dugmeler > button { flex: 1 1 auto; min-height: var(--alan-yukseklik); }
+  .belge-eki-tablosu .dugmeler { flex-wrap: wrap; justify-content: flex-start; }
+}
