@@ -1,5 +1,5 @@
 // Ürünler: tekil ürün kaydı, ziynet/parti stoku, etiket basma.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { etkinYontem, urunFiyati } from '../../shared/fiyat';
 import { ayniOlcu, urunOlcusu, type UrunOlcusu } from '../../shared/urunOlcu';
@@ -15,7 +15,23 @@ import { urunListesiniHazirla, type UrunSirasi } from '../urunListesi';
 import { UrunAktarimPaneli } from '../UrunAktarimPaneli';
 import { UrunGorseli } from '../UrunGorseli';
 import { Simge, SimgeIslem } from '../Simge';
-import { Alan, Baslik, Bos, gramYaz, hasYaz, tlYaz, useBildirim, useDurum, useVeri } from '../ortak';
+import { Baslik, Bos, gramYaz, hasYaz, tlYaz, useBildirim, useDurum, useVeri } from '../ortak';
+import { AracSeridi, Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Onay, Secim, Sekmeler, TabloKabi, Uyari, Yuzey } from '../kit';
+
+// "Kamerayla ara" yalnız dokunmatik veya dar ekranda gösterilir; matchMedia yoksa (jsdom) gösterilmez.
+const DOKUNMATIK_SORGU = '(pointer: coarse), (max-width: 960px)';
+const medyaVar = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function';
+function dokunmatikAbone(degisti: () => void) {
+  if (!medyaVar()) return () => {};
+  const m = window.matchMedia(DOKUNMATIK_SORGU);
+  m.addEventListener?.('change', degisti);
+  return () => m.removeEventListener?.('change', degisti);
+}
+function useDokunmatik() {
+  return useSyncExternalStore(dokunmatikAbone, () => medyaVar() && window.matchMedia(DOKUNMATIK_SORGU).matches, () => false);
+}
+
+const URUN_SEKMELERI = [{ deger: 'tekil', ad: 'Tekil ürünler' }, { deger: 'diger', ad: 'Ziynet ve hurda/has partileri' }] as const;
 
 interface Form {
   id?: string;
@@ -44,6 +60,10 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
   const [sekme, setSekme] = useState<'tekil' | 'diger'>('tekil');
   const [arama, setArama] = useState('');
   const [kameraAramaAcik, setKameraAramaAcik] = useState(false);
+  const dokunmatik = useDokunmatik();
+  const [filtreAcik, setFiltreAcik] = useState(false);
+  const filtreId = useId();
+  const formKutusu = useRef<HTMLFormElement>(null);
   const [kodTuru, setKodTuru] = useState<EtiketKodTuru>('code128');
   const [sadeceStok, setSadeceStok] = useState(true);
   const [grupFiltre,setGrupFiltre]=useState('');
@@ -65,6 +85,9 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
   const [silinecek, setSilinecek] = useState<UrunDurumlu | null>(null);
   const silmeOnayi = useRef<HTMLElement>(null);
   useEffect(() => { if (silinecek) silmeOnayi.current?.focus(); }, [silinecek]);
+  // Listede "Düzenle" uzun listenin altından basılsa da form görünür olsun (özellikle telefonda).
+  const duzenlenenId = form?.id;
+  useEffect(() => { if (gorunum === 'liste' && duzenlenenId) formKutusu.current?.scrollIntoView?.({ block: 'start' }); }, [gorunum, duzenlenenId]);
 
   useEffect(() => {
     if (gorunum === 'ekle') setForm(f => f && !f.id ? f : bosForm());
@@ -205,116 +228,85 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((x) => (x ? { ...x, [alan]: e.target.value } : x)),
   });
 
+  const grupSecenekleri = ayarlar.gruplar.map(g => ({ deger: g.id, ad: g.ad }));
+  const ayarSecenekleri = ayarlar.ayarlar.map(a => ({ deger: a.ayar, ad: `${a.ayar} ayar` }));
+  const etkinFiltre = [grupFiltre, ayarFiltre, gramMin, gramMax, sira !== 'kayit' ? sira : ''].filter(Boolean).length;
+  const filtreVar = !!(arama || etkinFiltre);
+  const filtreleriTemizle = () => { setArama(''); setGrupFiltre(''); setAyarFiltre(''); setGramMin(''); setGramMax(''); setSira('kayit'); };
+  const kuyrukKilitli = baskiHazirlaniyor || !!yazdir;
+
   return (
     <div className="urun-sayfasi">
       <Baslik baslik={gorunum === 'ekle' ? 'Ürün ekle' : gorunum === 'etiket' ? 'Barkod ve etiket' : 'Ürün listesi'} />
       {gorunum==='liste'&&(!kullanici||kullanici.rol!=='kasiyer')&&<UrunAktarimPaneli yenile={urunler.yenile} />}
-      {depoHatasi && <p className="uyari" role="alert">Etiket seçimi bu oturumda korunuyor; tarayıcı deposu kullanılamadığı için yenilemede kaybolabilir.</p>}
+      {depoHatasi && <Uyari tur="dikkat">Etiket seçimi bu oturumda korunuyor; tarayıcı deposu kullanılamadığı için yenilemede kaybolabilir.</Uyari>}
 
       {form && (gorunum === 'ekle' || (gorunum === 'liste' && form.id)) && (
-        <form className="panel urun-kayit-formu" onSubmit={kaydet}>
-          <fieldset disabled={mesgul}>
-          {form.id && <h2>Ürünü düzenle</h2>}
+        <form ref={formKutusu} className="urun-kayit-formu" onSubmit={kaydet} aria-label={form.id ? 'Ürünü düzenle' : 'Yeni ürün'}>
+          <Kume pasif={mesgul}>
+          {form.id && <h2 className="urun-form-basligi">Ürünü düzenle</h2>}
           <div className="urun-form-duzeni">
           <div className="urun-form-alanlari">
-          <section className="urun-form-bolumu" aria-labelledby="urun-bilgileri-baslik">
-          <h2 id="urun-bilgileri-baslik">Ürün bilgileri</h2>
-          <div className="izgara">
-            <Alan etiket="Ürün adı" genis>
-              <input {...f('ad')} required autoFocus placeholder="Örn. 22 ayar burgu bilezik" />
-            </Alan>
-            <Alan etiket="Grup">
-              <select {...f('grupId')}>
-                {ayarlar.gruplar.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.ad}
-                  </option>
-                ))}
-              </select>
-            </Alan>
-            <Alan etiket="Barkod" ipucu={form.id ? 'Barkod değiştirilemez' : 'Boş bırakırsanız otomatik oluşturulur.'}>
-              <input {...f('barkod')} disabled={!!form.id} placeholder="Otomatik" />
-            </Alan>
-          </div>
-          </section>
-          <section className="urun-form-bolumu" aria-labelledby="urun-olcu-baslik">
-          <h2 id="urun-olcu-baslik">Ölçü ve satış</h2>
-          {form.id && form.oncekiOlcu && <Alan etiket="Gram/ayar düzeltme gerekçesi" ipucu="Ölçü değişirse eski/yeni ölçü ve has farkı ayrı bir fişle kaydedilir.">
-            <input {...f('olcuGerekcesi')} maxLength={500} required={(() => { try { return !ayniOlcu(form.oncekiOlcu!, { ayar: form.ayar, gram: sayi(form.gram,'Gram').toString(), milyem: ayarlar.ayarlar.find(a=>a.ayar===form.ayar)?.milyem ?? 0 }); } catch { return true; } })()} />
-          </Alan>}
-          <div className="izgara">
-            <Alan etiket="Ayar">
-              <select {...f('ayar')}>
-                {ayarlar.ayarlar.map((a) => (
-                  <option key={a.ayar} value={a.ayar}>
-                    {a.ayar} ayar ({a.milyem})
-                  </option>
-                ))}
-              </select>
-            </Alan>
-            <Alan etiket="Gram (terazi)">
-              <input {...f('gram')} required inputMode="decimal" placeholder="0,00" />
-            </Alan>
-            <Alan etiket="Fiyat yöntemi">
-              <select {...f('yontem')}>
-                <option value="">Grubun varsayılanı</option>
-                {(Object.keys(FIYAT_YONTEMLERI) as FiyatYontemi[]).map((y) => (
-                  <option key={y} value={y}>
-                    {FIYAT_YONTEMLERI[y]}
-                  </option>
-                ))}
-              </select>
-            </Alan>
-            <Alan
-              etiket={
-                (onizleme?.yontem?.yontem ?? form.yontem) === 'sabit' ? 'Sabit fiyat (₺)' : (onizleme?.yontem?.yontem ?? form.yontem) === 'gramTl' ? 'Gram başı işçilik (₺)' : 'Satış milyemi'
-              }
-              ipucu={!form.deger && onizleme?.yontem ? `Varsayılan: ${onizleme.yontem.deger || '—'}` : undefined}
-            >
-              <input {...f('deger')} inputMode="decimal" placeholder="Varsayılan" />
-            </Alan>
-          </div>
-          </section>
+            <Kume baslik="Ürün bilgileri">
+              <FormIzgarasi sutun={4}>
+                <Alan etiket="Ürün adı" genis>
+                  <Girdi {...f('ad')} required autoFocus placeholder="Örn. 22 ayar burgu bilezik" />
+                </Alan>
+                <Alan etiket="Grup">
+                  <Secim {...f('grupId')} secenekler={grupSecenekleri} />
+                </Alan>
+                <Alan etiket="Barkod" ipucu={form.id ? 'Barkod değiştirilemez' : 'Boş bırakırsanız otomatik oluşturulur.'}>
+                  <Girdi {...f('barkod')} disabled={!!form.id} placeholder="Otomatik" autoComplete="off" />
+                </Alan>
+              </FormIzgarasi>
+            </Kume>
+            <Kume baslik="Ölçü ve satış">
+              {form.id && form.oncekiOlcu && <Alan etiket="Gram/ayar düzeltme gerekçesi" ipucu="Ölçü değişirse eski/yeni ölçü ve has farkı ayrı bir fişle kaydedilir.">
+                <Girdi {...f('olcuGerekcesi')} maxLength={500} required={(() => { try { return !ayniOlcu(form.oncekiOlcu!, { ayar: form.ayar, gram: sayi(form.gram,'Gram').toString(), milyem: ayarlar.ayarlar.find(a=>a.ayar===form.ayar)?.milyem ?? 0 }); } catch { return true; } })()} />
+              </Alan>}
+              <FormIzgarasi sutun={2}>
+                <Alan etiket="Ayar">
+                  <Secim {...f('ayar')} secenekler={ayarlar.ayarlar.map(a => ({ deger: a.ayar, ad: `${a.ayar} ayar (${a.milyem})` }))} />
+                </Alan>
+                <Alan etiket="Gram (terazi)">
+                  <Girdi {...f('gram')} sayisal="ondalik" ek="g" required placeholder="0,00" />
+                </Alan>
+                <Alan etiket="Fiyat yöntemi">
+                  <Secim {...f('yontem')} bos="Grubun varsayılanı" secenekler={(Object.keys(FIYAT_YONTEMLERI) as FiyatYontemi[]).map(y => ({ deger: y, ad: FIYAT_YONTEMLERI[y] }))} />
+                </Alan>
+                <Alan
+                  etiket={
+                    (onizleme?.yontem?.yontem ?? form.yontem) === 'sabit' ? 'Sabit fiyat (₺)' : (onizleme?.yontem?.yontem ?? form.yontem) === 'gramTl' ? 'Gram başı işçilik (₺)' : 'Satış milyemi'
+                  }
+                  ipucu={!form.deger && onizleme?.yontem ? `Varsayılan: ${onizleme.yontem.deger || '—'}` : undefined}
+                >
+                  <Girdi {...f('deger')} sayisal="ondalik" placeholder="Varsayılan" />
+                </Alan>
+              </FormIzgarasi>
+            </Kume>
 
-          {!form.id && (
-            <section className="urun-form-bolumu" aria-labelledby="urun-stok-baslik">
-            <h2 id="urun-stok-baslik">Stok girişi</h2>
-            <div className="izgara">
-              <Alan etiket="Bu ürün nereden geldi?" genis>
-                <select {...f('kaynak')}>
-                  <option value="acilis">Dükkânda zaten var (açılış stoğu)</option>
-                  <option value="toptanci">Eski toptancı girişi (maliyet bilinmiyor)</option>
-                </select>
-              </Alan>
-              {form.kaynak === 'toptanci' && (
-                <>
-                  <Alan etiket="Toptancı" genis>
-                    <select {...f('borcCari')} required>
-                      <option value="">Seçin</option>
-                      {(cariler.veri ?? []).filter((c) => c.tur !== 'musteri').map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.ad}
-                        </option>
-                      ))}
-                    </select>
+            {!form.id && (
+              <Kume baslik="Stok girişi">
+                <FormIzgarasi sutun={2}>
+                  <Alan etiket="Bu ürün nereden geldi?" genis>
+                    <Secim {...f('kaynak')} secenekler={[{ deger: 'acilis', ad: 'Dükkânda zaten var (açılış stoğu)' }, { deger: 'toptanci', ad: 'Eski toptancı girişi (maliyet bilinmiyor)' }]} />
                   </Alan>
-                  <Alan etiket="Borç birimi">
-                    <select {...f('borcBirim')}>
-                      {BIRIM_KODLARI.map((b) => (
-                        <option key={b} value={b}>
-                          {BIRIMLER[b].ad}
-                        </option>
-                      ))}
-                    </select>
-                  </Alan>
-                  <Alan etiket="Borç miktarı" ipucu="Örn. 10 g × 0,950 = 9,500 has">
-                    <input {...f('borcMiktar')} required inputMode="decimal" />
-                  </Alan>
-                </>
-              )}
-            </div>
-            </section>
-          )}
+                  {form.kaynak === 'toptanci' && (
+                    <>
+                      <Alan etiket="Toptancı" genis>
+                        <Secim {...f('borcCari')} required bos="Seçin" secenekler={(cariler.veri ?? []).filter((c) => c.tur !== 'musteri').map(c => ({ deger: c.id, ad: c.ad }))} />
+                      </Alan>
+                      <Alan etiket="Borç birimi">
+                        <Secim {...f('borcBirim')} secenekler={BIRIM_KODLARI.map(b => ({ deger: b, ad: BIRIMLER[b].ad }))} />
+                      </Alan>
+                      <Alan etiket="Borç miktarı" ipucu="Örn. 10 g × 0,950 = 9,500 has">
+                        <Girdi {...f('borcMiktar')} sayisal="ondalik" required />
+                      </Alan>
+                    </>
+                  )}
+                </FormIzgarasi>
+              </Kume>
+            )}
           </div>
           <aside className="urun-form-ozeti" aria-label="Ürün özeti">
             <div className="urun-ozet-kimligi">
@@ -327,29 +319,29 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
               <div><dt>Ağırlık</dt><dd>{form.gram ? `${form.gram} g` : '—'}</dd></div>
               <div className="urun-ozet-barkod"><dt>Barkod</dt><dd className="mono">{form.barkod || 'Kaydedilince oluşturulur'}</dd></div>
             </dl>
-          <div className="urun-ozet-fiyati" aria-live="polite">
-            <span>Güncel satış fiyatı</span>
-            {onizleme?.f ? (
-              <>
-                <strong>{tlYaz(onizleme.f.tutar)}</strong><small>{onizleme.f.aciklama}</small>
-              </>
-            ) : (
-              <><strong>—</strong><small className={onizleme?.h ? 'kirmizi-yazi' : ''}>{onizleme?.h ?? 'Gram girildiğinde hesaplanır.'}</small></>
-            )}
-          </div>
+            <div className="urun-ozet-fiyati" aria-live="polite">
+              <span>Güncel satış fiyatı</span>
+              {onizleme?.f ? (
+                <>
+                  <strong>{tlYaz(onizleme.f.tutar)}</strong><small>{onizleme.f.aciklama}</small>
+                </>
+              ) : (
+                <><strong>—</strong><small className={onizleme?.h ? 'kirmizi-yazi' : ''}>{onizleme?.h ?? 'Gram girildiğinde hesaplanır.'}</small></>
+              )}
+            </div>
           </aside>
           </div>
           <footer className="urun-form-islemleri">
-            {gorunum === 'ekle' && sonUrun && <div className="urun-kayit-sonucu" role="status"><div><strong>{sonUrun.ad} kaydedildi.</strong><span>Barkod: {sonUrun.barkod}</span></div>{silebilir && <button type="button" className="tehlike" onClick={() => setSilinecek(sonUrun)}>Ürünü sil</button>}</div>}
-            {form.id && silebilir && <button type="button" className="tehlike" onClick={() => setSilinecek(urunler.veri?.find(u => u.id === form.id) ?? null)}>Ürünü sil</button>}
-          <div className="dugmeler">
-            <button type="button" onClick={() => gorunum === 'ekle' ? setForm(bosForm()) : setForm(null)}>
-              {gorunum === 'ekle' ? 'Alanları temizle' : 'Kapat'}
-            </button>
-            <button className="birincil">{mesgul ? 'Kaydediliyor…' : form.id ? 'Güncelle' : 'Kaydet ve barkod oluştur'}</button>
-          </div>
+            {gorunum === 'ekle' && sonUrun && <div className="urun-kayit-sonucu" role="status"><div><strong>{sonUrun.ad} kaydedildi.</strong><span>Barkod: {sonUrun.barkod}</span></div>{silebilir && <Dugme tur="tehlike" onClick={() => setSilinecek(sonUrun)}>Ürünü sil</Dugme>}</div>}
+            {form.id && silebilir && <Dugme tur="tehlike" onClick={() => setSilinecek(urunler.veri?.find(u => u.id === form.id) ?? null)}>Ürünü sil</Dugme>}
+            <DugmeGrubu hiza="son">
+              <Dugme onClick={() => gorunum === 'ekle' ? setForm(bosForm()) : setForm(null)}>
+                {gorunum === 'ekle' ? 'Alanları temizle' : 'Kapat'}
+              </Dugme>
+              <Dugme tur="birincil" type="submit">{mesgul ? 'Kaydediliyor…' : form.id ? 'Güncelle' : 'Kaydet ve barkod oluştur'}</Dugme>
+            </DugmeGrubu>
           </footer>
-          </fieldset>
+          </Kume>
         </form>
       )}
 
@@ -357,69 +349,62 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
         <h2 id="urun-silme-baslik">{silinecek.ad} silinsin mi?</h2>
         <p className="mono">{silinecek.barkod}</p>
         <p id="urun-silme-aciklama">Ürün listeden ve etiket seçiminden kaldırılır. {D(silinecek.miktar).gt(0) && 'Stoktaki parça için kayıtlı bir stok çıkışı oluşturulur. '}Geçmiş fişler, satışlar ve cari borç/alacaklar korunur. {D(silinecek.miktar).gt(0) && 'Stok çıkışını Fişler’den iptal edersen ürün yeniden görünür.'}</p>
-        <div className="dugmeler"><button disabled={mesgul} onClick={() => setSilinecek(null)}>Vazgeç</button><button className="tehlike" disabled={mesgul} onClick={sil}>{mesgul ? 'Siliniyor…' : 'Silmeyi onayla'}</button></div>
+        <DugmeGrubu hiza="son"><Dugme disabled={mesgul} onClick={() => setSilinecek(null)}>Vazgeç</Dugme><Dugme tur="tehlike" disabled={mesgul} onClick={sil}>{mesgul ? 'Siliniyor…' : 'Silmeyi onayla'}</Dugme></DugmeGrubu>
       </section>}
 
       {gorunum === 'liste' && duzeltme && (
-        <form className="panel" onSubmit={stokDuzelt}>
-          <h2>Stok düzelt: {duzeltme.urun.ad}</h2>
+        <Yuzey baslik={`Stok düzelt: ${duzeltme.urun.ad}`} onSubmit={stokDuzelt} className="urun-stok-duzeltme">
           <p className="aciklama">
             Mevcut: {duzeltme.urun.miktar} {duzeltme.urun.tur === 'gram' ? 'g' : 'adet'}. Açılış stoğu veya sayım farkı için kullanın. Eksiltmek için başına − yazın. Yeni tekil ürün alışını Mal alışı ekranından, satışı Tezgâh ekranından kaydedin. Sayım girişi alış maliyeti oluşturmaz.
           </p>
-          <div className="izgara">
+          <FormIzgarasi sutun={2}>
             <Alan etiket="Değişim (+/−)">
-              <input value={duzeltme.miktar} onChange={(e) => setDuzeltme({ ...duzeltme, miktar: e.target.value })} required inputMode="decimal" autoFocus />
+              {/* Eksi işareti gerektiği için sayısal klavye zorlanmaz (iOS ondalık klavyesinde − yok). */}
+              <Girdi value={duzeltme.miktar} onChange={(e) => setDuzeltme({ ...duzeltme, miktar: e.target.value })} required autoComplete="off" autoFocus />
             </Alan>
             <Alan etiket="Açıklama">
-              <input value={duzeltme.aciklama} onChange={(e) => setDuzeltme({ ...duzeltme, aciklama: e.target.value })} required placeholder="Örn. Açılış sayımı" />
+              <Girdi value={duzeltme.aciklama} onChange={(e) => setDuzeltme({ ...duzeltme, aciklama: e.target.value })} required placeholder="Örn. Açılış sayımı" />
             </Alan>
-          </div>
-          <div className="dugmeler sag">
-            <button type="button" onClick={() => setDuzeltme(null)}>
-              Vazgeç
-            </button>
-            <button className="birincil">Kaydet</button>
-          </div>
-        </form>
+          </FormIzgarasi>
+          <DugmeGrubu hiza="son">
+            <Dugme onClick={() => setDuzeltme(null)}>Vazgeç</Dugme>
+            <Dugme tur="birincil" type="submit">Kaydet</Dugme>
+          </DugmeGrubu>
+        </Yuzey>
       )}
 
-      {gorunum !== 'ekle' && <div className={gorunum === 'etiket' ? 'etiket-duzen' : ''}>
-      <section className={`panel urun-listesi ${gorunum === 'etiket' ? 'urun-listesi-etiket' : ''}`}>
-        <div className="sekmeler">
-          {gorunum === 'liste' && <>
-          <button className={sekme === 'tekil' ? 'aktif' : ''} onClick={() => setSekme('tekil')}>
-            Tekil ürünler
-          </button>
-          <button className={sekme === 'diger' ? 'aktif' : ''} onClick={() => setSekme('diger')}>
-            Ziynet ve hurda/has partileri
-          </button>
-          </>}
-          <label className="urun-arama"><Simge ad="ara" /><input className="arama" aria-label="Ürün veya barkod ara" placeholder="Ad veya barkod ara…" value={arama} onChange={(e) => setArama(e.target.value)} /></label>
-          <button type="button" className="ikincil" onClick={() => setKameraAramaAcik(true)}>Kamerayla ara</button>
-          {tekilListe && (
-            <label className="secenek">
-              <input type="checkbox" checked={sadeceStok} onChange={(e) => setSadeceStok(e.target.checked)} /> Yalnız stoktakiler
-            </label>
-          )}
-        </div>
+      {gorunum !== 'ekle' && <div className={gorunum === 'etiket' ? 'etiket-duzen' : 'urun-liste-duzen'}>
+      <Yuzey className={`urun-listesi ${gorunum === 'etiket' ? 'urun-listesi-etiket' : ''}`} etiket="Ürünler">
+        {gorunum === 'liste' && <Sekmeler etiket="Ürün türü" secenekler={URUN_SEKMELERI} deger={sekme} onChange={setSekme} />}
+        <AracSeridi etiket="Ürün arama ve filtreleri">
+          <div className="urun-arama-satiri">
+            <label className="urun-arama"><Simge ad="ara" /><input className="arama" enterKeyHint="search" aria-label="Ürün veya barkod ara" placeholder="Ad veya barkod ara…" autoComplete="off" value={arama} onChange={(e) => setArama(e.target.value)} /></label>
+            {dokunmatik && <Dugme tur="simge" simge="barkod" etiket="Kamerayla ara" onClick={() => setKameraAramaAcik(true)} />}
+            <Dugme className="urun-filtre-dugmesi" simge="ayarlar" aria-expanded={filtreAcik} aria-controls={filtreId} onClick={() => setFiltreAcik(a => !a)}>
+              Filtreler{etkinFiltre ? ` (${etkinFiltre})` : ''}
+            </Dugme>
+          </div>
+          <div id={filtreId} className={`urun-filtreleri${filtreAcik ? ' acik' : ''}`}>
+            {tekilListe && <>
+              <Alan etiket="Grup"><Secim value={grupFiltre} onChange={e=>setGrupFiltre(e.target.value)} secenekler={[{ deger: '', ad: 'Tüm gruplar' }, { deger: 'grupsuz', ad: 'Grupsuz' }, ...grupSecenekleri]} /></Alan>
+              <Alan etiket="Ayar"><Secim value={ayarFiltre} onChange={e=>setAyarFiltre(e.target.value)} bos="Tüm ayarlar" secenekler={ayarSecenekleri} /></Alan>
+              <Alan etiket="En az gram"><Girdi sayisal="ondalik" ek="g" value={gramMin} onChange={e=>setGramMin(e.target.value)} placeholder="0,000" /></Alan>
+              <Alan etiket="En çok gram"><Girdi sayisal="ondalik" ek="g" value={gramMax} onChange={e=>setGramMax(e.target.value)} placeholder="Sınırsız" /></Alan>
+            </>}
+            <Alan etiket="Sıralama"><Secim value={!tekilListe&&sira.startsWith('gram')?'kayit':sira} onChange={e=>setSira(e.target.value as UrunSirasi)} secenekler={[{ deger: 'kayit', ad: 'Kayıt sırası' }, { deger: 'ad', ad: 'Ad A–Z' }, { deger: 'barkod', ad: 'Barkod A–Z' }, ...(tekilListe ? [{ deger: 'gramArtan', ad: 'Gram artan' }, { deger: 'gramAzalan', ad: 'Gram azalan' }] : [])]} /></Alan>
+            {tekilListe && <Onay etiket="Yalnız stoktakiler" checked={sadeceStok} onChange={(e) => setSadeceStok(e.target.checked)} />}
+            {filtreVar && <Dugme tur="metin" onClick={filtreleriTemizle}>Filtreleri temizle</Dugme>}
+          </div>
+        </AracSeridi>
         <KameraOkuyucuModal acik={kameraAramaAcik} baslik="Ürünü kamerayla bul" onKapat={() => setKameraAramaAcik(false)} onOkundu={kod => setArama(kod)} />
-        <div className="urun-filtreleri">
-          {tekilListe && <>
-            <label>Grup<select aria-label="Ürün grubu filtresi" value={grupFiltre} onChange={e=>setGrupFiltre(e.target.value)}><option value="">Tüm gruplar</option><option value="grupsuz">Grupsuz</option>{ayarlar.gruplar.map(g=><option key={g.id} value={g.id}>{g.ad}</option>)}</select></label>
-            <label>Ayar<select aria-label="Ürün ayarı filtresi" value={ayarFiltre} onChange={e=>setAyarFiltre(e.target.value)}><option value="">Tüm ayarlar</option>{ayarlar.ayarlar.map(a=><option key={a.ayar} value={a.ayar}>{a.ayar} ayar</option>)}</select></label>
-            <label>En az gram<input aria-label="En az gram" inputMode="decimal" value={gramMin} onChange={e=>setGramMin(e.target.value)} placeholder="0,000" /></label>
-            <label>En çok gram<input aria-label="En çok gram" inputMode="decimal" value={gramMax} onChange={e=>setGramMax(e.target.value)} placeholder="Sınırsız" /></label>
-          </>}
-          <label>Sıralama<select aria-label="Ürün sıralaması" value={!tekilListe&&sira.startsWith('gram')?'kayit':sira} onChange={e=>setSira(e.target.value as UrunSirasi)}><option value="kayit">Kayıt sırası</option><option value="ad">Ad A–Z</option><option value="barkod">Barkod A–Z</option>{tekilListe&&<><option value="gramArtan">Gram artan</option><option value="gramAzalan">Gram azalan</option></>}</select></label>
-          {(arama||grupFiltre||ayarFiltre||gramMin||gramMax||sira!=='kayit')&&<button onClick={()=>{setArama('');setGrupFiltre('');setAyarFiltre('');setGramMin('');setGramMax('');setSira('kayit');}}>Filtreleri temizle</button>}
-        </div>
-        <div className="liste-ozeti"><span>{liste.length} {tekilListe ? `ürün · ${secili.size} ürün kuyrukta` : 'stok kalemi'}</span>{tekilListe && secili.size > 0 && <button type="button" className="metin" disabled={baskiHazirlaniyor||!!yazdir} onClick={kuyruguTemizle}>Seçimi temizle</button>}</div>
+        <div className="liste-ozeti"><span>{liste.length} {tekilListe ? `ürün · ${secili.size} ürün kuyrukta` : 'stok kalemi'}</span>{tekilListe && secili.size > 0 && <Dugme tur="metin" disabled={kuyrukKilitli} onClick={kuyruguTemizle}>Seçimi temizle</Dugme>}</div>
 
-        {urunler.hata && <div className="uyari">{urunler.hata}</div>}
-        {sonuc.hata && <div className="uyari" role="alert">{sonuc.hata}</div>}
+        {urunler.hata && <Uyari>{urunler.hata}</Uyari>}
+        {sonuc.hata && <Uyari>{sonuc.hata}</Uyari>}
         {!liste.length ? (
           <Bos gorsel="durum-arama">{tekilListe ? <>Ürün bulunamadı. <a href="#/urunekle">Ürün ekle</a> ile ilk barkodunuzu oluşturun veya filtreleri değiştirin.</> : 'Kayıt yok.'}</Bos>
         ) : (
+          <TabloKabi etiket="Ürün tablosu">
           <table className="tablo">
             <colgroup><col className="urun-secim-sutunu" /><col /><col className="urun-olcu-sutunu" />{gorunum !== 'etiket' && <col className="urun-fiyat-sutunu" />}<col className="urun-islem-sutunu" /></colgroup>
             <thead>
@@ -430,7 +415,7 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
                       type="checkbox"
                       aria-label="Tümünü seç"
                       title="Bu sayfadaki ürünleri seç"
-                      disabled={baskiHazirlaniyor||!!yazdir}
+                      disabled={kuyrukKilitli}
                       checked={sayfadakiUrunler.length > 0 && sayfadakiUrunler.every((u) => secili.has(u.id))}
                       onChange={(e) => { const checked = e.target.checked; setSecili(s => { const n = new Set(s); for (const u of sayfadakiUrunler) { if (checked) n.add(u.id); else n.delete(u.id); } return n; }); }}
                     />}
@@ -449,12 +434,12 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
                 const birimHas = u.tur === 'adet' && u.birim ? D(ayarlar.ziynetHas[u.birim]).times(u.miktar) : u.tur === 'gram' ? D(u.milyem ?? 0).div(1000).times(u.miktar) : D(u.gram ?? 0).times(u.milyem ?? 0).div(1000);
                 return (
                   <tr key={u.id} className={secili.has(u.id) && tekilListe ? 'urun-secili' : ''}>
-                      <td>
+                      <td className="urun-secim">
                         {tekilListe &&
                         <input
                           type="checkbox"
                           aria-label={`${u.ad} etiketini seç`}
-                          disabled={baskiHazirlaniyor||!!yazdir}
+                          disabled={kuyrukKilitli}
                           checked={secili.has(u.id)}
                           onChange={(e) =>
                             setSecili((s) => {
@@ -491,24 +476,25 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
               })}
             </tbody>
           </table>
+          </TabloKabi>
         )}
-        {liste.length>0&&<div className="urun-sayfalama" aria-label="Ürün sayfaları"><span>{(etkinSayfa-1)*50+1}–{Math.min(etkinSayfa*50,liste.length)} / {liste.length} · Sayfa {etkinSayfa} / {sayfaAdedi}</span><div className="dugmeler"><button disabled={etkinSayfa<=1} onClick={()=>setSayfa(etkinSayfa-1)}>Önceki</button><button disabled={etkinSayfa>=sayfaAdedi} onClick={()=>setSayfa(etkinSayfa+1)}>Sonraki</button></div></div>}
-      </section>
-      {gorunum === 'etiket' && <aside className="etiket-hazirlik">
-        <h2>Baskı kuyruğu</h2>
+        {liste.length>0&&<nav className="urun-sayfalama" aria-label="Ürün sayfaları"><span>{(etkinSayfa-1)*50+1}–{Math.min(etkinSayfa*50,liste.length)} / {liste.length} · Sayfa {etkinSayfa} / {sayfaAdedi}</span><DugmeGrubu><Dugme disabled={etkinSayfa<=1} onClick={()=>setSayfa(etkinSayfa-1)}>Önceki</Dugme><Dugme disabled={etkinSayfa>=sayfaAdedi} onClick={()=>setSayfa(etkinSayfa+1)}>Sonraki</Dugme></DugmeGrubu></nav>}
+      </Yuzey>
+      {gorunum === 'etiket' && <aside className="etiket-hazirlik" aria-labelledby="etiket-kuyrugu-baslik">
+        <h2 id="etiket-kuyrugu-baslik">Baskı kuyruğu</h2>
         <p>{ayarlar.etiket.genislikMm} × {ayarlar.etiket.yukseklikMm} mm · {kodTuru === 'qr' ? 'QR kod' : 'Code 128'}</p>
-        <label>Kod türü<select aria-label="Etiket kod türü" value={kodTuru} onChange={e => setKodTuru(e.target.value as EtiketKodTuru)}><option value="code128">Code 128 barkod</option><option value="qr">QR kod</option></select></label>
+        <Alan etiket="Kod türü"><Secim value={kodTuru} onChange={e => setKodTuru(e.target.value as EtiketKodTuru)} secenekler={[{ deger: 'code128', ad: 'Code 128 barkod' }, { deger: 'qr', ad: 'QR kod' }]} /></Alan>
         {secili.size>0 && <>
-          <div className="etiket-kuyruk-satirlari" aria-label="Etiket baskı kuyruğu">{kuyruk.satirlar.map(s=><div className="etiket-kuyruk-satiri" key={s.id}>
+          <ul className="etiket-kuyruk-satirlari" aria-label="Etiket baskı kuyruğu">{kuyruk.satirlar.map(s=><li className="etiket-kuyruk-satiri" key={s.id}>
             <span><strong>{s.urun?.ad??'Listede olmayan ürün'}</strong><small className="mono">{s.urun?.barkod??s.id}</small></span>
-            <label>Adet<input aria-label={`${s.urun?.ad??s.id} etiket adedi`} type="number" min={1} max={99} step={1} value={s.adet} disabled={baskiHazirlaniyor||!!yazdir} onChange={e=>{const adet=e.target.value;setAdetler(a=>({...a,[s.id]:adet}));}} /></label>
-            <button className="simge-dugme" aria-label={`${s.urun?.ad??s.id} etiketini kuyruktan çıkar`} disabled={baskiHazirlaniyor||!!yazdir} onClick={()=>kuyruktanCikar(s.id)}><Simge ad="sil" /></button>
-          </div>)}</div>
+            <Alan etiket="Adet"><Girdi sayisal="tam" aria-label={`${s.urun?.ad??s.id} etiket adedi`} value={s.adet} disabled={kuyrukKilitli} onChange={e=>{const adet=e.target.value;setAdetler(a=>({...a,[s.id]:adet}));}} /></Alan>
+            <Dugme tur="simge" simge="sil" className="tehlike" etiket={`${s.urun?.ad??s.id} etiketini kuyruktan çıkar`} disabled={kuyrukKilitli} onClick={()=>kuyruktanCikar(s.id)} />
+          </li>)}</ul>
           <p className="etiket-kuyruk-toplami" role="status">{secili.size} ürün · {kuyruk.hatalar.length?'Adetleri kontrol edin':`${kuyruk.toplam} etiket`}</p>
         </>}
-        {etiketHatalari.length>0 && <div className="uyari" role="alert">{etiketHatalari.map((h,i)=><p key={i}>{h}</p>)}</div>}
+        {etiketHatalari.length>0 && <Uyari>{etiketHatalari.map((h,i)=><p key={i}>{h}</p>)}</Uyari>}
         {secili.size ? (!etiketHatalari.length && <div className="etiket-onizleme" aria-label="Baskıya gidecek etiketler"><Etiketler urunler={kuyruk.etiketler} genislikMm={ayarlar.etiket.genislikMm} yukseklikMm={ayarlar.etiket.yukseklikMm} dukkan={ayarlar.dukkanAdi} dpi={ayarlar.etiket.dpi??203} kodTuru={kodTuru} /></div>) : <div className="etiket-bos">Listeden ürün seçin.<br />Barkodları burada göreceksiniz.</div>}
-        <button className="birincil" disabled={!kuyruk.toplam||etiketHatalari.length>0||!!urunler.hata||!urunler.veri||baskiHazirlaniyor||!!yazdir} onClick={()=>void etiketYazdir()}>{baskiHazirlaniyor?'Ürünler kontrol ediliyor…':yazdir?'Baskı hazırlanıyor…':`${kuyruk.toplam} etiketi yazdır`}</button>
+        <Dugme tur="birincil" disabled={!kuyruk.toplam||etiketHatalari.length>0||!!urunler.hata||!urunler.veri||kuyrukKilitli} onClick={()=>void etiketYazdir()}>{baskiHazirlaniyor?'Ürünler kontrol ediliyor…':yazdir?'Baskı hazırlanıyor…':`${kuyruk.toplam} etiketi yazdır`}</Dugme>
         <small>Tekrar baskı aynı barkodu kullanır. Etiket ölçüsünü <a href="#/ayarlar">Ayarlar</a> ekranından değiştirebilirsiniz.</small>
         <small>Baskı penceresini kapatmak kuyruğu silmez. Seçim aynı kullanıcı ve sekmede yenilemeden sonra 8 saat korunur; çıkışta temizlenir.</small>
       </aside>}

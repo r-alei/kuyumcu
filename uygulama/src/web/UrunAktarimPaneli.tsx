@@ -3,6 +3,7 @@ import { api, ApiHatasi } from './api';
 import type { AktarimOnizleme } from '../shared/urunAktarim';
 import { useKimlik } from './KimlikKapisi';
 import { hasYaz } from './ortak';
+import { Alan, Dugme, DugmeGrubu, Girdi, Onay, TabloKabi, Uyari } from './kit';
 interface Aktarim {satirlar:string[][];beklenenOzet:string;aciklama:string;acilisOnayi:true}
 function bekleyeniOku(anahtar:string):Aktarim|null {
   try {const k=JSON.parse(sessionStorage.getItem(anahtar)??'null');if(!k)return null;
@@ -48,17 +49,16 @@ export function UrunAktarimPaneli({yenile}:{yenile:()=>void}) {
   return <details className="panel urun-aktarim" open={bekleyen?true:undefined}>
     <summary>Excel / CSV aktarımı</summary>
     <p>Dükkânda zaten bulunan tekil ürünleri açılış stoğuna ekleyin. Her satır bir parçadır; alış maliyeti bilinmiyor olarak kalır. Toptancı alışlarını Mal alışı ekranından kaydedin.</p>
-    <div className="dugmeler"><button disabled={mesgul} onClick={()=>void indir('xlsx',true)}>Excel şablonu</button><button disabled={mesgul} onClick={()=>void indir('csv',true)}>CSV şablonu</button><button disabled={mesgul} onClick={()=>void indir('xlsx')}>Tüm tekil ürünler · Excel</button><button disabled={mesgul} onClick={()=>void indir('csv')}>Tüm tekil ürünler · CSV</button></div>
-    {hata&&<p className="uyari" role="alert">{hata}</p>}{sonuc&&<p role="status">{sonuc}</p>}
-    {bekleyen?<div className="uyari" role="alert">Önceki aktarımın sonucu henüz doğrulanamadı. <button disabled={mesgul} onClick={()=>void kaydet(bekleyen)}>Önceki aktarımın sonucunu kontrol et</button></div>:<>
-      <label className="aktarim-dosya">Ürün dosyası<input aria-label="Ürün aktarım dosyası" type="file" accept=".csv,.xlsx" disabled={mesgul} onChange={e=>{const f=e.target.files?.[0];if(f)void dosyaOku(f);e.target.value='';}} /></label>
-      <small>UTF-8 CSV veya tek sayfalı XLSX · En fazla 500 ürün / 1 MB · Boş barkod otomatik atanır.</small>
+    <DugmeGrubu><Dugme disabled={mesgul} onClick={()=>void indir('xlsx',true)}>Excel şablonu</Dugme><Dugme disabled={mesgul} onClick={()=>void indir('csv',true)}>CSV şablonu</Dugme><Dugme disabled={mesgul} onClick={()=>void indir('xlsx')}>Tüm tekil ürünler · Excel</Dugme><Dugme disabled={mesgul} onClick={()=>void indir('csv')}>Tüm tekil ürünler · CSV</Dugme></DugmeGrubu>
+    {hata&&<Uyari>{hata}</Uyari>}{sonuc&&<Uyari tur="basari">{sonuc}</Uyari>}
+    {bekleyen?<Uyari tur="dikkat" eylem={<Dugme disabled={mesgul} onClick={()=>void kaydet(bekleyen)}>Önceki aktarımın sonucunu kontrol et</Dugme>}>Önceki aktarımın sonucu henüz doğrulanamadı.</Uyari>:<>
+      <Alan etiket="Ürün dosyası" ipucu="UTF-8 CSV veya tek sayfalı XLSX · En fazla 500 ürün / 1 MB · Boş barkod otomatik atanır."><input className="aktarim-dosya" type="file" accept=".csv,.xlsx" disabled={mesgul} onChange={e=>{const f=e.target.files?.[0];if(f)void dosyaOku(f);e.target.value='';}} /></Alan>
       {p&&<>
         <p>{p.onizleme.satirlar.length} ürün · {p.onizleme.satirlar.filter(s=>s.hatalar.length).length} hatalı satır{p.onizleme.hazir?` · ${hasYaz(p.onizleme.toplamHas)}`:''}</p>
-        <div className="aktarim-onizleme"><table className="tablo"><thead><tr><th>Satır</th><th>Barkod / ürün</th><th>Grup</th><th>Gram / ayar</th><th>Fiyat yöntemi / değer</th><th>Has</th><th>Kontrol</th></tr></thead><tbody>{p.onizleme.satirlar.map(s=><tr key={s.satir}><td>{s.satir}</td><td>{s.barkod}<small>{s.ad}</small></td><td>{s.grupId??'Grupsuz'}</td><td>{s.gram} g · {s.ayar}</td><td>{s.yontem??'Grup varsayılanı'}<small>{s.deger??'Varsayılan'}</small></td><td>{s.has?hasYaz(s.has):'—'}</td><td>{s.hatalar.length?s.hatalar.join(' '):'Hazır'}</td></tr>)}</tbody></table></div>
-        <label>Aktarım açıklaması<input aria-label="Aktarım açıklaması" maxLength={500} value={aciklama} disabled={mesgul} onChange={e=>setAciklama(e.target.value)} /></label>
-        <label className="secenek"><input type="checkbox" checked={onay} disabled={mesgul||!p.onizleme.hazir} onChange={e=>setOnay(e.target.checked)} /> Bu ürünler dükkânda mevcut; birer adet açılış stoğu olarak eklenmesini onaylıyorum.</label>
-        <button className="birincil" disabled={mesgul||!p.onizleme.hazir||!onay||!aciklama.trim()} onClick={()=>void kaydet({satirlar:p.satirlar,beklenenOzet:p.onizleme.beklenenOzet,aciklama,acilisOnayi:true})}>Onaylanan {p.onizleme.satirlar.length} ürünü kaydet</button>
+        <TabloKabi etiket="Aktarım önizlemesi" className="aktarim-onizleme"><table className="tablo"><thead><tr><th>Satır</th><th>Barkod / ürün</th><th>Grup</th><th>Gram / ayar</th><th>Fiyat yöntemi / değer</th><th>Has</th><th>Kontrol</th></tr></thead><tbody>{p.onizleme.satirlar.map(s=><tr key={s.satir}><td>{s.satir}</td><td>{s.barkod}<small>{s.ad}</small></td><td>{s.grupId??'Grupsuz'}</td><td>{s.gram} g · {s.ayar}</td><td>{s.yontem??'Grup varsayılanı'}<small>{s.deger??'Varsayılan'}</small></td><td>{s.has?hasYaz(s.has):'—'}</td><td>{s.hatalar.length?s.hatalar.join(' '):'Hazır'}</td></tr>)}</tbody></table></TabloKabi>
+        <Alan etiket="Aktarım açıklaması"><Girdi maxLength={500} value={aciklama} disabled={mesgul} onChange={e=>setAciklama(e.target.value)} /></Alan>
+        <Onay etiket="Bu ürünler dükkânda mevcut; birer adet açılış stoğu olarak eklenmesini onaylıyorum." checked={onay} disabled={mesgul||!p.onizleme.hazir} onChange={e=>setOnay(e.target.checked)} />
+        <DugmeGrubu><Dugme tur="birincil" disabled={mesgul||!p.onizleme.hazir||!onay||!aciklama.trim()} onClick={()=>void kaydet({satirlar:p.satirlar,beklenenOzet:p.onizleme.beklenenOzet,aciklama,acilisOnayi:true})}>Onaylanan {p.onizleme.satirlar.length} ürünü kaydet</Dugme></DugmeGrubu>
       </>}
     </>}{mesgul&&<p role="status">İşleniyor…</p>}
   </details>;

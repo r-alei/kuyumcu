@@ -21,10 +21,12 @@ beforeEach(()=>{
 });
 afterEach(async()=>{await act(async()=>root.unmount());host.remove();await app.close();m.kapat();sessionStorage.clear();vi.unstubAllGlobals();});
 const ac=()=>act(async()=>root.render(createElement(App)));
+// Görünür etiketiyle (Alan) bağlı girdiyi bulur: erişilebilir ad = etiket metni.
+const alanGirdisi=(etiket:string)=>[...host.querySelectorAll('label')].find(l=>l.querySelector('.alan-etiket')?.textContent===etiket)!.querySelector<HTMLInputElement>('input')!;
 const satir=['','Önizlenen bilezik','bilezik','22','12,345','sabit','1500','1'];
 async function yukle(s:string[][]) {
   await act(async()=>{
-    const input=host.querySelector<HTMLInputElement>('[aria-label="Ürün aktarım dosyası"]')!;
+    const input=alanGirdisi('Ürün dosyası');
     Object.defineProperty(input,'files',{value:[new File([csvYaz([URUN_SUTUNLARI,...s])],'urunler.csv',{type:'text/csv'})],configurable:true});
     input.dispatchEvent(new Event('change',{bubbles:true}));
     await new Promise<void>(resolve=>setTimeout(resolve,50));
@@ -32,7 +34,7 @@ async function yukle(s:string[][]) {
 }
 async function onayla() {
   await act(async()=>{
-    const i=host.querySelector<HTMLInputElement>('[aria-label="Aktarım açıklaması"]')!;
+    const i=alanGirdisi('Aktarım açıklaması');
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(i,'Vitrin açılışı');i.dispatchEvent(new Event('input',{bubbles:true}));
     (host.querySelector('.urun-aktarim input[type="checkbox"]') as HTMLInputElement).click();
   });
