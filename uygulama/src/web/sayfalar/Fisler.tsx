@@ -1,5 +1,5 @@
+// Fişler: bütün işlemlerin listesi, ayrıntısı ve iptal (ters fiş). Görünüm: fisler.css.
 import { RenkliSimge, Simge, SimgeIslem } from '../Simge';
-// Fişler: bütün işlemlerin listesi, ayrıntısı ve iptal (ters fiş).
 import { Fragment, useState } from 'react';
 import { BIRIMLER, FIS_TURLERI, type Fis, type FisTur } from '../../shared/tipler';
 import { api } from '../api';
@@ -11,6 +11,7 @@ import type { OlcuDuzeltmesi } from '../../shared/urunOlcu';
 import { gramYaz, hasYaz } from '../ortak';
 import { FisCiktisi, SatisFisDetayi, satisFisOdemeBilgisi } from '../FisCiktisi';
 import { D } from '../../shared/sayi';
+import { AracSeridi, Alan, Dugme, Girdi, TabloKabi, Uyari, Yuzey } from '../kit';
 
 interface FisOzeti {
   degisimId?: string | null;
@@ -65,6 +66,7 @@ export function Fisler() {
     }
   }
 
+  const filtreVar = !!(tarih || bitis || fisNo);
   const tutar = (f: FisOzeti) => {
     if (f.tur === 'satis') return tlYaz(f.ozet.toplam);
     if (f.ozet.olcuDuzeltme) return `${hasYaz((f.ozet.olcuDuzeltme as OlcuDuzeltmesi).hasFark)} fark`;
@@ -79,21 +81,20 @@ export function Fisler() {
     <div className="muhasebe-sayfasi fisler-sayfasi">
       <Baslik baslik="Fişler" sag={<SimgeIslem ad="yenile" etiket="Yenile" onClick={liste.yenile} />} />
       <div className="bolum-rehberi"><RenkliSimge ad="fisler" ton="mavi" /><div><strong>İşlem geçmişi</strong><p>Satış, tahsilat, alış ve diğer kayıtları bulun. Ayrıntıdan hareketleri inceleyin; satış fişini açıp yazdırın.</p></div>{liste.veri && !liste.hata && <span className="rozet notr">{liste.veri.toplam} fiş</span>}</div>
-      <div className="liste-arac-cubugu" role="group" aria-label="Fiş filtreleri">
-        <label>Başlangıç <input aria-label="Fiş başlangıç tarihi" type="date" value={tarih} onChange={(e) => {setTarih(e.target.value);setSayfa(1);}} /></label>
-        <label>Bitiş <input aria-label="Fiş bitiş tarihi" type="date" value={bitis} onChange={(e) => {setBitis(e.target.value);setSayfa(1);}} /></label>
-        <label>Fiş no <input aria-label="Fiş numarası" inputMode="numeric" value={fisNo} onChange={e=>{if(/^\d{0,9}$/.test(e.target.value)){setFisNo(e.target.value.replace(/^0+/,''));setSayfa(1);}}} /></label>
-        {(tarih||bitis||fisNo) && <button onClick={() => {setTarih('');setBitis('');setFisNo('');setSayfa(1);}}>Filtreleri temizle</button>}
-      </div>
-      <section className="panel">
+      <AracSeridi etiket="Fiş filtreleri" sag={filtreVar && <Dugme tur="metin" onClick={() => {setTarih('');setBitis('');setFisNo('');setSayfa(1);}}>Filtreleri temizle</Dugme>}>
+        <Alan etiket="Başlangıç"><Girdi aria-label="Fiş başlangıç tarihi" type="date" value={tarih} onChange={(e) => {setTarih(e.target.value);setSayfa(1);}} /></Alan>
+        <Alan etiket="Bitiş"><Girdi aria-label="Fiş bitiş tarihi" type="date" value={bitis} onChange={(e) => {setBitis(e.target.value);setSayfa(1);}} /></Alan>
+        <Alan etiket="Fiş numarası"><Girdi aria-label="Fiş numarası" sayisal="tam" value={fisNo} onChange={e=>{if(/^\d{0,9}$/.test(e.target.value)){setFisNo(e.target.value.replace(/^0+/,''));setSayfa(1);}}} /></Alan>
+      </AracSeridi>
+      <Yuzey>
         {liste.hata ? (
-          <div className="uyari" role="alert"><p>{liste.hata}</p><button onClick={liste.yenile}>Tekrar dene</button></div>
+          <Uyari eylem={<Dugme onClick={liste.yenile}>Tekrar dene</Dugme>}>{liste.hata}</Uyari>
         ) : liste.veri === null ? (
           <p role="status">Fişler yükleniyor…</p>
         ) : !liste.veri.kayitlar.length ? (
           <Bos>Fiş yok.</Bos>
         ) : (
-          <div className="tablo-kaydir"><table className="tablo fis-tablosu">
+          <TabloKabi etiket="Fiş listesi"><table className="tablo fis-tablosu">
             <thead>
               <tr>
                 <th>No</th>
@@ -101,28 +102,30 @@ export function Fisler() {
                 <th>Cari / açıklama</th>
                 <th className="sag">Tutar</th>
                 <th className="sag">Ödeme · satış anı</th>
-                <th />
+                <th><span className="yalniz-okuyucu">İşlemler</span></th>
               </tr>
             </thead>
             <tbody>
-              {liste.veri.kayitlar.map((f) => (
+              {liste.veri.kayitlar.map((f) => {
+                const odeme = f.tur === 'satis' ? satisFisOdemeBilgisi(f) : null;
+                return (
                 <Fragment key={f.id}>
-                  <tr key={f.id} className={`tiklanir ${f.tersFisId ? 'soluk' : ''}`} onClick={() => setAcik(acik === f.id ? null : f.id)}>
-                    <td>
+                  <tr className={`tiklanir fis-satiri ${f.tersFisId ? 'soluk' : ''}`} onClick={() => setAcik(acik === f.id ? null : f.id)}>
+                    <td className="fis-no">
                       #{f.no}
                       <small>{zamanYaz(f.zaman)}</small>
                     </td>
-                    <td>
+                    <td className="fis-tur-hucre">
                       <span className={`fis-tur fis-tur-${f.tur}`}><Simge ad={FIS_SIMGELERI[f.tur]} />{FIS_TURLERI[f.tur]}</span>{f.degisimId && <small>Ürün değişimine bağlı</small>}
                       {f.tersFisId && <small className="kirmizi-yazi">İptal edildi</small>}
                     </td>
-                    <td>
+                    <td className="fis-kisi">
                       {f.ozet.musteri?.ad ?? f.cariAd ?? (f.tur === 'satis' ? 'Perakende' : '—')}
                       <small>{f.aciklama}</small>
                     </td>
-                    <td className="sag tutar">{tutar(f)}</td>
-                    <td className="sag">{f.tur === 'satis' ? <><span>{tlYaz(satisFisOdemeBilgisi(f).yeniOdemeTL)} alındı</span>{D(satisFisOdemeBilgisi(f).iadeKarsiligiTL).gt(0) && <small>{tlYaz(satisFisOdemeBilgisi(f).iadeKarsiligiTL)} iade karşılığı</small>}<small>{f.ozet.kalanYazilan ? `${miktarYaz(f.ozet.kalanYazilan.birim, D(f.ozet.kalanYazilan.miktar).abs().toString())} ${D(f.ozet.kalanYazilan.miktar).lt(0) ? 'müşteri alacağı' : 'kalan'}` : 'Kalan yok'}{D(String(f.ozet.paraUstu ?? '0')).gt(0) ? ` · ${tlYaz(f.ozet.paraUstu)} para üstü` : ''}</small></> : '—'}</td>
-                    <td className="sag">
+                    <td className="sag tutar fis-tutar" data-etiket="Tutar">{tutar(f)}</td>
+                    <td className="sag fis-odeme" data-etiket="Ödeme · satış anı">{odeme ? <><span>{tlYaz(odeme.yeniOdemeTL)} alındı</span>{D(odeme.iadeKarsiligiTL).gt(0) && <small>{tlYaz(odeme.iadeKarsiligiTL)} iade karşılığı</small>}<small>{f.ozet.kalanYazilan ? `${miktarYaz(f.ozet.kalanYazilan.birim, D(f.ozet.kalanYazilan.miktar).abs().toString())} ${D(f.ozet.kalanYazilan.miktar).lt(0) ? 'müşteri alacağı' : 'kalan'}` : 'Kalan yok'}{D(String(f.ozet.paraUstu ?? '0')).gt(0) ? ` · ${tlYaz(f.ozet.paraUstu)} para üstü` : ''}</small></> : '—'}</td>
+                    <td className="sag fis-islemler">
                       <div className="dugmeler">
                       <SimgeIslem ad="gor" etiket="Ayrıntı" onClick={e => { e.stopPropagation(); setAcik(acik === f.id ? null : f.id); }} aria-expanded={acik === f.id} />
                       {f.tur === 'satis' && <SimgeIslem ad="fisler" etiket="Fişi göster" disabled={ciktiYukleniyor} onClick={e => { e.stopPropagation(); void fisGoster(f.id); }} />}
@@ -139,10 +142,10 @@ export function Fisler() {
                     </td>
                   </tr>
                   {acik === f.id && detay.veri?.id === f.id && (
-                    <tr key={f.id + '-d'} className="detay-satir">
+                    <tr className="detay-satir">
                       <td colSpan={6}>
                         <SatisFisDetayi fis={detay.veri} />
-                        <div className="iki-kolon">
+                        <div className="iki-kolon fis-hareketleri">
                           <div>
                             <h3>Defter hareketleri</h3>
                             {detay.veri.hareketler.length ? (
@@ -191,12 +194,13 @@ export function Fisler() {
                     </tr>
                   )}
                 </Fragment>
-              ))}
+                );
+              })}
             </tbody>
-          </table></div>
+          </table></TabloKabi>
         )}
-        {liste.veri && <div className="liste-sayfalama" aria-label="Fiş sayfaları"><span>{liste.veri.toplam} fiş · Sayfa {liste.veri.sayfa} / {liste.veri.sayfaAdedi}</span><button disabled={liste.veri.sayfa<=1} onClick={()=>{setSayfa(liste.veri!.sayfa-1);setAcik(null);}}>Önceki</button><button disabled={liste.veri.sayfa>=liste.veri.sayfaAdedi} onClick={()=>{setSayfa(liste.veri!.sayfa+1);setAcik(null);}}>Sonraki</button></div>}
-      </section>
+        {liste.veri && <div className="liste-sayfalama" aria-label="Fiş sayfaları"><span>{liste.veri.toplam} fiş · Sayfa {liste.veri.sayfa} / {liste.veri.sayfaAdedi}</span><Dugme disabled={liste.veri.sayfa<=1} onClick={()=>{setSayfa(liste.veri!.sayfa-1);setAcik(null);}}>Önceki</Dugme><Dugme disabled={liste.veri.sayfa>=liste.veri.sayfaAdedi} onClick={()=>{setSayfa(liste.veri!.sayfa+1);setAcik(null);}}>Sonraki</Dugme></div>}
+      </Yuzey>
       {ciktiFis && <FisCiktisi fis={ciktiFis} onKapat={() => setCiktiFis(null)} />}
     </div>
   );

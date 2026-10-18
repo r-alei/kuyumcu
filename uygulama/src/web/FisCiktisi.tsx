@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+// Satış fişi önizlemesi (kitin Pencere'si) ve fiş geçmişindeki satış ödeme özeti.
+// Baskı fisYazdir.ts ile ayrı iframe belgesinde, kendi A5 stiliyle yapılır; fis.css yalnız ekran görünümüdür.
+import { useRef, useState } from 'react';
 import { BIRIMLER, type BirimKod, type Fis } from '../shared/tipler';
 import { D } from '../shared/sayi';
 import { miktarYaz, tlYaz, zamanYaz } from './ortak';
 import { fisYazdir } from './fisYazdir';
+import { Dugme, Pencere, Uyari } from './kit';
 import './fis.css';
 
 type SatisSatiri = { ad: string; barkod: string; miktar: string; birimFiyat: string; tutar: string };
@@ -80,40 +82,32 @@ export function SatisFisDetayi({ fis }: { fis: Fis }) {
 }
 
 export function FisCiktisi({ fis, onKapat }: { fis: Fis; onKapat: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null), icerik = useRef<HTMLElement>(null);
+  const icerik = useRef<HTMLElement>(null);
   const [hata, setHata] = useState('');
-  useEffect(() => {
-    const p = dialog.current;
-    if (!p) return;
-    const oncekiOdak = document.activeElement as HTMLElement | null;
-    const oncekiKaydirma = document.body.style.overflow;
-    p.showModal();
-    document.body.style.overflow = 'hidden';
-    return () => { if (p.open) p.close(); document.body.style.overflow = oncekiKaydirma; oncekiOdak?.focus(); };
-  }, []);
   if (fis.tur !== 'satis') return null;
   const o = satisOzet(fis);
   const kalan = kalanBilgisi(o.kalanYazilan);
-  return createPortal(<dialog ref={dialog} className="fis-cikti-penceresi" aria-labelledby="fis-cikti-basligi" onCancel={e => { e.preventDefault(); onKapat(); }}>
-    <header className="fis-cikti-baslik"><h2 id="fis-cikti-basligi">İşlem fişi #{fis.no}</h2><button onClick={onKapat} aria-label="Fiş önizlemesini kapat">Kapat</button></header>
-    <div className="fis-cikti-govde">
-      <article ref={icerik} className="fis-kagit">
-        <header className="fis-kunye"><div><h2>{String(fis.ozet.dukkanAdi ?? 'Kuyumcu')}</h2><p>Mağaza işlem fişi</p></div><div className="fis-kunye-no"><strong>Fiş #{fis.no}</strong><span>{zamanYaz(fis.zaman)}</span></div></header>
-        {fis.tersFisId && <p className="fis-iptal">İPTAL EDİLDİ</p>}
-        <p><strong>Müşteri:</strong> {o.musteri?.ad ?? (fis.cariId ? `Cari ${fis.cariId}` : 'Perakende müşteri')}{o.musteri?.telefon ? ` · ${o.musteri.telefon}` : ''}</p>
-        <table className="fis-kalemler"><thead><tr><th>Ürün</th><th className="sag">Adet</th><th className="sag">Birim fiyat</th><th className="sag">Tutar</th></tr></thead><tbody>{o.satirlar.map((s, i) => <tr key={i}><td>{s.ad}<small>{s.barkod}</small></td><td className="sag">{s.miktar}</td><td className="sag">{tlYaz(s.birimFiyat)}</td><td className="sag">{tlYaz(s.tutar)}</td></tr>)}</tbody></table>
-        <h3>{D(o.iadeKarsiligiTL).gt(0) ? 'Ödeme / değişim karşılığı' : 'Alınan ödemeler'}</h3><OdemeKalemleri fis={fis} />
-        <div className="fis-toplamlar">
-          <div className="fis-toplam-satiri"><span>Satış toplamı</span><strong>{tlYaz(String(fis.ozet.toplam))}</strong></div>
-          <div className="fis-toplam-satiri"><span>Alınan ödeme</span><strong>{tlYaz(o.yeniOdemeTL)}</strong></div>
-          {D(String(fis.ozet.paraUstu ?? '0')).gt(0) && <div className="fis-toplam-satiri"><span>Verilen para üstü</span><strong>{tlYaz(String(fis.ozet.paraUstu))}</strong></div>}
-          <div className="fis-toplam-satiri"><span>{kalan.etiket}</span><strong>{kalan.tutar}</strong></div>
-        </div>
-        {o.kalanYazilan && <p className="fis-bilgi">{BIRIMLER[o.kalanYazilan.birim].ad} {kalan.alacak ? 'müşteri alacağı' : 'borcu'} cari hesabına kaydedildi. Sonraki işlemler bu fişin satış anındaki tutarlarını değiştirmez.</p>}
-        {!!fis.aciklama && <><h3>İşlem notu</h3><p className="fis-not">{fis.aciklama}</p></>}
-        <p className="fis-belge-aciklamasi">Bu belge mağaza içi işlem kaydıdır; fatura veya mali yazar kasa fişi yerine geçmez.</p>
-      </article>
-    </div>
-    <footer className="fis-cikti-alt">{hata && <p role="alert" className="uyari">{hata}</p>}<button className="birincil" onClick={() => { try { fisYazdir(icerik.current!, `İşlem fişi #${fis.no}`); setHata(''); } catch { setHata('Baskı penceresi açılamadı. Fiş kaydedildi; tekrar deneyebilirsiniz.'); } }}>Yazdır / PDF kaydet</button></footer>
-  </dialog>, document.body);
+  const yazdir = () => { try { fisYazdir(icerik.current!, `İşlem fişi #${fis.no}`); setHata(''); } catch { setHata('Baskı penceresi açılamadı. Fiş kaydedildi; tekrar deneyebilirsiniz.'); } };
+  return <Pencere acik baslik={`İşlem fişi #${fis.no}`} onKapat={onKapat} className="fis-cikti-penceresi" alt={<>
+    {hata && <div className="fis-cikti-hata"><Uyari>{hata}</Uyari></div>}
+    <Dugme onClick={onKapat} aria-label="Fiş önizlemesini kapat">Kapat</Dugme>
+    <Dugme tur="birincil" simge="fisler" onClick={yazdir}>Yazdır / PDF kaydet</Dugme>
+  </>}>
+    <article ref={icerik} className="fis-kagit">
+      <header className="fis-kunye"><div><h2>{String(fis.ozet.dukkanAdi ?? 'Kuyumcu')}</h2><p>Mağaza işlem fişi</p></div><div className="fis-kunye-no"><strong>Fiş #{fis.no}</strong><span>{zamanYaz(fis.zaman)}</span></div></header>
+      {fis.tersFisId && <p className="fis-iptal">İPTAL EDİLDİ</p>}
+      <p><strong>Müşteri:</strong> {o.musteri?.ad ?? (fis.cariId ? `Cari ${fis.cariId}` : 'Perakende müşteri')}{o.musteri?.telefon ? ` · ${o.musteri.telefon}` : ''}</p>
+      <table className="fis-kalemler"><thead><tr><th>Ürün</th><th className="sag">Adet</th><th className="sag">Birim fiyat</th><th className="sag">Tutar</th></tr></thead><tbody>{o.satirlar.map((s, i) => <tr key={i}><td>{s.ad}<small>{s.barkod}</small></td><td className="sag">{s.miktar}</td><td className="sag">{tlYaz(s.birimFiyat)}</td><td className="sag">{tlYaz(s.tutar)}</td></tr>)}</tbody></table>
+      <h3>{D(o.iadeKarsiligiTL).gt(0) ? 'Ödeme / değişim karşılığı' : 'Alınan ödemeler'}</h3><OdemeKalemleri fis={fis} />
+      <div className="fis-toplamlar">
+        <div className="fis-toplam-satiri"><span>Satış toplamı</span><strong>{tlYaz(String(fis.ozet.toplam))}</strong></div>
+        <div className="fis-toplam-satiri"><span>Alınan ödeme</span><strong>{tlYaz(o.yeniOdemeTL)}</strong></div>
+        {D(String(fis.ozet.paraUstu ?? '0')).gt(0) && <div className="fis-toplam-satiri"><span>Verilen para üstü</span><strong>{tlYaz(String(fis.ozet.paraUstu))}</strong></div>}
+        <div className="fis-toplam-satiri"><span>{kalan.etiket}</span><strong>{kalan.tutar}</strong></div>
+      </div>
+      {o.kalanYazilan && <p className="fis-bilgi">{BIRIMLER[o.kalanYazilan.birim].ad} {kalan.alacak ? 'müşteri alacağı' : 'borcu'} cari hesabına kaydedildi. Sonraki işlemler bu fişin satış anındaki tutarlarını değiştirmez.</p>}
+      {!!fis.aciklama && <><h3>İşlem notu</h3><p className="fis-not">{fis.aciklama}</p></>}
+      <p className="fis-belge-aciklamasi">Bu belge mağaza içi işlem kaydıdır; fatura veya mali yazar kasa fişi yerine geçmez.</p>
+    </article>
+  </Pencere>;
 }
