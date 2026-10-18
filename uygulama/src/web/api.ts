@@ -85,6 +85,11 @@ export interface KaynakDurumu {
   baglanti?: 'baglaniyor' | 'bagli' | 'yeniden-baglaniyor' | 'kapali';
   katsayiZamani?: string | null;
   katsayiHatasi?: string | null;
+  /**
+   * Canlı yayın piyasa kapalı (kapanış) görüntüsü veriyorsa `kapali: true` ve kapanışın
+   * kaynak zamanı (ISO). Üst şerit/Kurlar etiketi `kapanisEtiketi(kapanis)` ile yazar.
+   */
+  piyasa?: { kapali: boolean; kapanis: string | null };
   sonDeneme: string | null;
   sonBasari: string | null;
   hata: string | null;

@@ -2,7 +2,8 @@
 import { kaynakCsvCevir, type KaynakSonucu } from '../shared/kurCsv';
 import { BINGOLDER_URL, BINGOLDER_KAYNAK, bingolderCsvCevir } from '../shared/bingolder';
 import { D, hata } from '../shared/sayi';
-import type { KurKaynagiAyari } from '../shared/tipler';
+import type { KurKaynagiAyari, KurKod } from '../shared/tipler';
+import { ELLE_KAPANIS_KAYNAK, ELLE_KAYNAK, kapanisKaynagiMi } from '../shared/kur';
 import type { Magaza } from './magaza';
 import { dovizCek, dovizDurumu } from './doviz';
 import { SARRAFIYE_TABLO_URL } from '../shared/sarrafiye';
@@ -19,6 +20,11 @@ export interface KaynakDurumu {
   baglanti?: 'baglaniyor' | 'bagli' | 'yeniden-baglaniyor' | 'kapali';
   katsayiZamani?: string | null;
   katsayiHatasi?: string | null;
+  /**
+   * Canlı yayın piyasa kapalı (kapanış) görüntüsü veriyorsa `kapali: true` ve kapanışın
+   * kaynak zamanı (ISO). Üst şerit/Kurlar etiketi `kapanisEtiketi(kapanis)` ile yazar.
+   */
+  piyasa?: { kapali: boolean; kapanis: string | null };
 }
 
 export const kaynakDurumu: KaynakDurumu = { sonDeneme: null, sonBasari: null, hata: null, satirlar: [], guncellenen: [] };
@@ -51,8 +57,30 @@ export function sarrafiyeCanliDurdur(): void {
 /** Ayar kaydı sonrası eski yayını hemen bırak; yeni kaynak için fiyat gelmesini bekle. */
 export function kurAyariDegisti(magaza: Magaza): void {
   sarrafiyeCanliDurdur();
-  Object.assign(kaynakDurumu, { sonDeneme: null, sonBasari: null, hata: null, satirlar: [], duyuru: undefined, guncellenen: [], baglanti: undefined, katsayiZamani: null, katsayiHatasi: null });
+  Object.assign(kaynakDurumu, { sonDeneme: null, sonBasari: null, hata: null, satirlar: [], duyuru: undefined, guncellenen: [], baglanti: undefined, katsayiZamani: null, katsayiHatasi: null, piyasa: undefined });
   if (magaza.ayarlar().kurKaynagi.tur === 'sarrafiye') sarrafiyeCanliBaslat(magaza, () => true);
+}
+
+/**
+ * Kurlar ekranından elle giriş/düzeltme; her kaynak modunda çalışır.
+ * Canlı Bingöl seçiliyken ve piyasa kapalıyken (kapanış fiyatı geçerliyken) girilen
+ * altın fiyatı "Elle düzeltme · Piyasa kapalı" olarak kaydedilir ve kapanış gibi 72
+ * saate kadar satışta kabul edilir. Aksi hâlde normal "Elle giriş" (kurMaxDakika).
+ * Her iki durumda da kendisinden daha yeni kaynak zamanlı canlı fiyat gelince
+ * canlı fiyat elle düzeltmenin yerine geçer (sarrafiyeCanli.ts).
+ */
+export function elleKurKaydet(magaza: Magaza, liste: { kod: string; alis: unknown; satis: unknown }[]) {
+  const ayar = magaza.ayarlar().kurKaynagi, mevcut = magaza.kurlar();
+  const kaynaklar: Partial<Record<KurKod, string>> = {};
+  if (ayar.tur === 'sarrafiye' && Array.isArray(liste)) {
+    for (const k of liste) {
+      const kod = k?.kod as KurKod;
+      // Ayrı döviz kaynağı (TCMB/Trunçgil) seçiliyse USD/EUR canlı Bingöl yayınından gelmez.
+      if ((kod === 'USD' || kod === 'EUR') && (ayar.doviz === 'tcmb' || ayar.doviz === 'truncgil')) continue;
+      if (kaynakDurumu.piyasa?.kapali || kapanisKaynagiMi(mevcut[kod]?.kaynak)) kaynaklar[kod] = ELLE_KAPANIS_KAYNAK;
+    }
+  }
+  return magaza.kurKaydet(liste, ELLE_KAYNAK, undefined, { kaynaklar });
 }
 
 /**

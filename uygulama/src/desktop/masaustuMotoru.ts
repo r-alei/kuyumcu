@@ -6,6 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import { uygulamaKur } from '../server/app';
 import { Magaza } from '../server/magaza';
 import { Yedekler } from '../server/yedek';
+import { kurAyariDegisti, sarrafiyeCanliDurdur } from '../server/kurKaynagi';
 import { IsHatasi } from '../shared/sayi';
 
 export const MASAUSTU_CSP =
@@ -105,6 +106,8 @@ export class MasaustuMotoru {
         gunluk: false,
         yedekler,
         kimlik: true,
+        // Ayarlar'da kur kaynağı değişince eski yayın bırakılır, yeni adaptör hemen başlar.
+        kurAyariDegisti: () => kurAyariDegisti(magaza),
       });
       this.app = app;
 
@@ -141,6 +144,8 @@ export class MasaustuMotoru {
   }
 
   async kapat(): Promise<void> {
+    // Ayar değişikliğiyle açılmış canlı kur bağlantısı kapanan veritabanına yazmasın.
+    if (this.magaza) sarrafiyeCanliDurdur();
     if (this.yedekDurdur) {
       const durdur = this.yedekDurdur;
       this.yedekDurdur = null;
