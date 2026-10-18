@@ -1,17 +1,27 @@
-import { RenkliSimge } from '../Simge';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { D, sayi } from '../../shared/sayi';
 import { BIRIMLER, FIYAT_YONTEMLERI, type Cari, type Fis, type FiyatYontemi, type UrunDurumlu } from '../../shared/tipler';
 import type { MalAlisGirdisi, MalAlisKalemi } from '../../shared/malAlisi';
 import { api } from '../api';
 import { HesapSecimi } from '../HesapSecimi';
-import { Alan, Baslik, Ekli, FormBolumu, Secenekler, gramYaz, miktarYaz, tlYaz, useBildirim, useDurum, useVeri } from '../ortak';
+import { Baslik, gramYaz, miktarYaz, tlYaz, useBildirim, useDurum, useVeri } from '../ortak';
+import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Onay, Secim, TabloKabi, Uyari, Yuzey } from '../kit';
 import { Simge } from '../Simge';
 
 type Satir = MalAlisKalemi & { anahtar: string };
 const yeniSatir = (): Satir => ({ anahtar: crypto.randomUUID(), ad: '', barkod: '', grupId: 'bilezik', ayar: '22', gram: '', yontem: null, deger: null, bedel: '', iscilik: '0' });
 const oku = (v: string | undefined | null) => { try { return sayi(v ?? '', 'Önizleme'); } catch { return D(0); } };
 const BIRIM_SECENEKLERI = (['TRY', 'USD', 'EUR', 'HAS'] as const).map(b => ({ deger: b, ad: b === 'TRY' ? 'TL' : b === 'HAS' ? 'Has' : BIRIMLER[b].kisa }));
+const YONTEM_SECENEKLERI = Object.entries(FIYAT_YONTEMLERI).map(([deger, ad]) => ({ deger, ad }));
+
+/** Kısa seçimler (birim, kasa/banka, kalem türü) parmakla seçilebilen radyo sırası olarak. */
+function Radyolar<T extends string>({ etiket, ad, deger, secenekler, onChange }: {
+  etiket: string; ad: string; deger: T; secenekler: readonly { deger: T; ad: ReactNode; pasif?: boolean }[]; onChange: (v: T) => void;
+}) {
+  return <div className="alis-radyolar" role="radiogroup" aria-label={etiket}>
+    {secenekler.map(s => <Onay key={s.deger} radyo name={ad} etiket={s.ad} value={s.deger} checked={deger === s.deger} disabled={s.pasif} onChange={() => onChange(s.deger)} />)}
+  </div>;
+}
 
 export function MalAlisi() {
   const { durum } = useDurum(); const bildir = useBildirim();
@@ -34,6 +44,7 @@ export function MalAlisi() {
   const partiBul = (id?: string) => partiler.find(u => u.id === id);
   const kisa = BIRIMLER[birim].kisa;
   const ek = birim === 'TRY' ? '₺' : kisa;
+  const ayarSecenekleri = ayarlar.ayarlar.map(a => ({ deger: a.ayar, ad: `${a.ayar} ayar` }));
 
   const malToplam = satirlar.reduce((a, k) => a.plus(oku(k.bedel)), D(0));
   const iscilikToplam = satirlar.reduce((a, k) => a.plus(oku(k.iscilik)), D(0));
@@ -80,165 +91,151 @@ export function MalAlisi() {
     finally { setPartiMesgul(false); }
   }
 
-  return <div className="muhasebe-sayfasi malalisi-sayfasi">
+  const kaydetMetni = mesgul ? 'Kaydediliyor…' : 'Mal alışını kaydet';
+
+  return <div className="malalisi-sayfasi">
     <Baslik baslik="Mal alışı" />
 
-    {sonuc && <section className="form-bolumu basari-panel" role="status">
-      <div className="alis-sonuc"><Simge ad="tik" />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <h2 style={{ margin: '2px 0 6px' }}>Mal alışı #{sonuc.no} kaydedildi</h2>
-          <p className="aciklama" style={{ marginBottom: 12 }}>TL alış maliyeti <strong>{tlYaz(String(sonuc.ozet.toplamTL))}</strong> · <a href="#/urunler">Ürünleri ve etiketleri aç</a> · <a href="#/fisler">Fişleri aç</a></p>
+    {sonuc && <div role="status">
+      <Yuzey className="basari-panel alis-sonuc" baslik={`Mal alışı #${sonuc.no} kaydedildi`}
+        sag={<Dugme tur="simge" simge="kapat" etiket="Kayıt sonucunu kapat" onClick={() => setSonuc(null)} />}>
+        <p className="alis-sonuc-ozet">TL alış maliyeti <strong>{tlYaz(String(sonuc.ozet.toplamTL))}</strong> · <a href="#/urunler">Ürünleri ve etiketleri aç</a> · <a href="#/fisler">Fişleri aç</a></p>
+        <TabloKabi etiket="Kaydedilen ürünler">
           <table className="tablo"><thead><tr><th>Barkod</th><th>Ürün</th><th className="sag">Alış maliyeti</th></tr></thead><tbody>
             {(sonuc.ozet.satirlar as { urunId: string; barkod: string; ad: string; toplamTL: string }[]).map(k => <tr key={k.urunId}><td className="mono">{k.barkod}</td><td>{k.ad}</td><td className="sag tutar">{tlYaz(k.toplamTL)}</td></tr>)}
           </tbody></table>
-        </div>
-        <button type="button" className="simge-dugme" aria-label="Kapat" onClick={() => setSonuc(null)}>×</button>
-      </div>
-    </section>}
+        </TabloKabi>
+      </Yuzey>
+    </div>}
 
-    <form onSubmit={kaydet}><fieldset disabled={mesgul} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+    <form onSubmit={kaydet}><Kume pasif={mesgul}>
       <div className="alis-duzen">
-        <div>
-          <FormBolumu simge={<RenkliSimge ad="cariler" ton="mavi" />} no={1} baslik="Tedarikçi ve belge" aciklama="Borç, seçtiğiniz birimde tedarikçinin defterine yazılır.">
-            <div className="form-izgara">
-              <Alan etiket="Tedarikçi" genis ipucu={!cariler.hata && cariler.veri && !tedarikciler.length ? <>Önce <a href="#/cariler">Cariler</a> bölümünde toptancı kartı oluşturun.</> : undefined}>
-                <select required value={cariId} onChange={e => setCariId(e.target.value)}>
-                  <option value="">Toptancı seçin…</option>
-                  {tedarikciler.map(c => <option key={c.id} value={c.id}>{c.ad}</option>)}
-                </select>
+        <div className="alis-form">
+          <Yuzey baslik="Tedarikçi ve belge">
+            <FormIzgarasi sutun={2}>
+              <Alan etiket="Tedarikçi" ipucu={!cariler.hata && cariler.veri && !tedarikciler.length ? <>Önce <a href="#/cariler">Cariler</a> bölümünde toptancı kartı oluşturun.</> : undefined}>
+                <Secim required value={cariId} onChange={e => setCariId(e.target.value)} bos="Toptancı seçin…" secenekler={tedarikciler.map(c => ({ deger: c.id, ad: c.ad }))} />
               </Alan>
-              <Alan etiket="Alış ve borç birimi" genis etiketsiz>
-                <Secenekler etiket="Alış ve borç birimi" deger={birim} secenekler={BIRIM_SECENEKLERI} onChange={b => { setOdemeHesapId(undefined); setBirim(b); setOdeme('0'); if (b === 'HAS') setOdemeYontemi('nakit'); }} />
+              <Alan etiket="Alış ve borç birimi" etiketsiz>
+                <Radyolar etiket="Alış ve borç birimi" ad="alis-birim" deger={birim} secenekler={BIRIM_SECENEKLERI} onChange={b => { setOdemeHesapId(undefined); setBirim(b); setOdeme('0'); if (b === 'HAS') setOdemeYontemi('nakit'); }} />
               </Alan>
-              <Alan etiket="Açıklama" genis>
-                <input required maxLength={500} value={aciklama} onChange={e => setAciklama(e.target.value)} placeholder="Örn. Ekim vitrin alışı" />
+              <Alan etiket="Açıklama">
+                <Girdi required maxLength={500} value={aciklama} onChange={e => setAciklama(e.target.value)} placeholder="Örn. Ekim vitrin alışı" />
               </Alan>
-              <Alan etiket="Tedarikçi belge no" istege genis>
-                <input maxLength={500} value={belgeNo} onChange={e => setBelgeNo(e.target.value)} placeholder="İrsaliye veya fatura no" />
+              <Alan etiket="Tedarikçi belge no" istege>
+                <Girdi maxLength={500} value={belgeNo} onChange={e => setBelgeNo(e.target.value)} placeholder="İrsaliye veya fatura no" />
               </Alan>
-            </div>
-            {cariler.hata && <p className="uyari">{cariler.hata}</p>}
-            {birim !== 'TRY' && <p className="form-not"><Simge ad="bilgi" />Maliyet, alış anındaki geçerli satış kuruyla TL’ye çevrilir; borç {BIRIMLER[birim].ad.toLocaleLowerCase('tr')} olarak kalır.</p>}
-          </FormBolumu>
+            </FormIzgarasi>
+            {cariler.hata && <Uyari>{cariler.hata}</Uyari>}
+            {birim !== 'TRY' && <Uyari tur="bilgi">Maliyet, alış anındaki geçerli satış kuruyla TL’ye çevrilir; borç {BIRIMLER[birim].ad.toLocaleLowerCase('tr')} olarak kalır.</Uyari>}
+          </Yuzey>
 
-          <FormBolumu simge={<RenkliSimge ad="urunler" />} no={2} baslik="Alınan ürünler" aciklama="Bedel ve işçilik satırın toplamıdır. Barkod boş bırakılırsa otomatik verilir."
-            sag={<span className="ipucu">{satirlar.length} kalem</span>}>
+          <Yuzey baslik="Alınan ürünler" sag={<span className="ipucu">{satirlar.length} kalem</span>}>
             {satirlar.map((k, i) => {
               const partiMi = k.stokUrunId !== undefined;
               const parti = partiBul(k.stokUrunId);
               const satirToplam = oku(k.bedel).plus(oku(k.iscilik));
               return <div className="kalem" key={k.anahtar}>
-                <span className="kalem-no">{i + 1}</span>
-                <div>
-                  <div className="kalem-ust">
-                    <Secenekler kucuk etiket={`${i + 1}. kalem türü`} deger={partiMi ? 'parti' : 'yeni'} onChange={t => kaynakDegistir(k, t)}
-                      secenekler={[{ deger: 'yeni', ad: 'Yeni tekil ürün' }, { deger: 'parti', ad: 'Stoktaki parti', pasif: !partiler.length }]} />
-                    <div className="kalem-tutar">Satır toplamı<strong>{miktarYaz(birim, satirToplam.toString())}</strong></div>
-                    <button type="button" className="simge-dugme" aria-label={`${i + 1}. kalemi kaldır`} title="Kalemi kaldır" disabled={satirlar.length === 1 || mesgul} onClick={() => setSatirlar(s => s.filter(x => x.anahtar !== k.anahtar))}><Simge ad="sil" /></button>
-                  </div>
-                  <div className="kalem-alanlar">
-                    {partiMi ? <>
-                      <div className="k6"><Alan etiket="Stok partisi">
-                        <select required value={k.stokUrunId ?? ''} onChange={e => partiSec(k, e.target.value)}>
-                          <option value="">Parti seçin…</option>
-                          {partiler.map(u => <option key={u.id} value={u.id}>{u.ad}</option>)}
-                        </select>
-                      </Alan></div>
-                      <div className="k6"><Alan etiket={parti?.tur === 'adet' ? 'Miktar (adet)' : 'Miktar (gram)'}>
-                        <Ekli ek={parti?.tur === 'adet' ? 'adet' : 'g'}><input required inputMode="decimal" value={k.miktar ?? '1'} onChange={e => degistir(k.anahtar, { miktar: e.target.value })} /></Ekli>
-                      </Alan></div>
-                    </> : <>
-                      <div className="k6"><Alan etiket="Ürün adı">
-                        <input required maxLength={100} value={k.ad} onChange={e => degistir(k.anahtar, { ad: e.target.value })} placeholder="Örn. 22 ayar burma bilezik" />
-                      </Alan></div>
-                      <div className="k3"><Alan etiket="Barkod" istege>
-                        <input className="mono" maxLength={32} value={k.barkod} onChange={e => degistir(k.anahtar, { barkod: e.target.value })} placeholder="Otomatik" />
-                      </Alan></div>
-                      <div className="k3"><Alan etiket="Ürün grubu">
-                        <select value={k.grupId ?? ''} onChange={e => degistir(k.anahtar, { grupId: e.target.value || null })}>
-                          <option value="">Grupsuz</option>
-                          {ayarlar.gruplar.map(g => <option key={g.id} value={g.id}>{g.ad}</option>)}
-                        </select>
-                      </Alan></div>
-                      <div className="k3"><Alan etiket="Ayar">
-                        <select value={k.ayar} onChange={e => degistir(k.anahtar, { ayar: e.target.value })}>
-                          {ayarlar.ayarlar.map(a => <option key={a.ayar} value={a.ayar}>{a.ayar} ayar</option>)}
-                        </select>
-                      </Alan></div>
-                      <div className="k3"><Alan etiket="Gram">
-                        <Ekli ek="g"><input required inputMode="decimal" value={k.gram} onChange={e => degistir(k.anahtar, { gram: e.target.value })} placeholder="0,00" /></Ekli>
-                      </Alan></div>
-                    </>}
-                    <div className={partiMi ? 'k6' : 'k3'}><Alan etiket="Mal bedeli">
-                      <Ekli ek={ek}><input required inputMode="decimal" value={k.bedel} onChange={e => degistir(k.anahtar, { bedel: e.target.value })} placeholder="0,00" /></Ekli>
-                    </Alan></div>
-                    <div className={partiMi ? 'k6' : 'k3'}><Alan etiket="İşçilik">
-                      <Ekli ek={ek}><input required inputMode="decimal" value={k.iscilik} onChange={e => degistir(k.anahtar, { iscilik: e.target.value })} placeholder="0,00" /></Ekli>
-                    </Alan></div>
-                    {!partiMi && <details className="kalem-fiyat" open={!!k.yontem || !!k.deger}>
-                      <summary>Satış fiyatını bu ürüne özel belirle</summary>
-                      <div className="kalem-alanlar">
-                        <div className="k6"><Alan etiket="Satış yöntemi">
-                          <select value={k.yontem ?? ''} onChange={e => degistir(k.anahtar, { yontem: e.target.value ? e.target.value as FiyatYontemi : null })}>
-                            <option value="">Grubun yöntemini kullan</option>
-                            {Object.entries(FIYAT_YONTEMLERI).map(([y, ad]) => <option key={y} value={y}>{ad}</option>)}
-                          </select>
-                        </Alan></div>
-                        <div className="k6"><Alan etiket="Satış değeri" istege={k.yontem !== 'sabit'}>
-                          <input required={k.yontem === 'sabit'} inputMode="decimal" value={k.deger ?? ''} onChange={e => degistir(k.anahtar, { deger: e.target.value || null })} placeholder="Yönteme göre milyem, oran veya tutar" />
-                        </Alan></div>
-                      </div>
-                    </details>}
-                  </div>
+                <div className="kalem-ust">
+                  <span className="kalem-no">{i + 1}</span>
+                  <Radyolar etiket={`${i + 1}. kalem türü`} ad={`kalem-tur-${k.anahtar}`} deger={partiMi ? 'parti' : 'yeni'} onChange={t => kaynakDegistir(k, t)}
+                    secenekler={[{ deger: 'yeni', ad: 'Yeni tekil ürün' }, { deger: 'parti', ad: 'Stoktaki parti', pasif: !partiler.length }]} />
+                  <div className="kalem-tutar">Satır toplamı<strong>{miktarYaz(birim, satirToplam.toString())}</strong></div>
+                  <Dugme tur="simge" simge="sil" className="tehlike" etiket={`${i + 1}. kalemi kaldır`} disabled={satirlar.length === 1 || mesgul} onClick={() => setSatirlar(s => s.filter(x => x.anahtar !== k.anahtar))} />
                 </div>
+                <FormIzgarasi sutun={4}>
+                  {partiMi ? <>
+                    <Alan etiket="Stok partisi">
+                      <Secim required value={k.stokUrunId ?? ''} onChange={e => partiSec(k, e.target.value)} bos="Parti seçin…" secenekler={partiler.map(u => ({ deger: u.id, ad: u.ad }))} />
+                    </Alan>
+                    <Alan etiket={parti?.tur === 'adet' ? 'Miktar (adet)' : 'Miktar (gram)'}>
+                      <Girdi required sayisal="ondalik" ek={parti?.tur === 'adet' ? 'adet' : 'g'} value={k.miktar ?? '1'} onChange={e => degistir(k.anahtar, { miktar: e.target.value })} />
+                    </Alan>
+                  </> : <>
+                    <Alan etiket="Ürün adı" genis>
+                      <Girdi required maxLength={100} value={k.ad} onChange={e => degistir(k.anahtar, { ad: e.target.value })} placeholder="Örn. 22 ayar burma bilezik" />
+                    </Alan>
+                    <Alan etiket="Barkod" istege>
+                      <Girdi className="mono" maxLength={32} value={k.barkod} onChange={e => degistir(k.anahtar, { barkod: e.target.value })} placeholder="Boşsa otomatik" />
+                    </Alan>
+                    <Alan etiket="Ürün grubu">
+                      <Secim value={k.grupId ?? ''} onChange={e => degistir(k.anahtar, { grupId: e.target.value || null })} bos="Grupsuz" secenekler={ayarlar.gruplar.map(g => ({ deger: g.id, ad: g.ad }))} />
+                    </Alan>
+                    <Alan etiket="Ayar">
+                      <Secim value={k.ayar} onChange={e => degistir(k.anahtar, { ayar: e.target.value })} secenekler={ayarSecenekleri} />
+                    </Alan>
+                    <Alan etiket="Gram">
+                      <Girdi required sayisal="ondalik" ek="g" value={k.gram} onChange={e => degistir(k.anahtar, { gram: e.target.value })} placeholder="0,00" />
+                    </Alan>
+                  </>}
+                  <Alan etiket="Mal bedeli">
+                    <Girdi required sayisal="ondalik" ek={ek} value={k.bedel} onChange={e => degistir(k.anahtar, { bedel: e.target.value })} placeholder="0,00" />
+                  </Alan>
+                  <Alan etiket="İşçilik">
+                    <Girdi required sayisal="ondalik" ek={ek} value={k.iscilik} onChange={e => degistir(k.anahtar, { iscilik: e.target.value })} placeholder="0,00" />
+                  </Alan>
+                  {!partiMi && <details className="kalem-fiyat" open={!!k.yontem || !!k.deger}>
+                    <summary>Satış fiyatını bu ürüne özel belirle</summary>
+                    <FormIzgarasi sutun={2}>
+                      <Alan etiket="Satış yöntemi">
+                        <Secim value={k.yontem ?? ''} onChange={e => degistir(k.anahtar, { yontem: e.target.value ? e.target.value as FiyatYontemi : null })} bos="Grubun yöntemini kullan" secenekler={YONTEM_SECENEKLERI} />
+                      </Alan>
+                      <Alan etiket="Satış değeri" istege={k.yontem !== 'sabit'}>
+                        <Girdi required={k.yontem === 'sabit'} sayisal="ondalik" value={k.deger ?? ''} onChange={e => degistir(k.anahtar, { deger: e.target.value || null })} placeholder="Milyem, oran veya tutar" />
+                      </Alan>
+                    </FormIzgarasi>
+                  </details>}
+                </FormIzgarasi>
               </div>;
             })}
-            <button type="button" className="ekle-dugmesi" disabled={mesgul || satirlar.length >= 200} onClick={() => setSatirlar(s => [...s, yeniSatir()])}><Simge ad="arti" />Ürün ekle</button>
+            <Dugme className="ekle-dugmesi" simge="arti" disabled={mesgul || satirlar.length >= 200} onClick={() => setSatirlar(s => [...s, yeniSatir()])}>Ürün ekle</Dugme>
 
             <details className="ek-islem">
               <summary>Hurda partisi listede yok mu? Yeni parti tanımlayın</summary>
-              <div className="form-izgara">
+              <FormIzgarasi sutun={2}>
                 <Alan etiket="Ayar">
-                  <select value={hurda.ayar} onChange={e => setHurda({ ...hurda, ayar: e.target.value })}>
-                    {ayarlar.ayarlar.map(a => <option key={a.ayar} value={a.ayar}>{a.ayar} ayar</option>)}
-                  </select>
+                  <Secim value={hurda.ayar} onChange={e => setHurda({ ...hurda, ayar: e.target.value })} secenekler={ayarSecenekleri} />
                 </Alan>
-                <Alan etiket="Gerçek milyem"><input inputMode="decimal" value={hurda.milyem} onChange={e => setHurda({ ...hurda, milyem: e.target.value })} /></Alan>
-                <div className="alan"><button type="button" className="ikincil" disabled={partiMesgul || !hurda.milyem.trim()} onClick={partiTanimla}><Simge ad="arti" />Partiyi tanımla</button></div>
-              </div>
-              <p className="alan-ipucu" style={{ marginTop: 10 }}>Boş bir stok partisi oluşturur; miktar ve maliyet bu alışla kaydedilir. Partilerde FIFO uygulanır: en eski giriş önce kullanılır.</p>
+                <Alan etiket="Gerçek milyem">
+                  <Girdi sayisal="ondalik" value={hurda.milyem} onChange={e => setHurda({ ...hurda, milyem: e.target.value })} />
+                </Alan>
+              </FormIzgarasi>
+              <DugmeGrubu>
+                <Dugme simge="arti" yukleniyor={partiMesgul} disabled={!hurda.milyem.trim()} onClick={partiTanimla}>Partiyi tanımla</Dugme>
+              </DugmeGrubu>
+              <p className="alan-ipucu">Boş bir stok partisi oluşturur; miktar ve maliyet bu alışla kaydedilir. Partilerde FIFO uygulanır: en eski giriş önce kullanılır.</p>
             </details>
-          </FormBolumu>
+          </Yuzey>
 
-          <FormBolumu simge={<RenkliSimge ad="kasa" ton="yesil" />} no={3} baslik="Ödeme ve ortak masraf" aciklama="Ödenmeyen kısım tedarikçi borcu olarak kalır. Ortak masraf ürünlerin bedeline oranla maliyete dağıtılır, ayrıca gider sayılmaz.">
-            <div className="form-izgara">
-              <Alan etiket={`Şimdi ödenen`} ipucu={<button type="button" className="metin" onClick={() => setOdeme(toplam.toString())}>Tamamını öde ({miktarYaz(birim, toplam.toString())})</button>}>
-                <Ekli ek={ek}><input required inputMode="decimal" value={odeme} onChange={e => setOdeme(e.target.value)} /></Ekli>
+          <Yuzey baslik="Ödeme ve ortak masraf">
+            <FormIzgarasi sutun={2}>
+              <Alan etiket="Şimdi ödenen" ipucu={<Dugme tur="metin" onClick={() => setOdeme(toplam.toString())}>Tamamını öde ({miktarYaz(birim, toplam.toString())})</Dugme>}>
+                <Girdi required sayisal="ondalik" ek={ek} value={odeme} onChange={e => setOdeme(e.target.value)} />
               </Alan>
               <Alan etiket="Ödeme kaynağı" etiketsiz>
                 {birim === 'HAS'
-                  ? <Secenekler etiket="Ödeme kaynağı" deger="nakit" onChange={() => {}} secenekler={[{ deger: 'nakit', ad: 'Fiziksel has stoku' }]} />
-                  : <Secenekler etiket="Ödeme kaynağı" deger={odemeYontemi} onChange={v => { setOdemeHesapId(undefined); setOdemeYontemi(v); }} secenekler={[{ deger: 'nakit', ad: 'Kasa' }, { deger: 'banka', ad: 'Banka' }]} />}
+                  ? <span className="alis-sabit-deger">Fiziksel has stoku</span>
+                  : <Radyolar etiket="Ödeme kaynağı" ad="alis-odeme-kaynagi" deger={odemeYontemi} onChange={v => { setOdemeHesapId(undefined); setOdemeYontemi(v); }} secenekler={[{ deger: 'nakit', ad: 'Kasa' }, { deger: 'banka', ad: 'Banka' }]} />}
               </Alan>
               {birim !== 'HAS' && <Alan etiket="Ödeme hesabı" genis>
                 <HesapSecimi tur={odemeYontemi === 'banka' ? 'banka' : 'kasa'} birim={birim} value={odemeHesapId} onChange={setOdemeHesapId} />
               </Alan>}
               <div className="form-ara-baslik">Ortak alış masrafı</div>
-              <Alan etiket="Masraf tutarı" ipucu="Kargo, sigorta gibi giderler.">
-                <Ekli ek="₺"><input required inputMode="decimal" value={masrafTL} onChange={e => setMasrafTL(e.target.value)} /></Ekli>
+              <Alan etiket="Masraf tutarı" ipucu="Kargo, sigorta gibi giderler; ürünlerin maliyetine bedel oranında dağıtılır, ayrıca gider sayılmaz.">
+                <Girdi required sayisal="ondalik" ek="₺" value={masrafTL} onChange={e => setMasrafTL(e.target.value)} />
               </Alan>
               <Alan etiket="Ödendiği yer" etiketsiz>
-                <Secenekler etiket="Masrafın ödendiği yer" deger={masrafHesap} onChange={v => { setMasrafHesapId(undefined); setMasrafHesap(v); }} secenekler={[{ deger: 'KASA', ad: 'Kasa' }, { deger: 'BANKA', ad: 'Banka' }]} />
+                <Radyolar etiket="Masrafın ödendiği yer" ad="alis-masraf-yeri" deger={masrafHesap} onChange={v => { setMasrafHesapId(undefined); setMasrafHesap(v); }} secenekler={[{ deger: 'KASA', ad: 'Kasa' }, { deger: 'BANKA', ad: 'Banka' }]} />
               </Alan>
               <Alan etiket="Masraf hesabı" genis>
                 <HesapSecimi tur={masrafHesap === 'BANKA' ? 'banka' : 'kasa'} birim="TRY" value={masrafHesapId} onChange={setMasrafHesapId} />
               </Alan>
-            </div>
-          </FormBolumu>
+            </FormIzgarasi>
+          </Yuzey>
         </div>
 
         <aside className="alis-ozet" aria-label="Alış özeti">
-          <h2 className="simgeli-baslik"><RenkliSimge ad="malalisi" />Alış özeti</h2>
+          <h2>Alış özeti</h2>
           <p className={`ozet-tedarikci${tedarikci ? '' : ' bos-deger'}`}>{tedarikci?.ad ?? 'Tedarikçi seçilmedi'}</p>
           <div className="ozet-satir"><span>Kalem</span><strong>{satirlar.length}</strong></div>
           <div className="ozet-satir"><span>Toplam gram</span><strong>{gramYaz(toplamGram.toString())}</strong></div>
@@ -248,14 +245,23 @@ export function MalAlisi() {
           <div className="ozet-satir"><span>Şimdi ödenen</span><strong>{miktarYaz(birim, oku(odeme).toString())}</strong></div>
           <div className="ozet-satir borc"><span>Tedarikçiye kalan borç</span><strong>{miktarYaz(birim, kalanBorc.toString())}</strong></div>
           <div className="ozet-satir"><span>Maliyete eklenecek masraf</span><strong>{tlYaz(oku(masrafTL).toString())}</strong></div>
-          {eksikler.length > 0 && <div className="eksikler">{eksikler.join(' · ')}</div>}
-          <button className="kaydet" disabled={mesgul}><Simge ad="tik" />{mesgul ? 'Kaydediliyor…' : 'Mal alışını kaydet'}</button>
+          {eksikler.length > 0 && <p className="eksikler">{eksikler.join(' · ')}</p>}
+          <Dugme type="submit" tur="birincil" className="kaydet" simge="tik" disabled={mesgul}>{kaydetMetni}</Dugme>
           <ul className="ozet-notlar">
             <li>{birim === 'TRY' ? 'TL maliyeti doğrudan kaydedilir.' : 'Maliyet alış anındaki kurla TL’ye çevrilir.'}</li>
             <li>Kayıt sonrası fiş değiştirilemez; düzeltme iptal ve yeni kayıtla yapılır.</li>
           </ul>
         </aside>
       </div>
-    </fieldset></form>
+
+      {/* Telefon/tablet: toplam ve kaydet ekranın altında hep görünür (CSS ile yalnız ≤960 px). */}
+      <div className="alis-serit">
+        <div className="alis-serit-ozet">
+          <strong>{miktarYaz(birim, toplam.toString())}</strong>
+          <span>{eksikler.length ? eksikler[0] : `Kalan borç ${miktarYaz(birim, kalanBorc.toString())}`}</span>
+        </div>
+        <Dugme type="submit" tur="birincil" simge="tik" disabled={mesgul} aria-label={kaydetMetni}>{mesgul ? 'Kaydediliyor…' : 'Kaydet'}</Dugme>
+      </div>
+    </Kume></form>
   </div>;
 }
