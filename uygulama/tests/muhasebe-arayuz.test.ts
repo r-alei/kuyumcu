@@ -167,7 +167,7 @@ it('sayım negatif veya fazla hassasiyetli tutarı reddeder; gerekçeyle doğru 
   await yaz(alan('Sayılan nakit (TL)'), '200.001');
   expect(host.querySelector('[role="alert"]')?.textContent).toContain('en fazla 2');
   await yaz(alan('Sayılan nakit (TL)'), '200');
-  expect(host.querySelector<HTMLButtonElement>('.kasa-sayim .muhasebe-form-alt button')!.disabled).toBe(true);
+  expect([...host.querySelectorAll<HTMLButtonElement>('.kasa-sayim button')].find(b => b.textContent === 'Sayım farkını işle')!.disabled).toBe(true);
   await yaz(alan('Farkın gerekçesi'), 'Önceki kayıtta eksik devir');
   await gonder(host.querySelector('.kasa-sayim form')!);
   await vi.waitFor(async () => { await act(async () => {}); expect(m.rapor().kasa.TRY).toBe('200.00'); });
@@ -183,7 +183,7 @@ it('geçmiş rapor isteği hata verince bugünün eski rakamlarını o tarihe ai
   expect(host.querySelector('.muhasebe-ozet-grid')?.textContent).toContain('150,00 ₺');
   const gercek = vi.mocked(fetch).getMockImplementation()!;
   vi.mocked(fetch).mockImplementation(async (...args) => args[0] === '/api/gunsonu?tarih=2020-01-01' ? new Response(JSON.stringify({ hata: 'Tarih raporu alınamadı' }), { status: 500 }) : gercek(...args));
-  await yaz(host.querySelector<HTMLInputElement>('input[aria-label="Gün sonu tarihi"]')!, '2020-01-01');
+  await yaz(alan<HTMLInputElement>('Rapor tarihi'), '2020-01-01');
   expect(host.querySelector('[role="alert"]')?.textContent).toContain('Tarih raporu alınamadı');
   expect(host.querySelector('.muhasebe-ozet-grid')).toBeNull();
   expect(host.querySelector('.kasa-sayim')).toBeNull();
@@ -215,7 +215,7 @@ it('dönem kapanışı ortak alt işlem alanıyla sayımı saklar; fiş veya ek 
   await vi.waitFor(async () => { await act(async () => {}); expect(m.kapanislar()).toHaveLength(1); });
   expect(m.kapanislar()[0].snapshot.mutabakat[0].fark).toBe('0.00');
   expect(m.fisler()).toHaveLength(1); expect(m.rapor().kasa.TRY).toBe('150.00');
-  expect(host.querySelector('.bolum-baslik .rozet')?.textContent).toContain('Seçilen tarih kapalı');
+  expect(host.querySelector('.panel-baslik .rozet')?.textContent).toContain('Seçilen tarih kapalı');
 });
 
 it('kapanışın tarih defteri yüklenemezse eski tarihin tutarıyla kayıt yapmayı engeller', async () => {
@@ -223,7 +223,7 @@ it('kapanışın tarih defteri yüklenemezse eski tarihin tutarıyla kayıt yapm
   await render(createElement(DonemKapanisi));
   const gercek = vi.mocked(fetch).getMockImplementation()!;
   vi.mocked(fetch).mockImplementation(async (...args) => args[0] === '/api/tarihli-defter?tarih=2020-01-01' ? new Response(JSON.stringify({ hata: 'Defter alınamadı' }), { status: 500 }) : gercek(...args));
-  await yaz(host.querySelector<HTMLInputElement>('input[aria-label="Kapanış tarihi"]')!, '2020-01-01');
+  await yaz(alan<HTMLInputElement>('Kapanış tarihi'), '2020-01-01');
   expect(host.querySelector<HTMLFieldSetElement>('.kapanis-formu fieldset')?.disabled).toBe(true);
   expect(host.querySelector('.kapanis-formu .tablo')?.textContent).not.toContain('150,00 ₺');
   expect(host.querySelector('[role="alert"]')?.textContent).toContain('Defter alınamadı');
@@ -249,7 +249,7 @@ it('kapanış listesi alınamazsa seçilen tarihe açık diye kesin durum atamaz
   const gercek = vi.mocked(fetch).getMockImplementation()!;
   vi.mocked(fetch).mockImplementation(async (...args) => args[0] === '/api/kapanislar' ? new Response(JSON.stringify({ hata: 'Kapanış listesi alınamadı' }), { status: 500 }) : gercek(...args));
   await render(createElement(DonemKapanisi));
-  expect(host.querySelector('.bolum-baslik .rozet')?.textContent).toBe('Tarih kilidi doğrulanamadı');
+  expect(host.querySelector('.panel-baslik .rozet')?.textContent).toBe('Tarih kilidi doğrulanamadı');
   expect(host.querySelector<HTMLFieldSetElement>('.kapanis-formu fieldset')!.disabled).toBe(true);
   expect(host.textContent).not.toContain('Seçilen tarih açık');
 });

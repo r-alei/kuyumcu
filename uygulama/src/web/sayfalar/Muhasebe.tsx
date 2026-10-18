@@ -11,6 +11,7 @@ import { ParaHesapPaneli } from '../ParaHesapPaneli';
 import { KapanisPaneli } from '../KapanisPaneli';
 
 import { MUHASEBE_MENU } from '../muhasebeMenu';
+import { AracSeridi, Alan, Dugme, Girdi, Uyari } from '../kit';
 
 export function Muhasebe() {
   const tarih = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
@@ -23,7 +24,9 @@ export function Muhasebe() {
   const oncelik = ['kasa', 'cariler', 'fisler'];
   return <div className="muhasebe-sayfasi muhasebe-giris">
     <Baslik baslik="Muhasebe" sag={<span className="rozet notr">Bugün · {tarih}</span>} />
-    {(cariler.hata || gun.hata) && <div className="uyari" role="alert">{cariler.hata || gun.hata}<button type="button" onClick={() => { cariler.yenile(); gun.yenile(); }}>Özetleri tekrar yükle</button></div>}
+    {(cariler.hata || gun.hata) && (
+      <Uyari eylem={<Dugme onClick={() => { cariler.yenile(); gun.yenile(); }}>Özetleri tekrar yükle</Dugme>}>{cariler.hata || gun.hata}</Uyari>
+    )}
     <div className="muhasebe-ozet-grid">
       <a href="#/cariler" className="muhasebe-ozet-karti altin"><RenkliSimge ad="cariler" /><span>TL alacaklarımız</span><strong>{cariler.veri && !cariler.hata ? miktarYaz('TRY', alacak.toString()) : '—'}</strong><small>{digerBirimler ? `${digerBirimler} kişide ayrıca altın / döviz bakiyesi` : 'Kişiye göre tahsilat ve kalan borç'}</small></a>
       <a href="#/cariler" className="muhasebe-ozet-karti"><RenkliSimge ad="cariler" ton="mavi" /><span>TL borcumuz / alınan avans</span><strong>{cariler.veri && !cariler.hata ? miktarYaz('TRY', borc.toString()) : '—'}</strong><small>TL dışındaki bakiyeler kendi biriminde izlenir</small></a>
@@ -46,7 +49,11 @@ function ParaBolumu({ bolum }: { bolum: 'gider' | 'pos' | 'hesaplar' | 'kapanis'
     <Baslik baslik={baslik} sag={<a className="muhasebe-kisa-yol" href="#/muhasebe">Muhasebe özeti</a>} />
     {bolum === 'pos' && <div className="bolum-rehberi"><RenkliSimge ad="kart" ton="mor" /><div><strong>Kartla alınan ödeme ne zaman bankaya geçiyor?</strong><p>POS, kart çektiğiniz ödeme cihazıdır. Burada kart tahsilatını, bankanın kestiği komisyonu ve hesabınıza geçen tutarı izlersiniz. Taksit, müşterinin kart ödemesinin aylara bölünmesidir.</p></div></div>}
     {bolum === 'gider' && <div className="bolum-rehberi"><RenkliSimge ad="giderler" ton="yesil" /><div><strong>Dükkânın satış dışındaki gelir ve masrafları</strong><p>Kira, elektrik, personel ve benzeri işletme giderlerini burada kaydedin; düzenli masrafları aylık planlayın. Ürün satışı Tezgâh'tan, stok için ürün alımı Mal alışı'ndan kaydedilir.</p></div></div>}
-    {bolum === 'kapanis' && <div className="liste-arac-cubugu" role="group" aria-label="Kapanış araçları"><label>Kapanış tarihi<input aria-label="Kapanış tarihi" type="date" value={tarih} onChange={e => setTarih(e.target.value)} /></label><div className="arac-kisa-yollar"><a className="muhasebe-kisa-yol" href="#/kasa">Kasa ve gün sonu</a></div></div>}
+    {bolum === 'kapanis' && (
+      <AracSeridi etiket="Kapanış araçları" sag={<a className="muhasebe-kisa-yol" href="#/kasa">Kasa ve gün sonu</a>}>
+        <Alan etiket="Kapanış tarihi"><Girdi type="date" value={tarih} onChange={e => setTarih(e.target.value)} /></Alan>
+      </AracSeridi>
+    )}
     {bolum === 'gider' && <GiderPaneli surum={surum} onDegisti={degisti} />}
     {bolum === 'pos' && <PosPaneli surum={surum} onDegisti={degisti} />}
     {bolum === 'hesaplar' && <ParaHesapPaneli surum={surum} onDegisti={degisti} />}

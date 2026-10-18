@@ -1,11 +1,12 @@
-import { RenkliSimge } from '../Simge';
 // Has raporu ve altın pozisyonu.
 import { BIRIMLER, type BirimKod } from '../../shared/tipler';
 import type { GenelRapor } from '../../shared/rapor';
 import { api } from '../api';
 import { Baslik, Kart, hasYaz, miktarYaz, useVeri } from '../ortak';
+import { RenkliSimge } from '../Simge';
 import { KarRaporu } from '../KarRaporu';
 import { MaliyetRaporu } from '../MaliyetRaporu';
+import { Dugme, TabloKabi, Uyari, Yuzey } from '../kit';
 
 const liste = (x: Partial<Record<BirimKod, string>>) =>
   (Object.entries(x) as [BirimKod, string][]).map(([b, m]) => (
@@ -17,21 +18,34 @@ const liste = (x: Partial<Record<BirimKod, string>>) =>
 
 export function Raporlar() {
   const r = useVeri(() => api<GenelRapor>('/rapor'), []);
-  if (!r.veri) return <div className="muhasebe-sayfasi"><Baslik baslik="Varlık ve satış raporları" /><div className="panel" role={r.hata ? 'alert' : 'status'}>{r.hata ?? 'Rapor yükleniyor…'}{r.hata && <button onClick={r.yenile}>Tekrar dene</button>}</div></div>;
+  if (!r.veri) {
+    return (
+      <div className="muhasebe-sayfasi">
+        <Baslik baslik="Varlık ve satış raporları" />
+        {r.hata
+          ? <Uyari eylem={<Dugme onClick={r.yenile}>Tekrar dene</Dugme>}>{r.hata}</Uyari>
+          : <Yuzey><p className="aciklama" role="status">Rapor yükleniyor…</p></Yuzey>}
+      </div>
+    );
+  }
   const v = r.veri;
   const pozisyon = Number(v.altinPozisyonu);
 
   return (
     <div className="muhasebe-sayfasi raporlar-sayfasi">
-      <Baslik
-        baslik="Varlık ve satış raporları"
-        sag={<button onClick={r.yenile}>Yenile</button>}
-      />
+      <Baslik baslik="Varlık ve satış raporları" sag={<Dugme onClick={r.yenile}>Yenile</Dugme>} />
 
       <div className="kartlar">
-        <Kart simge={<RenkliSimge ad="raporlar" />} etiket="Has raporu (toplam değer)" deger={v.hasRaporu ? hasYaz(v.hasRaporu) : '—'} alt={v.eksikKur ? 'Bazı kurlar eksik veya eski; para kalemleri has’a çevrilemedi.' : 'Para kalemleri güncel kurla has’a çevrildi'} vurgu />
         <Kart
-          simge={<RenkliSimge ad="kurlar" ton="mavi" />} etiket="Altın pozisyonu"
+          simge={<RenkliSimge ad="raporlar" />}
+          etiket="Has raporu (toplam değer)"
+          deger={v.hasRaporu ? hasYaz(v.hasRaporu) : '—'}
+          alt={v.eksikKur ? 'Bazı kurlar eksik veya eski; para kalemleri has’a çevrilemedi.' : 'Para kalemleri güncel kurla has’a çevrildi'}
+          vurgu
+        />
+        <Kart
+          simge={<RenkliSimge ad="kurlar" ton="mavi" />}
+          etiket="Altın pozisyonu"
           deger={<span className={pozisyon < 0 ? 'kirmizi-yazi' : ''}>{hasYaz(v.altinPozisyonu)}</span>}
           alt={pozisyon < 0 ? 'Açık pozisyon: altın fiyatı yükselirse zarar edersiniz.' : 'Elinizdeki altın, altın borçlarınızı karşılıyor.'}
         />
@@ -39,49 +53,45 @@ export function Raporlar() {
       </div>
 
       <div className="iki-kolon">
-        <section className="panel">
-          <h2 className="simgeli-baslik"><RenkliSimge ad="raporlar" />Has raporu dökümü</h2>
-          <table className="tablo">
-            <tbody>
-              {v.hasKalemleri.map((k) => (
-                <tr key={k.ad}>
-                  <td>
-                    {k.ad}
-                    <small>{k.detay}</small>
-                  </td>
-                  <td className={`sag tutar ${Number(k.has) < 0 ? 'kirmizi-yazi' : ''}`}>{hasYaz(k.has)}</td>
+        <Yuzey baslik={<span className="simgeli-baslik"><RenkliSimge ad="raporlar" />Has raporu dökümü</span>}>
+          <TabloKabi>
+            <table className="tablo">
+              <tbody>
+                {v.hasKalemleri.map(k => (
+                  <tr key={k.ad}>
+                    <td>
+                      {k.ad}
+                      <small>{k.detay}</small>
+                    </td>
+                    <td className={`sag tutar ${Number(k.has) < 0 ? 'kirmizi-yazi' : ''}`}>{hasYaz(k.has)}</td>
+                  </tr>
+                ))}
+                <tr className="toplam-satir">
+                  <td>Toplam</td>
+                  <td className="sag tutar">{v.hasRaporu ? hasYaz(v.hasRaporu) : '—'}</td>
                 </tr>
-              ))}
-              <tr className="toplam-satir">
-                <td>Toplam</td>
-                <td className="sag tutar">{v.hasRaporu ? hasYaz(v.hasRaporu) : '—'}</td>
-              </tr>
-            </tbody>
-          </table>
+              </tbody>
+            </table>
+          </TabloKabi>
           <p className="aciklama">
             Pozisyon yalnız altın birimlerini sayar (kur gerektirmez). Has raporu buna kasa, banka ve para alacak/borçlarını da güncel kurla has’a çevirerek ekler.
           </p>
-        </section>
+        </Yuzey>
 
-        <section className="panel">
-          <h2 className="simgeli-baslik"><RenkliSimge ad="urunler" ton="mor" />Stok</h2>
+        <Yuzey baslik={<span className="simgeli-baslik"><RenkliSimge ad="urunler" ton="mor" />Stok</span>}>
           <div className="liste-satir">
             <span>Tekil ürünler ({v.stok.tekilAdet} parça)</span>
             <strong>{hasYaz(v.stok.tekilHas)}</strong>
           </div>
-          {v.stok.ziynet.map((z) => (
+          {v.stok.ziynet.map(z => (
             <div className="liste-satir" key={z.ad}>
-              <span>
-                {z.ad} · {z.adet} adet
-              </span>
+              <span>{z.ad} · {z.adet} adet</span>
               <strong>{hasYaz(z.has)}</strong>
             </div>
           ))}
-          {v.stok.partiler.map((p) => (
+          {v.stok.partiler.map(p => (
             <div className="liste-satir" key={p.ad}>
-              <span>
-                {p.ad} · {Number(p.gram).toLocaleString('tr-TR')} g
-              </span>
+              <span>{p.ad} · {Number(p.gram).toLocaleString('tr-TR')} g</span>
               <strong>{hasYaz(p.has)}</strong>
             </div>
           ))}
@@ -94,9 +104,9 @@ export function Raporlar() {
           {Object.keys(v.kasa).length ? liste(v.kasa) : <p className="aciklama">Boş</p>}
           <h3>Banka / POS</h3>
           {Object.keys(v.banka).length ? liste(v.banka) : <p className="aciklama">Boş</p>}
-        </section>
+        </Yuzey>
       </div>
-      <KarRaporu/>
+      <KarRaporu />
       <MaliyetRaporu />
     </div>
   );
