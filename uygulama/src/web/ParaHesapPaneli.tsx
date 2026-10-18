@@ -1,19 +1,171 @@
-import { RenkliSimge, SimgeIslem } from './Simge';
+// Kasa ve banka hesapları: hesap kartları, hesap düzenleme ve aynı birimde hesaplar arası transfer.
 import { useState } from 'react';
 import type { ParaHesabi, ParaHesabiGirdisi } from '../shared/paraHesabi';
 import { api } from './api';
-import { Alan, miktarYaz, useBildirim, useVeri } from './ortak';
+import { miktarYaz, useBildirim, useVeri } from './ortak';
+import { RenkliSimge } from './Simge';
 import { useKimlik } from './KimlikKapisi';
-const yeni=():ParaHesabiGirdisi&{id:string;aktif:boolean}=>({id:'',ad:'',tur:'kasa',birimler:['TRY'],negatifIzin:false,aktif:true});
-export function ParaHesapPaneli({surum,onDegisti}:{surum:number;onDegisti:()=>void}){
-  const k=useKimlik(),yonetici=!k||k.rol==='yonetici';const bildir=useBildirim();const [tik,setTik]=useState(0);
-  const veri=useVeri(()=>api<ParaHesabi[]>('/para-hesaplari'),[tik,surum]);const [f,setF]=useState<ReturnType<typeof yeni>|null>(null);const [mesgul,setMesgul]=useState(false);
-  const [t,setT]=useState({kaynak:'KASA',hedef:'BANKA',birim:'TRY',miktar:'',aciklama:''});
-  const kaynak=veri.veri?.find(k=>k.id===t.kaynak),hedef=veri.veri?.find(k=>k.id===t.hedef);
-  function degisti(){setTik(x=>x+1);onDegisti();}
-  return <section className="panel"><div className="bolum-baslik"><h2 className="simgeli-baslik"><RenkliSimge ad="banka" ton="mavi" />Para hesapları</h2>{yonetici&&<button onClick={()=>setF(yeni())}>+ Hesap</button>}</div><p className="aciklama">Nakit kasalarınızı ve banka hesaplarınızı ayrı izleyin. Aşağıdan aynı para biriminde hesaplar arası transfer yapabilirsiniz.</p>
-    {veri.hata?<p role="alert">{veri.hata}<button onClick={veri.yenile}>Tekrar dene</button></p>:veri.veri===null?<p role="status">Hesaplar yükleniyor…</p>:!veri.veri.length?<p>Henüz para hesabı yok.</p>:null}<div className="hesap-kartlari">{(veri.veri??[]).map(h=><article key={h.id} className={`hesap-karti${h.aktif?'':' hesap-kapali'}`}><div className="bolum-baslik"><RenkliSimge ad={h.tur==='kasa'?'kasa':'banka'} ton={h.tur==='kasa'?'altin':'mavi'} /><span className="rozet notr">{h.aktif?'Etkin':'Kapalı'}</span></div><h3>{h.ad}</h3><p className="aciklama">{h.tur==='kasa'?'Nakit kasası':'Banka hesabı'}</p><div className="hesap-bakiyeleri">{h.birimler.map(b=><div key={b}><span>{b==='TRY'?'TL':b}</span><strong>{miktarYaz(b,h.bakiye[b]??'0')}</strong></div>)}</div><footer><small>{h.negatifIzin?'Negatif bakiye izinli':'Yetersiz bakiyede işlem durdurulur'}</small>{yonetici&&<SimgeIslem ad="duzenle" etiket="Düzenle" aria-label={`${h.ad} hesabını düzenle`} onClick={()=>setF({id:h.id,ad:h.ad,tur:h.tur,birimler:h.birimler,negatifIzin:h.negatifIzin,aktif:h.aktif})} />}</footer></article>)}</div>
-    {f&&<form onSubmit={async e=>{e.preventDefault();setMesgul(true);try{const {id,aktif,...g}=f;await api(id?`/para-hesaplari/${id}`:'/para-hesaplari',{method:id?'PUT':'POST',govde:id?{...g,aktif}:g});setF(null);degisti();bildir('Para hesabı kaydedildi.');}catch(e){bildir((e as Error).message,'hata');}finally{setMesgul(false);}}}><fieldset disabled={mesgul} style={{border:0,padding:0}}><h3>{f.id?'Hesap düzenle':'Yeni hesap'}</h3><div className="izgara"><Alan etiket="Ad"><input required maxLength={100} value={f.ad} onChange={e=>setF({...f,ad:e.target.value})}/></Alan><Alan etiket="Tür"><select disabled={!!f.id} value={f.tur} onChange={e=>setF({...f,tur:e.target.value as 'kasa'|'banka'})}><option value="kasa">Kasa</option><option value="banka">Banka</option></select></Alan><Alan etiket="Negatif bakiye"><select value={String(f.negatifIzin)} onChange={e=>setF({...f,negatifIzin:e.target.value==='true'})}><option value="false">İzin verme</option><option value="true">İzin ver</option></select></Alan>{f.id&&<Alan etiket="Durum"><select value={String(f.aktif)} onChange={e=>setF({...f,aktif:e.target.value==='true'})}><option value="true">Etkin</option><option value="false">Kapalı · bakiye sıfır olmalı</option></select></Alan>}</div><div className="dugmeler">{(['TRY','USD','EUR'] as const).map(b=><label key={b}><input type="checkbox" checked={f.birimler.includes(b)} onChange={e=>setF({...f,birimler:e.target.checked?[...f.birimler,b]:f.birimler.filter(x=>x!==b)})}/> {b}</label>)}</div><div className="dugmeler sag"><button type="button" onClick={()=>setF(null)}>Vazgeç</button><button className="birincil">Kaydet</button></div></fieldset></form>}
-    <details className="hesap-transfer"><summary>Hesaplar arasında transfer</summary><p className="aciklama">Aynı para birimi kaynaktan düşer, hedefe eklenir. Gelir ve gider değildir; kur dönüşümü yapılmaz.</p><form onSubmit={async e=>{e.preventDefault();setMesgul(true);try{const fis=await api('/fis/transfer',{govde:t});setT({...t,miktar:'',aciklama:''});degisti();bildir(`Transfer #${fis.no} kaydedildi.`);}catch(e){bildir((e as Error).message,'hata');}finally{setMesgul(false);}}}><fieldset disabled={mesgul} style={{border:0,padding:0}}><div className="izgara"><Alan etiket="Kaynak"><select required value={kaynak?.aktif?t.kaynak:''} onChange={e=>setT({...t,kaynak:e.target.value})}><option value="">Seçin</option>{(veri.veri??[]).filter(h=>h.aktif).map(h=><option key={h.id} value={h.id}>{h.ad}</option>)}</select></Alan><Alan etiket="Hedef"><select required value={hedef?.aktif?t.hedef:''} onChange={e=>setT({...t,hedef:e.target.value})}><option value="">Seçin</option>{(veri.veri??[]).filter(h=>h.aktif).map(h=><option key={h.id} value={h.id}>{h.ad}</option>)}</select></Alan><Alan etiket="Birim"><select required value={t.birim} onChange={e=>setT({...t,birim:e.target.value})}><option value="">Seçin</option>{(['TRY','USD','EUR'] as const).filter(b=>kaynak?.birimler.includes(b)&&hedef?.birimler.includes(b)).map(b=><option key={b} value={b}>{b}</option>)}</select></Alan><Alan etiket="Miktar"><input required inputMode="decimal" value={t.miktar} onChange={e=>setT({...t,miktar:e.target.value})}/></Alan><Alan etiket="Açıklama"><input required maxLength={500} value={t.aciklama} onChange={e=>setT({...t,aciklama:e.target.value})}/></Alan></div><button className="birincil">Transferi kaydet</button></fieldset></form></details>
-  </section>;
+import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Onay, Secim, Uyari, Yuzey } from './kit';
+
+const BIRIMLER = ['TRY', 'USD', 'EUR'] as const;
+const yeni = (): ParaHesabiGirdisi & { id: string; aktif: boolean } => ({ id: '', ad: '', tur: 'kasa', birimler: ['TRY'], negatifIzin: false, aktif: true });
+
+export function ParaHesapPaneli({ surum, onDegisti }: { surum: number; onDegisti: () => void }) {
+  const k = useKimlik(), yonetici = !k || k.rol === 'yonetici';
+  const bildir = useBildirim();
+  const [tik, setTik] = useState(0);
+  const veri = useVeri(() => api<ParaHesabi[]>('/para-hesaplari'), [tik, surum]);
+  const [f, setF] = useState<ReturnType<typeof yeni> | null>(null);
+  const [mesgul, setMesgul] = useState(false);
+  const [t, setT] = useState({ kaynak: 'KASA', hedef: 'BANKA', birim: 'TRY', miktar: '', aciklama: '' });
+  const kaynak = veri.veri?.find(k => k.id === t.kaynak), hedef = veri.veri?.find(k => k.id === t.hedef);
+  function degisti() { setTik(x => x + 1); onDegisti(); }
+
+  async function hesapKaydet(e: React.FormEvent) {
+    e.preventDefault();
+    if (!f) return;
+    setMesgul(true);
+    try {
+      const { id, aktif, ...g } = f;
+      await api(id ? `/para-hesaplari/${id}` : '/para-hesaplari', { method: id ? 'PUT' : 'POST', govde: id ? { ...g, aktif } : g });
+      setF(null); degisti(); bildir('Para hesabı kaydedildi.');
+    } catch (e) { bildir((e as Error).message, 'hata'); } finally { setMesgul(false); }
+  }
+
+  async function transferKaydet(e: React.FormEvent) {
+    e.preventDefault();
+    setMesgul(true);
+    try {
+      const fis = await api('/fis/transfer', { govde: t });
+      setT({ ...t, miktar: '', aciklama: '' }); degisti(); bildir(`Transfer #${fis.no} kaydedildi.`);
+    } catch (e) { bildir((e as Error).message, 'hata'); } finally { setMesgul(false); }
+  }
+
+  const etkinHesaplar = (veri.veri ?? []).filter(h => h.aktif).map(h => ({ deger: h.id, ad: h.ad }));
+
+  return (
+    <Yuzey
+      baslik={<span className="simgeli-baslik"><RenkliSimge ad="banka" ton="mavi" />Para hesapları</span>}
+      sag={yonetici && <Dugme onClick={() => setF(yeni())}>+ Hesap</Dugme>}
+    >
+      <p className="aciklama">Nakit kasalarınızı ve banka hesaplarınızı ayrı izleyin. Aşağıdan aynı para biriminde hesaplar arası transfer yapabilirsiniz.</p>
+      {veri.hata
+        ? <Uyari eylem={<Dugme onClick={veri.yenile}>Tekrar dene</Dugme>}>{veri.hata}</Uyari>
+        : veri.veri === null ? <p className="aciklama" role="status">Hesaplar yükleniyor…</p>
+        : !veri.veri.length ? <p className="aciklama">Henüz para hesabı yok.</p> : null}
+      <div className="hesap-kartlari">
+        {(veri.veri ?? []).map(h => (
+          <article key={h.id} className={`hesap-karti${h.aktif ? '' : ' hesap-kapali'}`}>
+            <div className="hesap-karti-ust">
+              <RenkliSimge ad={h.tur === 'kasa' ? 'kasa' : 'banka'} ton={h.tur === 'kasa' ? 'altin' : 'mavi'} />
+              <span className="rozet notr">{h.aktif ? 'Etkin' : 'Kapalı'}</span>
+            </div>
+            <h3>{h.ad}</h3>
+            <p className="aciklama">{h.tur === 'kasa' ? 'Nakit kasası' : 'Banka hesabı'}</p>
+            <div className="hesap-bakiyeleri">
+              {h.birimler.map(b => <div key={b}><span>{b === 'TRY' ? 'TL' : b}</span><strong>{miktarYaz(b, h.bakiye[b] ?? '0')}</strong></div>)}
+            </div>
+            <footer>
+              <small>{h.negatifIzin ? 'Negatif bakiye izinli' : 'Yetersiz bakiyede işlem durdurulur'}</small>
+              {yonetici && (
+                <Dugme
+                  tur="simge"
+                  simge="duzenle"
+                  etiket={`${h.ad} hesabını düzenle`}
+                  onClick={() => setF({ id: h.id, ad: h.ad, tur: h.tur, birimler: h.birimler, negatifIzin: h.negatifIzin, aktif: h.aktif })}
+                />
+              )}
+            </footer>
+          </article>
+        ))}
+      </div>
+
+      {f && (
+        <form onSubmit={hesapKaydet}>
+          <Kume pasif={mesgul} baslik={f.id ? 'Hesap düzenle' : 'Yeni hesap'}>
+            <FormIzgarasi sutun={f.id ? 4 : 3}>
+              <Alan etiket="Ad">
+                <Girdi required maxLength={100} value={f.ad} onChange={e => setF({ ...f, ad: e.target.value })} />
+              </Alan>
+              <Alan etiket="Tür">
+                <Secim
+                  disabled={!!f.id}
+                  value={f.tur}
+                  onChange={e => setF({ ...f, tur: e.target.value as 'kasa' | 'banka' })}
+                  secenekler={[{ deger: 'kasa', ad: 'Kasa' }, { deger: 'banka', ad: 'Banka' }]}
+                />
+              </Alan>
+              <Alan etiket="Negatif bakiye">
+                <Secim
+                  value={String(f.negatifIzin)}
+                  onChange={e => setF({ ...f, negatifIzin: e.target.value === 'true' })}
+                  secenekler={[{ deger: 'false', ad: 'İzin verme' }, { deger: 'true', ad: 'İzin ver' }]}
+                />
+              </Alan>
+              {f.id && (
+                <Alan etiket="Durum">
+                  <Secim
+                    value={String(f.aktif)}
+                    onChange={e => setF({ ...f, aktif: e.target.value === 'true' })}
+                    secenekler={[{ deger: 'true', ad: 'Etkin' }, { deger: 'false', ad: 'Kapalı · bakiye sıfır olmalı' }]}
+                  />
+                </Alan>
+              )}
+            </FormIzgarasi>
+            <Kume baslik="Para birimleri">
+              <DugmeGrubu>
+                {BIRIMLER.map(b => (
+                  <Onay
+                    key={b}
+                    etiket={b}
+                    checked={f.birimler.includes(b)}
+                    onChange={e => setF({ ...f, birimler: e.target.checked ? [...f.birimler, b] : f.birimler.filter(x => x !== b) })}
+                  />
+                ))}
+              </DugmeGrubu>
+            </Kume>
+            <DugmeGrubu hiza="son">
+              <Dugme onClick={() => setF(null)}>Vazgeç</Dugme>
+              <Dugme type="submit" tur="birincil">Kaydet</Dugme>
+            </DugmeGrubu>
+          </Kume>
+        </form>
+      )}
+
+      <details className="hesap-transfer">
+        <summary>Hesaplar arasında transfer</summary>
+        <p className="aciklama">Aynı para birimi kaynaktan düşer, hedefe eklenir. Gelir ve gider değildir; kur dönüşümü yapılmaz.</p>
+        <form onSubmit={transferKaydet}>
+          <Kume pasif={mesgul}>
+            <FormIzgarasi sutun={3}>
+              <Alan etiket="Kaynak">
+                <Secim required bos="Seçin" secenekler={etkinHesaplar} value={kaynak?.aktif ? t.kaynak : ''} onChange={e => setT({ ...t, kaynak: e.target.value })} />
+              </Alan>
+              <Alan etiket="Hedef">
+                <Secim required bos="Seçin" secenekler={etkinHesaplar} value={hedef?.aktif ? t.hedef : ''} onChange={e => setT({ ...t, hedef: e.target.value })} />
+              </Alan>
+              <Alan etiket="Birim">
+                <Secim
+                  required
+                  bos="Seçin"
+                  secenekler={BIRIMLER.filter(b => kaynak?.birimler.includes(b) && hedef?.birimler.includes(b)).map(b => ({ deger: b, ad: b }))}
+                  value={t.birim}
+                  onChange={e => setT({ ...t, birim: e.target.value })}
+                />
+              </Alan>
+              <Alan etiket="Miktar">
+                <Girdi sayisal="ondalik" required value={t.miktar} onChange={e => setT({ ...t, miktar: e.target.value })} />
+              </Alan>
+              <Alan etiket="Açıklama">
+                <Girdi required maxLength={500} value={t.aciklama} onChange={e => setT({ ...t, aciklama: e.target.value })} />
+              </Alan>
+            </FormIzgarasi>
+            <DugmeGrubu>
+              <Dugme type="submit" tur="birincil">Transferi kaydet</Dugme>
+            </DugmeGrubu>
+          </Kume>
+        </form>
+      </details>
+    </Yuzey>
+  );
 }
