@@ -49,7 +49,7 @@ async function sec(secici: string, deger: string) {
 async function okut(kod = urun.barkod) {
   await yaz('input[aria-label="Barkod"]', kod);
   await act(async () => document.body.querySelector('form.barkod-formu')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
-  await bekle(() => expect(document.body.querySelector('.barkod-formu button')?.textContent).toContain('Satışa ekle'));
+  await bekle(() => expect(document.body.querySelector('.barkod-formu button[type="submit"]')?.textContent).toContain('Satışa ekle'));
 }
 async function kaydedildi() {
   await bekle(() => expect(document.body.querySelector('.satis-sonucu')?.textContent ?? '', JSON.stringify({ istekler: satisIstekleri, metin: document.body.textContent, gecersiz: [...document.body.querySelectorAll('input,select')].filter(e => !(e as HTMLInputElement).validity.valid).map(e => e.outerHTML) })).toContain('kaydedildi'));
@@ -96,6 +96,8 @@ it('boş ekranda ayrıntıları kapalı tutar; nakit/para üstünü kaydeder ve 
   expect(document.body.querySelector('.satis-urun-satiri')?.textContent).toContain('1,234 g');
   await tikla('Ödemeye geç');
   expect(document.body.querySelector('dialog')?.open).toBe(true);
+  expect(document.body.querySelector('dialog')?.classList.contains('kit-pencere-genis')).toBe(true);
+  expect(document.getElementById(document.body.querySelector('dialog')!.getAttribute('aria-labelledby')!)?.textContent).toBe('Ödeme');
   expect(document.body.querySelector('.satis-musteri')?.hasAttribute('open')).toBe(false);
   expect(document.body.querySelector('.satis-hurda')?.hasAttribute('open')).toBe(false);
   await tikla('Nakit');
@@ -251,4 +253,44 @@ it('ödeme penceresini Escape ile kapatınca girişleri korur ve Enter ile kendi
   expect(document.body.querySelector<HTMLInputElement>('input[placeholder="Miktar"]')?.value).toBe('100.00');
   await tikla('Satışı tamamla'); await kaydedildi();
   expect(satisIstekleri).toHaveLength(1);
+});
+
+it('satış gönderilirken ödeme penceresi kilitlidir: Escape ve × kapatmaz, girişler değişmez', async () => {
+  const onceki = fetch; let birak: (() => void) | undefined;
+  vi.stubGlobal('fetch', vi.fn(async (url: string, options?: RequestInit) => url === '/api/fis/satis'
+    ? new Promise<Response>(ok => { birak = () => void onceki(url, options).then(ok); }) : onceki(url, options)));
+  await okut(); await tikla('Ödemeye geç'); await tikla('Nakit'); await tikla('Satışı tamamla');
+  await bekle(() => expect(birak).toBeDefined());
+  expect(document.body.querySelector<HTMLButtonElement>('button[aria-label="Pencereyi kapat"]')?.disabled).toBe(true);
+  expect([...document.body.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === 'Ürünlere dön')?.disabled).toBe(true);
+  expect(document.body.querySelector<HTMLInputElement>('input[placeholder="Miktar"]')?.closest('fieldset')?.disabled).toBe(true);
+  await act(async () => document.body.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true })));
+  expect(document.body.querySelector('dialog')).not.toBeNull();
+  await act(async () => birak!()); await kaydedildi();
+  expect(satisIstekleri).toHaveLength(1);
+});
+
+it('masaüstünde barkod tek kutudur: USB testi, ayrı kamera ve telefon düğmesi yoktur', async () => {
+  const dugmeler = () => [...document.body.querySelectorAll('button')].map(b => b.getAttribute('aria-label') ?? b.textContent);
+  expect(document.body.querySelectorAll('input[aria-label="Barkod"]')).toHaveLength(1);
+  expect(document.body.textContent).not.toContain('USB okuyucuyu dene');
+  expect(document.body.querySelector('input[aria-label^="USB test"]')).toBeNull();
+  expect(dugmeler()).not.toContain('Kamerayla okut');
+  expect(dugmeler()).not.toContain('Telefonu okuyucu olarak bağla');
+});
+
+it('dokunmatik ekranda kamera simgesi barkod kutusunun içinde aynı kamera okuyucusunu açar', async () => {
+  await act(async () => root.unmount());
+  const sorgular: string[] = [];
+  vi.stubGlobal('matchMedia', vi.fn((q: string) => { sorgular.push(q); return { matches: true, media: q, addEventListener: vi.fn(), removeEventListener: vi.fn() }; }));
+  root = createRoot(host); await act(async () => root.render(createElement(App)));
+  const kamera = () => document.body.querySelector<HTMLButtonElement>('form.barkod-formu button[aria-label="Kamerayla okut"]');
+  await bekle(() => expect(kamera()).not.toBeNull());
+  expect(sorgular.some(q => q.includes('pointer: coarse'))).toBe(true);
+  await act(async () => kamera()!.click());
+  expect(document.body.querySelector('[role="dialog"][aria-label="Tezgâhta kamerayla barkod / QR okut"]')).not.toBeNull();
+  await tikla('Kamerayı kapat');
+  expect(document.body.querySelector('[role="dialog"][aria-label="Tezgâhta kamerayla barkod / QR okut"]')).toBeNull();
+  await okut(); await tikla('Ödemeye geç');
+  expect(kamera()?.disabled).toBe(true);
 });
