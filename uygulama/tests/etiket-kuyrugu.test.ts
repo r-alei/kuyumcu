@@ -75,18 +75,21 @@ it('silinen ürün kuyrukta görünür ve baskıyı engeller; çıkarma ve bask�
   expect(onizleme()).toHaveLength(1);expect(baski().disabled).toBe(false);
 });
 
-const sec=async(s:string,v:string)=>act(async()=>{const e=host.querySelector<HTMLSelectElement>(s)!;e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));});
+// Filtreler görünür etiketli alanlardır (kit Alan): girdiyi etiket metniyle bulur.
+const alan=(etiket:string)=>[...host.querySelectorAll('label')].find(l=>l.querySelector('.alan-etiket')?.textContent===etiket)!.querySelector<HTMLInputElement&HTMLSelectElement>('input,select')!;
+const sec=async(etiket:string,v:string)=>act(async()=>{const e=alan(etiket);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));});
+const alanaYaz=async(etiket:string,v:string)=>act(async()=>{const e=alan(etiket);Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(e,v);e.dispatchEvent(new Event('input',{bubbles:true}));});
 it('grup/ayar/ondalık gram aralığını birleştirir; sıralama, hata ve filtre temizleme seçimi korur',async()=>{
   m.urunEkle({ad:'İnce bilezik',ayar:'22',gram:'2.125',grupId:'bilezik',yontem:'sabit',deger:'100'});
   m.urunEkle({ad:'Kalın bilezik',ayar:'22',gram:'4.25',grupId:'bilezik',yontem:'sabit',deger:'100'});
   m.urunEkle({ad:'Başka yüzük',ayar:'14',gram:'3',grupId:'yuzuk',yontem:'sabit',deger:'100'});
   await ac();await tikla('[aria-label="Yüzük etiketini seç"]');
-  await sec('[aria-label="Ürün grubu filtresi"]','bilezik');await sec('[aria-label="Ürün ayarı filtresi"]','22');
-  await yaz('[aria-label="En az gram"]','2,125');await yaz('[aria-label="En çok gram"]','4,250');
-  await sec('[aria-label="Ürün sıralaması"]','gramAzalan');
+  await sec('Grup','bilezik');await sec('Ayar','22');
+  await alanaYaz('En az gram','2,125');await alanaYaz('En çok gram','4,250');
+  await sec('Sıralama','gramAzalan');
   expect([...host.querySelectorAll('.urun-listesi tbody strong')].map(e=>e.textContent)).toEqual(['Kalın bilezik','İnce bilezik']);
   expect(onizleme()).toHaveLength(1);
-  await yaz('[aria-label="En az gram"]','5');expect(host.textContent).toContain('En az gram, en çok gramdan büyük olamaz.');expect(onizleme()).toHaveLength(1);
+  await alanaYaz('En az gram','5');expect(host.textContent).toContain('En az gram, en çok gramdan büyük olamaz.');expect(onizleme()).toHaveLength(1);
   await act(async()=>{([...host.querySelectorAll('button')].find(b=>b.textContent==='Filtreleri temizle') as HTMLButtonElement).click();});
   expect(host.querySelectorAll('.urun-listesi tbody tr')).toHaveLength(5);
   expect(host.querySelector<HTMLInputElement>('[aria-label="Yüzük etiketini seç"]')!.checked).toBe(true);
