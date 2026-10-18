@@ -15,17 +15,19 @@ vi.mock('../src/web/telefonKamera', () => ({ kamerayiAc: kameraAc }));
 let m: Magaza, app: ReturnType<typeof uygulamaKur>, root: Root, host: HTMLDivElement;
 let sonOturum: { id: string; kod: string }, sonucHatasi: boolean, degisiklikler: string[];
 let sonHazir: boolean;
+/** Bu bilgisayarda telefon için hazırlanmış yerel ağ adresi; null iken telefon dinleyicisi kapalıdır (canlı mağazadaki etkin:false). */
+let telefonAdresi: string | null;
 beforeEach(() => {
   m = new Magaza(':memory:'); app = uygulamaKur(m); host = document.createElement('div'); document.body.append(host); root = createRoot(host);
   sonOturum = { id: '', kod: '' }; sonucHatasi = false; degisiklikler = [];
-  sonHazir = false;
+  sonHazir = false; telefonAdresi = 'https://192.168.1.135:8787';
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.stubGlobal('crypto', webcrypto);
   Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true });
   Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
   Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn() } });
   kameraAc.mockReset(); sessionStorage.clear(); localStorage.clear();
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
-    if (url === '/api/telefon/baglanti') return new Response(JSON.stringify({ adres: 'https://192.168.1.135:8787' }), { status: 200 });
+    if (url === '/api/telefon/baglanti') return new Response(JSON.stringify({ adres: telefonAdresi, parmakIzi: null }), { status: 200 });
     if (url.endsWith('/sonuc') && sonucHatasi) { sonucHatasi = false; throw new TypeError('Yanıt kaybı'); }
     if (init?.method && init.method !== 'GET') degisiklikler.push(url);
     const r = await app.inject({ method: (init?.method ?? 'GET') as any, url, headers: init?.headers as any, payload: init?.body as any });
@@ -45,6 +47,7 @@ async function bekle(fn: () => void) {
 async function tikla(metin: string) { await act(async () => { const b = [...host.querySelectorAll('button')].find(b => b.textContent === metin); expect(b).toBeDefined(); b!.click(); }); }
 async function yaz(secici: string, deger: string) { await act(async () => { const input = host.querySelector<HTMLInputElement>(secici)!; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, deger); input.dispatchEvent(new Event('input', { bubbles: true })); }); }
 async function telefonBagla() {
+  await bekle(() => expect([...host.querySelectorAll('button')].some(b => b.textContent === 'Telefonu okuyucu olarak bağla')).toBe(true));
   await tikla('Telefonu okuyucu olarak bağla');
   await bekle(() => expect(sonOturum.id).not.toBe(''));
   const p = (await app.inject({ method: 'POST', url: '/api/telefon/baglan', payload: { kod: sonOturum.kod } })).json();
@@ -69,6 +72,22 @@ it('telefondan Tezgâha ürün ekler, fiyatı kontrol eder; ödeme açılınca v
   await bekle(() => expect(degisiklikler.some(x => x.endsWith('/kapat'))).toBe(true));
   expect((await app.inject({ url: '/api/telefon/durum', headers: { authorization: 'Bearer ' + p.token } })).statusCode).toBe(400);
   expect(m.fisler().filter(f => f.tur === 'satis')).toHaveLength(0);
+});
+it('telefon dinleyicisi hazırlanmamışsa Tezgâhta telefon bağlama düğmesi görünmez', async () => {
+  for (const adres of [null, 'https://127.0.0.1:8788']) {
+    telefonAdresi = adres; degisiklikler = [];
+    window.location.hash = '#/tezgah'; await act(async () => root.render(createElement(App, { key: String(adres) })));
+    await bekle(() => expect(host.querySelector('input[aria-label="Barkod"]')).not.toBeNull());
+    await bekle(() => expect((fetch as any).mock.calls.some((c: any[]) => c[0] === '/api/telefon/baglanti')).toBe(true));
+    await act(async () => { await new Promise(ok => setTimeout(ok, 30)); });
+    expect([...host.querySelectorAll('button')].some(b => b.textContent === 'Telefonu okuyucu olarak bağla')).toBe(false);
+    expect(host.querySelector('.telefon-baglanti')).toBeNull();
+    expect(degisiklikler.some(x => x.startsWith('/api/telefon/oturum'))).toBe(false);
+    (fetch as any).mockClear();
+  }
+  telefonAdresi = 'https://192.168.1.135:8787';
+  await act(async () => root.render(createElement(App, { key: 'hazir' })));
+  await bekle(() => expect([...host.querySelectorAll('button')].some(b => b.textContent === 'Telefonu okuyucu olarak bağla')).toBe(true));
 });
 it('bilgisayar sonuç yanıtı kaybolduğunda aynı okutma ikinci kez çalıştırılmaz', async () => {
   const okut = vi.fn(async (): Promise<TelefonSonucu> => ({ tamam: true, mesaj: 'Bir kez eklendi.' }));

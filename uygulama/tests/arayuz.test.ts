@@ -307,7 +307,7 @@ it('tezgâh boş satırları atarken hurda/döviz tutarı ve has dönüşüm kur
   await yaz(document.body.querySelectorAll<HTMLInputElement>('input[placeholder^="Milyem"]')[1], '1000');
   await tikla('+ Ödeme satırı ekle'); await tikla('+ Ödeme satırı ekle');
   await yaz(document.body.querySelectorAll<HTMLInputElement>('input[placeholder="Miktar"]')[0], '');
-  const odeme = document.body.querySelectorAll('.odeme-bolumu .satir-form')[1];
+  const odeme = document.body.querySelectorAll('.odeme-bolumu .satis-odeme-karti')[1];
   await sec(odeme.querySelectorAll('select')[0], 'nakit');
   await sec(odeme.querySelectorAll('select')[1], 'USD');
   await yaz(odeme.querySelector('input[placeholder="Miktar"]')!, '100');
