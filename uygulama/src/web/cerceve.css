@@ -1,0 +1,128 @@
+/* Uygulama çerçevesi: sol menü (masaüstü), üst çubuk + menü çekmecesi (≤960 px),
+   üst kur bandı ve sayfa ana alanı. App.tsx ve KurSeridi.tsx bu dosyayı kullanır. */
+
+.duzen { display: flex; min-height: 100vh; }
+.icerik { flex: 1; min-width: 0; background: var(--zemin); }
+main.sayfa { width: 100%; max-width: 1600px; margin: 0 auto; padding: 28px 32px 48px; }
+.ust-cubuk, .menu-perdesi { display: none; }
+
+/* --- Sol menü: üst şeritle aynı lacivert, seçili konum doygun altın --------- */
+.yan {
+  position: sticky; top: 0; display: flex; flex-direction: column; flex-shrink: 0;
+  width: 232px; height: 100vh; padding: 24px 14px 18px; overflow-y: auto;
+  background: var(--grafit); color: var(--gece-yazi);
+}
+.marka { display: flex; align-items: center; gap: 10px; padding: 0 10px 24px; color: var(--gece-yazi); }
+.marka-isaret { width: 36px; height: 36px; }
+.marka strong { display: block; max-width: 150px; color: var(--gece-yazi); font-size: 19px; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+.menu-ogesi { min-width: 0; }
+.yan a { display: flex; align-items: center; gap: 10px; margin: 2px 0; padding: 10px 12px; border-radius: var(--yaricap-alan); color: var(--gece-ikincil); font-size: 13px; font-weight: 500; text-decoration: none; }
+.yan a .simge-svg { width: 20px; height: 20px; color: var(--gece-ikincil); }
+.yan a:hover { background: var(--grafit-hover); color: var(--gece-yazi); }
+.yan a.aktif { background: var(--altin); color: var(--grafit); font-weight: 650; }
+.yan a.aktif .simge-svg { color: var(--grafit); }
+.yan a:focus-visible { outline-color: var(--altin-parlak); }
+.calisma-secimi { display: flex; gap: 18px; margin-bottom: 18px; padding: 0 10px; }
+.yan .calisma-secimi a { flex: 1; justify-content: center; margin: 0; padding: 10px 0; border-bottom: 2px solid transparent; border-radius: 0; }
+.yan .calisma-secimi a.secili { background: transparent; border-bottom-color: var(--altin); color: var(--altin-parlak); font-weight: 650; }
+.menu-ayarlar { margin: 18px 0; }
+.yan-alt { margin-top: auto; padding: 16px 12px 0; color: var(--gece-ikincil); font-size: 11px; line-height: 1.6; }
+.yan-alt small { margin: 6px 0 0 16px; color: var(--gece-ikincil); font-size: 11px; }
+.yan-alt .nokta.yesil { background: var(--yesil-gece); }
+.yan-alt .nokta.kirmizi { background: var(--kirmizi-gece); }
+.yan-alt button { width: 100%; margin-top: 12px; border-color: transparent; background: var(--grafit-hover); color: var(--gece-yazi); }
+
+/* --- Üst kur bandı (kayıtlı kurlar ve Bingöl canlı) -------------------------- */
+.kur-seridi {
+  position: sticky; top: 0; z-index: 5; display: block; padding: 12px 30px 10px;
+  background: var(--grafit); color: var(--gece-yazi); box-shadow: 0 3px 12px color-mix(in srgb, var(--grafit) 10%, transparent);
+}
+.piyasa-meta { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 12px; color: var(--gece-ikincil); font-size: 10px; }
+.piyasa-meta > span:first-child { font-weight: 600; letter-spacing: .08em; }
+.piyasa-meta a { color: var(--altin-parlak); text-decoration: none; }
+.piyasa-meta .nokta { width: 6px; height: 6px; }
+.piyasa-fiyatlar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.serit-kur { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 0 16px; color: var(--gece-yazi); text-decoration: none; }
+.serit-kur:first-child { padding-left: 0; }
+.piyasa-fiyatlar .kur-ad { color: var(--gece-ikincil); font-size: 10px; font-weight: 650; letter-spacing: .05em; }
+.serit-kur strong { font-size: clamp(19px, 2vw, 29px); font-weight: 750; letter-spacing: -.04em; line-height: 1.15; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.serit-kur .kur-alis { display: none; }
+.kur-degisim { min-height: 17px; margin-left: -5px; padding: 2px 5px; border-radius: 2px; color: var(--gece-ikincil); font-size: 10px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.degisim-artis > strong, .kur-degisim.degisim-artis { color: var(--kur-artis); }
+.degisim-azalis > strong, .kur-degisim.degisim-azalis { color: var(--kur-azalis); }
+.kur-kaynak { color: var(--gece-ikincil); font-size: 9px; line-height: 1.5; }
+.serit-kur.eski > strong, .kur-kaynak.kur-eski { color: var(--kirmizi-gece); }
+
+.kur-seridi.bingol-seridi { position: relative; padding-block: 22px; }
+.bingol-seridi .piyasa-meta { position: absolute; top: 7px; right: 30px; flex-direction: row; gap: 6px; margin: 0; }
+.bingol-seridi .piyasa-fiyatlar { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; }
+.bingol-seridi .serit-kur { gap: 9px; min-width: 0; padding: 0; }
+.bingol-seridi .kur-ad { font-size: 15px; font-weight: 600; letter-spacing: 0; }
+.bingol-seridi .serit-kur strong { color: var(--kur-sari); font-size: clamp(25px, 2.7vw, 42px); font-weight: 650; }
+.bingol-seridi .serit-kur strong.fiyat-artis { color: var(--kur-artis); }
+.bingol-seridi .serit-kur strong.fiyat-azalis { color: var(--kur-azalis); }
+.bingol-serit-cift { display: flex; gap: clamp(16px, 2vw, 36px); }
+.bingol-serit-cift > span { display: flex; flex-direction: column; gap: 5px; }
+.bingol-serit-cift small { color: var(--gece-ikincil); font-size: 12px; }
+.bingol-serit-bekliyor { grid-column: 1 / -1; color: var(--gece-ikincil); font-size: 11px; }
+
+@media (max-width: 1280px) {
+  .kur-seridi { padding-inline: 22px; }
+  .serit-kur { padding-inline: 12px; }
+  .serit-kur strong { font-size: 22px; }
+}
+
+/* --- Tablet ve telefon: üst çubuk + açılır menü çekmecesi --------------------- */
+@media (max-width: 960px) {
+  .duzen { flex-direction: column; }
+  .ust-cubuk {
+    position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px;
+    height: var(--ust-cubuk-yukseklik); padding: 0 6px 0 16px; background: var(--grafit); color: var(--gece-yazi);
+    border-bottom: 1px solid var(--grafit-hover);
+  }
+  .ust-cubuk .marka-isaret { width: 30px; height: 30px; }
+  .ust-sayfa { flex: 1; min-width: 0; overflow: hidden; font-size: 16px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+  .ust-cubuk .nokta { margin: 0; }
+  .ust-cubuk .nokta.yesil { background: var(--yesil-gece); }
+  .ust-cubuk .nokta.kirmizi { background: var(--kirmizi-gece); }
+  .menu-dugmesi { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--gece-yazi); }
+  .menu-dugmesi:hover:not(:disabled) { background: var(--grafit-hover); }
+  .menu-dugmesi .simge-svg { width: 24px; height: 24px; }
+  .yan {
+    position: fixed; top: var(--ust-cubuk-yukseklik); bottom: 0; left: 0; z-index: 30;
+    width: min(300px, 86vw); height: auto; padding: 16px 12px calc(16px + env(safe-area-inset-bottom));
+    transform: translateX(-100%); visibility: hidden; transition: transform .2s, visibility .2s;
+  }
+  .menu-acik .yan { transform: none; visibility: visible; }
+  .menu-acik .menu-perdesi { position: fixed; inset: var(--ust-cubuk-yukseklik) 0 0 0; z-index: 25; display: block; background: var(--perde); }
+  .yan .marka { display: none; }
+  .yan a { padding-block: 12px; }
+  .menu-ayarlar { margin: 12px 0; }
+  .kur-seridi { position: static; }
+  .piyasa-fiyatlar { display: flex; gap: 0; padding-bottom: 5px; overflow-x: auto; }
+  .serit-kur { min-width: 155px; }
+  .serit-kur strong { font-size: 24px; }
+  .piyasa-meta { flex-direction: column; align-items: flex-start; gap: 5px; }
+  .bingol-seridi .piyasa-fiyatlar { display: grid; grid-template-columns: repeat(3, minmax(270px, 1fr)); scrollbar-width: none; }
+  .bingol-seridi .piyasa-fiyatlar::-webkit-scrollbar { display: none; }
+  main.sayfa { padding: 20px 16px 40px; }
+}
+@media (max-width: 960px) and (prefers-reduced-motion: reduce) { .yan { transition: none; } }
+
+/* Telefonda kur bandı tek satır: Gram altın + Dolar; dokununca Kurlar açılır. */
+@media (max-width: 600px) {
+  .kur-seridi, .kur-seridi.bingol-seridi { padding: 8px 16px; box-shadow: none; }
+  .kur-seridi .piyasa-meta { display: none; }
+  .piyasa-fiyatlar, .bingol-seridi .piyasa-fiyatlar { display: flex; gap: 16px; padding: 0; overflow: hidden; }
+  .piyasa-fiyatlar > .serit-kur { display: none; }
+  .piyasa-fiyatlar > .serit-kur.telefonda, .bingol-seridi .piyasa-fiyatlar > a.serit-kur:nth-of-type(-n+2) {
+    display: grid; grid-template-columns: auto auto; align-items: baseline; gap: 0 8px; flex: 1 1 0; min-width: 0; padding: 0;
+  }
+  .serit-kur .kur-ad { grid-column: 1 / -1; font-size: 10px; }
+  .serit-kur strong, .bingol-seridi .serit-kur strong { font-size: 16px; font-weight: 650; letter-spacing: -.02em; }
+  .serit-kur .kur-alis { display: block; color: var(--gece-ikincil); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .serit-kur .kur-degisim, .serit-kur .kur-kaynak { display: none; }
+  .bingol-serit-cift { grid-column: 1 / -1; gap: 10px; }
+  .bingol-serit-cift > span { flex-direction: row; align-items: baseline; gap: 4px; }
+  .bingol-serit-cift small { font-size: 10px; }
+}

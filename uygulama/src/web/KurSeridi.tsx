@@ -6,6 +6,8 @@ import { kurSureSiniri, kurYaz, TCMB_KAYNAK, TRUNCGIL_KAYNAK } from '../shared/k
 
 const KODLAR: KurKod[] = ['HAS', 'GRAMALTIN', 'CEYREK', 'USD', 'EUR'];
 const ADLAR: Partial<Record<KurKod, string>> = { HAS: 'HAS ALTIN', GRAMALTIN: 'GRAM ALTIN', CEYREK: 'ÇEYREK', USD: 'DOLAR', EUR: 'EURO' };
+// Telefonda (≤600 px) bant tek satıra iner: yalnız bu kalemler alış/satışla görünür (cerceve.css).
+const TELEFONDA: KurKod[] = ['GRAMALTIN', 'USD'];
 export function KurSeridi({ baglanti }: { baglanti: boolean }) {
   const { durum } = useDurum();
   return durum?.ayarlar.kurKaynagi.tur === 'sarrafiye' ? <BingolSeridi baglanti={baglanti} /> : <KayitliKurSeridi baglanti={baglanti} />;
@@ -37,9 +39,10 @@ function KayitliKurSeridi({ baglanti }: { baglanti: boolean }) {
           const fark = d && yon !== 'sabit' ? `${isaret}${kurYaz(kod, d.fark)} ₺ (${isaret}${Number(d.yuzde).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%)` : kur ? 'Önceki farklı fiyat yok' : 'Kur girilmedi';
           const tcmb = kur?.kaynak === TCMB_KAYNAK;
           return (
-            <a key={kod} href="#/kurlar" className={`serit-kur degisim-${yon} ${!kur || eski ? 'eski' : ''}`} title={kur ? `${BIRIMLER[kod].ad} · ${kur.kaynak} · Alış ${kurYaz(kod, kur.alis)} ₺. ${onceki ? `Değişim aynı kaynağın ${zamanYaz(onceki.zaman)} tarihli son farklı satış fiyatına göre.` : 'Karşılaştırılacak önceki farklı satış fiyatı yok.'}` : 'Kur girilmedi'}>
+            <a key={kod} href="#/kurlar" className={`serit-kur degisim-${yon} ${!kur || eski ? 'eski' : ''}${TELEFONDA.includes(kod) ? ' telefonda' : ''}`} title={kur ? `${BIRIMLER[kod].ad} · ${kur.kaynak} · Alış ${kurYaz(kod, kur.alis)} ₺. ${onceki ? `Değişim aynı kaynağın ${zamanYaz(onceki.zaman)} tarihli son farklı satış fiyatına göre.` : 'Karşılaştırılacak önceki farklı satış fiyatı yok.'}` : 'Kur girilmedi'}>
               <span className="kur-ad">{ADLAR[kod]}</span>
               <strong>{kur ? `${kurYaz(kod, kur.satis)} ₺` : '—'}</strong>
+              {kur && TELEFONDA.includes(kod) && <span className="kur-alis">Alış {kurYaz(kod, kur.alis)} ₺</span>}
               <span className={`kur-degisim degisim-${yon}`}>
                 {d && yon !== 'sabit' && <b aria-hidden="true">{yon === 'artis' ? '▲' : '▼'} </b>}{fark}
               </span>

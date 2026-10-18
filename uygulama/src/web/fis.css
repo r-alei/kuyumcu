@@ -29,7 +29,7 @@
 .fis-toplam-satiri:first-child { font-size: 17px; }
 .fis-iptal { padding: 10px; border: 1px solid var(--kirmizi); color: var(--kirmizi); font-weight: 650; }
 .fis-not { white-space: pre-wrap; }
-.fis-belge-aciklamasi { border-top: 1px solid var(--cizgi); margin-top: 20px !important; padding-top: 10px; color: var(--soluk); font-size: 11px; }
+.fis-kagit .fis-belge-aciklamasi { border-top: 1px solid var(--cizgi); margin-top: 20px; padding-top: 10px; color: var(--soluk); font-size: 11px; }
 .fis-satis-detayi { padding: 16px 0; }
 .fis-ozet-kartlari { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 14px; }
 .fis-ozet-kartlari span { display: block; color: var(--soluk); font-size: 12px; }

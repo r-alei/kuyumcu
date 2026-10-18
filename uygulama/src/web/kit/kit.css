@@ -1,0 +1,72 @@
+/* Bileşen kitine özgü sınıflar (ortak katman). Renk/ölçü yalnız degiskenler.css belirteçleri.
+   Kit, mevcut ortak sınıfları (button.birincil, .panel, .tablo-kaydir, .liste-arac-cubugu, .sekmeler, .uyari)
+   yeniden kullanır; burada yalnız onlarda olmayan parçalar vardır. */
+
+/* Onay: kutu/radyo + etiket */
+.onay { display: inline-flex; align-items: center; gap: 9px; color: var(--yazi); font-size: 13px; cursor: pointer; }
+.onay > input { flex: 0 0 auto; margin: 0; }
+.onay:has(> input:disabled) { color: var(--soluk); cursor: not-allowed; }
+
+/* Dugme: yükleniyor durumu ve düğme sırası hizası */
+.kit-yukleniyor { position: relative; display: inline-flex; align-items: center; gap: 8px; }
+.kit-yukleniyor::before { content: ''; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: kit-don .8s linear infinite; }
+@keyframes kit-don { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .kit-yukleniyor::before { animation: none; } }
+.dugmeler.kit-hiza-son { justify-content: flex-end; }
+.dugmeler.kit-hiza-yay { justify-content: space-between; }
+
+/* FormIzgarasi: 1-4 sütun; 960'ta en çok 2, 600'de 1 */
+.kit-form-izgarasi { display: grid; gap: 18px 20px; margin-bottom: 18px; }
+.kit-form-izgarasi > .alan { margin-bottom: 0; }
+.kit-sutun-1 { grid-template-columns: minmax(0, 1fr); }
+.kit-sutun-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kit-sutun-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kit-sutun-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.kit-sutun-1 > .alan-genis { grid-column: auto; }
+
+/* Kume: çerçevesiz fieldset */
+.kume { min-width: 0; margin: 0; padding: 0; border: 0; }
+.kume-basligi { margin-bottom: 12px; padding: 0; color: var(--yazi); font-size: 14px; font-weight: 650; }
+
+/* Sekmeler: liste solda, isteğe bağlı arama/araç sağda */
+.kit-sekme-listesi { display: flex; flex-wrap: wrap; gap: 4px; }
+.kit-sekme-listesi > button:not(.ikincil) { min-height: 38px; padding: 8px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--soluk); font-size: 13px; font-weight: 500; }
+.kit-sekme-listesi > button.aktif { background: var(--grafit); color: var(--gece-yazi); font-weight: 650; }
+.kit-sekme-sag { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
+/* Uyari türleri (.uyari varsayılanı hata kırmızısıdır) */
+.kit-uyari { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.kit-uyari > div { flex: 1 1 220px; min-width: 0; }
+.kit-uyari-dikkat { border-left-color: var(--dikkat-yazi); background: var(--dikkat-zemin); color: var(--dikkat-yazi); }
+.kit-uyari-bilgi { border-left-color: var(--mavi); background: var(--gumus); color: var(--yazi); }
+.kit-uyari-basari { border-left-color: var(--yesil); background: var(--yesil-acik); color: var(--yesil); }
+
+/* Pencere: Tezgâh ödeme penceresiyle aynı aile */
+.kit-pencere { width: calc(100% - 48px); max-height: 88dvh; padding: 0; overflow: hidden; border: 0; border-radius: 14px; background: var(--kart); color: var(--yazi); box-shadow: var(--pencere-golge); }
+.kit-pencere-dar { max-width: 480px; }
+.kit-pencere-orta { max-width: 720px; }
+.kit-pencere-genis { max-width: 960px; }
+.kit-pencere::backdrop { background: var(--perde); backdrop-filter: blur(3px); }
+.kit-pencere-duzeni { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: 88dvh; min-width: 0; }
+.kit-pencere-basligi { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 28px; }
+.kit-pencere-basligi h2 { margin: 0; font-size: 20px; }
+.kit-pencere-basligi span { display: block; margin-top: 5px; color: var(--soluk); font-size: 12px; }
+.kit-pencere-basligi .simge-dugme { min-width: 42px; min-height: 42px; font-size: 26px; }
+.kit-pencere-govdesi { min-height: 0; padding: 0 28px 20px; overflow-y: auto; overscroll-behavior: contain; }
+.kit-pencere-alti { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; padding: 16px 28px; background: var(--gumus); }
+.kit-pencere-alti > button { min-height: 48px; padding-inline: 24px; }
+
+@media (max-width: 960px) {
+  .kit-sutun-3, .kit-sutun-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .kit-sutun-2, .kit-sutun-3, .kit-sutun-4 { grid-template-columns: minmax(0, 1fr); }
+  .kit-form-izgarasi > .alan-genis { grid-column: auto; }
+  .kit-sekme-sag { width: 100%; margin-left: 0; }
+  .kit-pencere { width: 100%; max-width: none; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
+  .kit-pencere-duzeni { height: 100dvh; max-height: 100dvh; }
+  .kit-pencere-basligi { padding: 12px 8px 12px 16px; }
+  .kit-pencere-govdesi { padding: 0 16px 16px; }
+  .kit-pencere-alti { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .kit-pencere-alti > button { flex: 1 1 auto; padding-inline: 12px; }
+}

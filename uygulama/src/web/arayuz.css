@@ -1,15 +1,16 @@
-/* Sayfaların iş akışı yerleşimleri ile ortak görünümün önceliği açıkça ayrılır.
-   Yeni ortak kuralların sonucu seçici özgüllüğü yarışına bağlı değildir. */
-@layer ekranlar, ortak;
+/* CSS giriş noktası ve katman sırası: temel → ortak (bileşen kiti dahil) → sayfa.
+   Sonraki katman öncekini özgüllükten bağımsız ezer; sayfa CSS'i her zaman en son kazanır.
+   degiskenler.css katmansızdır ve yalnız :root belirteçlerini içerir. */
+@layer temel, ortak, sayfa;
 @import './degiskenler.css';
-@import './stil.css' layer(ekranlar);
-@import './tasarim.css' layer(ekranlar);
-@import './piyasa.css' layer(ekranlar);
-@import './form.css' layer(ekranlar);
-@import './calisma.css' layer(ekranlar);
-@import './kurlar.css' layer(ekranlar);
-@import './gorseller.css' layer(ekranlar);
-@import './tezgah.css' layer(ekranlar);
-@import './muhasebe.css' layer(ekranlar);
-@import './telefon.css' layer(ekranlar);
+@import './temel.css' layer(temel);
 @import './ortak-tasarim.css' layer(ortak);
+@import './kit/kit.css' layer(ortak);
+@import './urunler.css' layer(sayfa);
+@import './tezgah.css' layer(sayfa);
+@import './malalisi.css' layer(sayfa);
+@import './muhasebe.css' layer(sayfa);
+@import './kurlar.css' layer(sayfa);
+@import './piyasa.css' layer(sayfa);
+@import './telefon.css' layer(sayfa);
+@import './cerceve.css' layer(sayfa);

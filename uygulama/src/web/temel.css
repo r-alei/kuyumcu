@@ -1,0 +1,114 @@
+/* Temel katman: öğe varsayılanları ve her sayfada aynı kalan denetimler.
+   Renk/ölçü yalnız degiskenler.css belirteçlerinden gelir. Bu kurallar sayfa ve kit
+   katmanlarından önce yüklenir; sayfa CSS'i gerektiğinde yalnız farkı yazar. */
+
+* { box-sizing: border-box; }
+html { scrollbar-gutter: stable; }
+body { margin: 0; background: var(--zemin); line-height: 1.5; }
+a { color: var(--altin-koyu); }
+h1 { margin: 0; font-size: clamp(23px, 2vw, 28px); font-weight: 650; line-height: 1.25; letter-spacing: -.035em; }
+h2 { margin: 0 0 14px; font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
+h3 { margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: var(--soluk); }
+small { display: block; margin-top: 2px; font-size: 12px; color: var(--soluk); }
+.simge-svg { width: 21px; height: 21px; flex-shrink: 0; vertical-align: middle; }
+
+/* --- Girdi, seçim, metin alanı -------------------------------------------------
+   :where() özgüllüğü tek öğe düzeyinde tutar; sayfa ve kit katmanı kolayca daraltır. */
+input, select, textarea, button { font: inherit; }
+input:where(:not([type='checkbox'], [type='radio'], [type='file'], [type='range'])), select, textarea {
+  width: 100%; min-width: 0; min-height: var(--alan-yukseklik); padding: 0 12px;
+  border: 1px solid var(--alan-cizgi); border-radius: var(--alan-yaricap);
+  background-color: var(--alan-zemin); color: var(--yazi); font-size: 14px;
+  transition: border-color .15s, box-shadow .15s;
+}
+textarea { padding: 11px 14px; min-height: 88px; line-height: 1.5; resize: vertical; }
+::placeholder { color: var(--alan-yer-tutucu); }
+:where(input, select, textarea):where(:hover:not(:disabled, :focus)) { border-color: var(--alan-cizgi-hover); }
+:where(input, select, textarea):where(:focus) { outline: none; border-color: var(--alan-odak); box-shadow: 0 0 0 2px var(--alan-halka); }
+:where(input, select, textarea):where(:focus-visible) { outline: 2px solid var(--alan-odak); outline-offset: 2px; }
+:where(input, select, textarea):where(:disabled) { background-color: var(--alan-pasif); color: var(--soluk); border-color: transparent; border-bottom-color: var(--alan-cizgi); box-shadow: none; cursor: not-allowed; }
+:where(input, select):where(:user-invalid) { border-bottom-color: var(--kirmizi); box-shadow: 0 1px 0 var(--kirmizi); }
+input[inputmode='decimal'], input[inputmode='numeric'] { font-variant-numeric: tabular-nums lining-nums; }
+input[type='checkbox'], input[type='radio'] { width: 17px; height: 17px; accent-color: var(--altin-koyu); }
+select {
+  appearance: none; -webkit-appearance: none; padding-right: 38px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23646b76' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center;
+}
+label:has(> input[type='checkbox']), label:has(> input[type='radio']) { display: inline-flex; align-items: center; gap: 9px; font-size: 13px; color: var(--yazi); cursor: pointer; }
+
+/* --- Etiketli alan (Alan bileşeni) ------------------------------------------- */
+.alan { display: flex; flex-direction: column; gap: 7px; min-width: 0; margin: 0 0 16px; }
+.alan-etiket { display: flex; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 500; color: var(--yazi); }
+.alan-istege { font-style: normal; font-weight: 450; font-size: 11px; color: var(--soluk); }
+.alan-ipucu { font-size: 12px; line-height: 1.5; color: var(--soluk); }
+.alan-hata { font-size: 12px; line-height: 1.5; color: var(--kirmizi); }
+.alan-genis { grid-column: span 2; }
+/* Birimli girdi: "₺", "g", "has". Sağ boşluk, tablo/pencere içi daraltmalardan önce gelir. */
+.girdi-ekli { position: relative; display: block; }
+.girdi-ekli > input { padding-right: 46px !important; text-align: right; }
+.girdi-ek { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 12.5px; font-weight: 500; color: var(--soluk); pointer-events: none; }
+
+/* --- Düğmeler ----------------------------------------------------------------- */
+button {
+  min-height: 38px; padding: 0 14px; border: 1px solid var(--alan-cizgi); border-radius: var(--yaricap-alan);
+  background: var(--kart); color: var(--yazi); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+button:hover:not(:disabled) { border-color: var(--alan-odak); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+:where(a, button, summary):focus-visible { outline: 2px solid var(--alan-odak); outline-offset: 3px; }
+button.birincil { min-height: 42px; padding: 0 20px; border-color: transparent; background: var(--altin-dugme); color: var(--altin-dugme-yazi); font-weight: 650; box-shadow: var(--golge); }
+button.birincil:hover:not(:disabled) { border-color: transparent; background: var(--altin-dugme-hover); }
+button.ikincil { display: inline-flex; align-items: center; gap: 8px; }
+button.ikincil .simge-svg, button.ekle-dugmesi .simge-svg { width: 16px; height: 16px; }
+button.metin { padding: 0; border: 0; background: none; color: var(--altin-koyu); font-size: 12px; font-weight: 600; }
+button.metin:hover:not(:disabled) { color: var(--lacivert); }
+button.tehlike { color: var(--kirmizi); }
+button.tehlike:hover:not(:disabled) { border-color: var(--kirmizi); background: var(--kirmizi-acik); }
+button.ekle-dugmesi { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin-top: 4px; border: 0; border-radius: 7px; background: var(--gumus); color: var(--altin-koyu); font-weight: 600; }
+button.ekle-dugmesi:hover:not(:disabled) { background: var(--altin-acik); }
+button.simge-dugme { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid transparent; background: transparent; color: var(--soluk); }
+button.simge-dugme .simge-svg { width: 18px; height: 18px; }
+button.simge-dugme:hover:not(:disabled) { border-color: var(--kirmizi-acik); background: var(--kirmizi-acik); color: var(--kirmizi); }
+button.sil { padding: 2px 8px; border: 0; background: none; color: var(--soluk); font-size: 18px; }
+button.sil:hover:not(:disabled) { color: var(--kirmizi); }
+
+/* --- Yüzey ve tablo --------------------------------------------------------- */
+.panel {
+  min-width: 0; margin: 0 0 var(--aralik-bolum); padding: 22px 24px; overflow-x: auto;
+  background: var(--kart); border: 1px solid var(--cizgi); border-radius: var(--yaricap); box-shadow: var(--golge);
+}
+.panel > h2:first-child { margin-bottom: var(--aralik-orta); }
+.panel p { font-size: 13px; line-height: 1.6; }
+.basari-panel { background: var(--yesil-acik); border-color: var(--yesil); }
+.tablo-kaydir { overflow-x: auto; }
+.tablo { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tablo th { padding: 11px 12px; border-bottom: 1px solid var(--cizgi); background: var(--satir-hover); color: var(--soluk); font-size: 12px; font-weight: 600; text-align: left; }
+.tablo td { padding: 12px; border-bottom: 1px solid var(--cizgi); vertical-align: middle; }
+.tablo th.sag { text-align: right; }
+.tablo small { font-size: 12px; line-height: 1.5; }
+.tablo tbody tr:hover > td { background: var(--satir-hover); }
+.tablo tr.tiklanir { cursor: pointer; }
+.tablo tr.soluk > td { opacity: .6; }
+.tablo tr.detay-satir > td { padding: 20px; background: var(--gumus); }
+.tablo tbody tr.urun-secili > td { background: var(--satis-zemin); }
+.tablo tbody tr.toplam-satir > td { border-top: 1px solid var(--cizgi); background: var(--satis-zemin); font-weight: 650; }
+.tablo td input:not([type='checkbox'], [type='radio']), .tablo td select { min-height: 38px; padding: 0 10px; }
+.tablo td select { padding-right: 34px; background-position: right 11px center; }
+
+/* --- Küçük yardımcılar -------------------------------------------------------- */
+.sag { text-align: right; }
+.tutar { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mono { font-family: Consolas, monospace; }
+.ipucu { color: var(--soluk); font-size: 13px; }
+.kirmizi-yazi { color: var(--kirmizi); }
+.yesil-yazi { color: var(--yesil); }
+.nokta { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; }
+.nokta.yesil { background: var(--yesil); }
+.nokta.kirmizi { background: var(--kirmizi); }
+.yalniz-okuyucu { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+@media (prefers-reduced-motion: no-preference) { button, a { transition: background-color .16s, color .16s; } }
+@media (prefers-reduced-motion: reduce) { button, a, input, select, textarea, summary::before { transition: none; } }
+@media (max-width: 960px) { .panel { padding: 18px 16px; } }
+@media (max-width: 600px) { .alan-genis { grid-column: auto; } }

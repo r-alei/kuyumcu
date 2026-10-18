@@ -1,4 +1,9 @@
-/* Uygulamanın tek renk, ölçü ve odak kaynağı. */
+/* Uygulamanın tek renk, ölçü ve odak kaynağı.
+   Kırılım seti (CSS değişkeni @media içinde kullanılamadığı için sayılar elle yazılır):
+     600px  telefon  — tek sütun, tam ekran pencere, alt alta araç şeridi
+     960px  tablet   — sol menü yerine üst çubuk + açılır menü çekmecesi, iki sütun
+     1280px geniş    — yalnız çok sütunlu özet/yan panel düzenleri için
+   Yeni @media yalnız bu üç genişliği kullanır: (max-width: 600px | 960px | 1280px). */
 :root {
   font-family: 'Inter Variable', 'Segoe UI', Arial, sans-serif;
   font-size: 14px;
@@ -40,6 +45,8 @@
   --yesil-acik: #dcece7;
   --kirmizi: #bc303f;
   --kirmizi-acik: #f2e1e4;
+  --dikkat-zemin: #fbf1dc;
+  --dikkat-yazi: #8a5a12;
   --golge: 0 1px 2px #18283b05;
   --yaricap: 10px;
   --yaricap-alan: 6px;
@@ -53,8 +60,12 @@
   --alan-halka: #f5b40055;
   --alan-pasif: var(--gumus);
   --alan-yukseklik: 44px;
+  --alan-yer-tutucu: #737b87;
   --alan-yaricap: var(--yaricap-alan);
   --yuzey: var(--kart);
   --yuzey-cizgi: var(--cizgi);
   --muhasebe-bosluk: var(--aralik-bolum);
+  --perde: #142b4066;
+  --pencere-golge: 0 20px 80px #142b4040;
+  --ust-cubuk-yukseklik: 56px;
 }

@@ -167,6 +167,22 @@ it('ilk açılışta ürün listesini, ürün kaydını ve ayrı muhasebe görü
   expect(host.querySelector('nav.yan a[href="#/urunekle"]')).toBeNull();
 });
 
+it('adres boşken Tezgâh açılır; dar ekran menü düğmesi çekmeceyi açar, menü seçimi kapatır', async () => {
+  window.location.hash = '';
+  await ac();
+  expect(host.querySelector('h1')?.textContent).toBe('Tezgâh');
+  expect(host.querySelector('.ust-sayfa')?.textContent).toBe('Tezgâh');
+  const dugme = host.querySelector<HTMLButtonElement>('.menu-dugmesi')!;
+  expect(dugme.getAttribute('aria-expanded')).toBe('false');
+  await act(async () => dugme.click());
+  expect(host.querySelector('.duzen')?.classList.contains('menu-acik')).toBe(true);
+  expect(dugme.getAttribute('aria-expanded')).toBe('true');
+  expect([...host.querySelectorAll('nav.yan button')].some(b => b.textContent === 'Oturumu kapat') || host.querySelector('nav.yan .yan-alt')).toBeTruthy();
+  await git('urunler');
+  expect(host.querySelector('.duzen')?.classList.contains('menu-acik')).toBe(false);
+  expect(host.querySelector('.ust-sayfa')?.textContent).toBe('Ürün listesi');
+});
+
 it('listede seçilen ürünün barkodunu etiket adımında korur ve önizler', async () => {
   await ac();
   await act(async () => { (host.querySelector('input[aria-label="Burgu bilezik etiketini seç"]') as HTMLInputElement).click(); });

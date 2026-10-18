@@ -31,6 +31,8 @@ const yollar: Record<string, ReactNode> = {
   tik: <path d="m5 12 5 5 9-10" />,
   bilgi: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></>,
   belge: <path d="M6 3h9l4 4v14H6V3Zm9 0v4h4M9 12h7M9 16h7" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  kapat: <path d="m6 6 12 12M18 6 6 18" />,
 };
 
 export function Simge({ ad, className = '' }: { ad: string; className?: string }) {

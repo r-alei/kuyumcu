@@ -87,21 +87,8 @@ export function Kart({ etiket, deger, alt, vurgu, simge }: { etiket: string; deg
   );
 }
 
-export function Alan({ etiket, children, ipucu, istege, genis, etiketsiz }: { etiket: string; children: ReactNode; ipucu?: ReactNode; istege?: boolean; genis?: boolean; etiketsiz?: boolean }) {
-  const Kap = etiketsiz ? 'div' : 'label';
-  return (
-    <Kap className={`alan${genis ? ' alan-genis' : ''}`}>
-      <span className="alan-etiket">{etiket}{istege && <em className="alan-istege">isteğe bağlı</em>}</span>
-      {children}
-      {ipucu && <span className="alan-ipucu">{ipucu}</span>}
-    </Kap>
-  );
-}
-
-/** Girdinin sağına birim yazar: "₺", "g", "has" gibi. */
-export function Ekli({ ek, children }: { ek: ReactNode; children: ReactNode }) {
-  return <span className="girdi-ekli">{children}<span className="girdi-ek" aria-hidden="true">{ek}</span></span>;
-}
+// Alan ve Ekli bileşen kitinde (kit/Alan.tsx); eski içe aktarımlar kırılmasın diye buradan da verilir.
+export { Alan, Ekli } from './kit';
 
 /** Az sayıda seçenek için açılır liste yerine yan yana düğmeler. */
 export function Secenekler<T extends string>({ deger, onChange, secenekler, etiket, kucuk }: { deger: T; onChange: (v: T) => void; secenekler: readonly { deger: T; ad: ReactNode; pasif?: boolean }[]; etiket: string; kucuk?: boolean }) {

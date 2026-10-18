@@ -55,7 +55,7 @@ type SayfaId = (typeof SAYFALAR)[number]['id'];
 
 function hashSayfa(): SayfaId {
   const h = location.hash.replace('#/', '').split('/')[0];
-  return (SAYFALAR.find((s) => s.id === h)?.id ?? 'urunler') as SayfaId;
+  return (SAYFALAR.find((s) => s.id === h)?.id ?? 'tezgah') as SayfaId;
 }
 
 export function App() {
@@ -70,6 +70,8 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
   const [durum, setDurum] = useState<Durum | null>(null);
   const [baglanti, setBaglanti] = useState(true);
   const [, setTik] = useState(0);
+  // ≤960 px: sol menü üst çubuktaki düğmeyle açılan çekmeceye dönüşür.
+  const [menuAcik, setMenuAcik] = useState(false);
 
   const yenile = useCallback(async () => {
     try {
@@ -85,7 +87,7 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
     void yenile();
     const t = setInterval(() => void yenile(), 10_000);
     const tik = setInterval(() => setTik((x) => x + 1), 15_000);
-    const hash = () => setSayfa(hashSayfa());
+    const hash = () => { setSayfa(hashSayfa()); setMenuAcik(false); };
     window.addEventListener('hashchange', hash);
     return () => {
       clearInterval(t);
@@ -93,6 +95,13 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
       window.removeEventListener('hashchange', hash);
     };
   }, [yenile]);
+
+  useEffect(() => {
+    if (!menuAcik) return;
+    const tus = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuAcik(false); };
+    window.addEventListener('keydown', tus);
+    return () => window.removeEventListener('keydown', tus);
+  }, [menuAcik]);
 
   useEffect(() => {
     // Kur kaydı sunucudan anında gelir; 10 saniyelik sorgu yalnız yedektir.
@@ -123,12 +132,20 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
   }
   const urunGorunumu = etkinSayfa === 'urunekle' ? 'ekle' : etkinSayfa === 'etiketler' ? 'etiket' : 'liste';
   const urunSayfasi = ['urunekle', 'urunler', 'etiketler'].includes(etkinSayfa);
+  const etkinAd = gorunen.find(s => s.id === etkinSayfa)!.ad;
 
   return (
     <BildirimSaglayici>
       <DurumBaglam.Provider value={{ durum, yenile }}>
-        <div className="duzen">
-          <nav className="yan" aria-label="Ana menü">
+        <div className={`duzen${menuAcik ? ' menu-acik' : ''}`}>
+          <header className="ust-cubuk">
+            <img className="marka-isaret" src={markaIsaret} alt="" />
+            <span className="ust-sayfa">{etkinAd}</span>
+            <span className={`nokta ${baglanti ? 'yesil' : 'kirmizi'}`} role="img" aria-label={baglanti ? 'Mağazaya bağlı' : 'Bağlantı kesildi'} />
+            <button type="button" className="menu-dugmesi" aria-controls="ana-menu" aria-expanded={menuAcik} aria-label={menuAcik ? 'Menüyü kapat' : 'Menüyü aç'} onClick={() => setMenuAcik(a => !a)}><Simge ad={menuAcik ? 'kapat' : 'menu'} /></button>
+          </header>
+          <div className="menu-perdesi" aria-hidden="true" onClick={() => setMenuAcik(false)} />
+          <nav className="yan" id="ana-menu" aria-label="Ana menü">
             <div className="marka">
               <img className="marka-isaret" src={markaIsaret} alt="" />
               <div>
@@ -136,7 +153,7 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
               </div>
             </div>
             {muhasebeYetkisi && <div className="calisma-secimi" role="navigation" aria-label="Çalışma alanı">
-              <a href="#/urunler" className={!muhasebe ? 'secili' : ''} aria-current={!muhasebe ? 'true' : undefined}>Mağaza</a>
+              <a href="#/tezgah" className={!muhasebe ? 'secili' : ''} aria-current={!muhasebe ? 'true' : undefined}>Mağaza</a>
               <a href="#/muhasebe" className={muhasebe ? 'secili' : ''} aria-current={muhasebe ? 'true' : undefined}>Muhasebe</a>
             </div>}
             {menu.map((s) => (

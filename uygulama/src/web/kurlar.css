@@ -61,14 +61,14 @@
 .kur-kaynak-hucre small { font-size: 10px; overflow-wrap: anywhere; }
 .kur-degisim { font-size: 12px; }
 .kur-degisim small { font-size: 10px; color: inherit; margin-top: 5px; }
-@media (max-width: 1100px) {
+@media (max-width: 960px) {
   .kur-piyasa-tablosu { min-width: 710px; }
   .kur-piyasa-tablosu .kur-egilim, .kur-grafik-sutunu { display: none; }
   .kur-fiyat-sutunu { width: 123px; }
   .kur-fark-sutunu { width: 104px; }
   .kur-kaynak-sutunu { width: 190px; }
 }
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   .kur-durum-bandi { grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px; }
   .kur-saglik-ozeti { grid-column: 1 / -1; }
   .kur-piyasa-tablosu th, .kur-piyasa-tablosu td { padding: 10px 12px; }
