@@ -3,10 +3,9 @@ import type { Sayim as SayimT, SayimKarsilastirma } from '../../shared/sayim';
 import type { UrunDurumlu } from '../../shared/tipler';
 import { api } from '../api';
 import { Baslik, Bos, gramYaz, useBildirim, useVeri, zamanYaz } from '../ortak';
-import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Onay, TabloKabi, Uyari, Yuzey } from '../kit';
+import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Metin, Onay, TabloKabi, Uyari, Yuzey, useDokunmatikEkran, useTelefonOkuyucuHazir } from '../kit';
 import { Simge } from '../Simge';
 import { TelefonBaglantisi } from '../TelefonBaglantisi';
-import { telefonApi } from '../telefonApi';
 import type { TelefonSonucu } from '../../shared/telefonOkuyucu';
 import { KameraOkuyucuModal } from '../KameraOkuyucuModal';
 
@@ -18,34 +17,6 @@ const DURUM: Record<SayimT['durum'], { ad: string; sinif: string }> = {
 const miktarYazi = (tur: string, v: string) => tur === 'adet' ? `${v} adet` : gramYaz(v, 3);
 const farkYazi = (tur: string, v: string) => (Number(v) > 0 ? '+' : '') + miktarYazi(tur, v);
 
-/** Kamera düğmesi yalnız dokunmatik veya dar ekranda gösterilir; matchMedia olmayan ortamda (jsdom) gizlidir. */
-const DOKUNMATIK_SORGU = '(pointer: coarse), (max-width: 960px)';
-function useDokunmatikEkran() {
-  const [eslesti, setEslesti] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia(DOKUNMATIK_SORGU).matches);
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const m = window.matchMedia(DOKUNMATIK_SORGU);
-    const degisti = () => setEslesti(m.matches);
-    degisti(); m.addEventListener?.('change', degisti);
-    return () => m.removeEventListener?.('change', degisti);
-  }, []);
-  return eslesti;
-}
-
-/** Telefon eşleştirmesi yalnız sunucu telefona güvenli yerel ağ adresi verebiliyorsa (dinleyici etkin/yapılandırılmış) gösterilir.
- *  Kural TelefonBaglantisi.ac ile aynıdır: /api/telefon/baglanti adresi yoksa veya loopback ise telefon bağlanamaz. */
-function useTelefonDinleyicisi() {
-  const [hazir, setHazir] = useState(false);
-  useEffect(() => {
-    let etkin = true;
-    telefonApi<{ adres: string | null }>('/baglanti').then(({ adres }) => {
-      if (!etkin || !adres) return;
-      try { setHazir(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(new URL(adres).hostname)); } catch { /* Geçersiz adres: telefon önerilmez. */ }
-    }, () => {});
-    return () => { etkin = false; };
-  }, []);
-  return hazir;
-}
 
 export function Sayim() {
   const liste = useVeri(() => api<SayimT[]>('/sayimlar'), []);
@@ -135,7 +106,7 @@ function Okutma({ s, onGuncel }: { s: SayimT; onGuncel: (s: SayimT) => void }) {
   const [son, setSon] = useState<{ tur: 'tamam' | 'uyari' | 'hata'; metin: string } | null>(null);
   const [mesgul, setMesgul] = useState(false);
   const [kameraAcik, setKameraAcik] = useState(false);
-  const telefonHazir = useTelefonDinleyicisi();
+  const telefonHazir = useTelefonOkuyucuHazir();
   const dokunmatik = useDokunmatikEkran();
   const girdi = useRef<HTMLInputElement>(null);
   const okutmaKilidi = useRef(false);
@@ -165,7 +136,7 @@ function Okutma({ s, onGuncel }: { s: SayimT; onGuncel: (s: SayimT) => void }) {
     <form className="barkod-formu" onSubmit={okut}>
       <Simge ad="barkod" />
       <Girdi ref={girdi} value={barkod} onChange={e => setBarkod(e.target.value)} placeholder="Barkod okutun veya yazıp Enter’a basın" aria-label="Sayım barkodu" autoComplete="off" disabled={mesgul} />
-      {dokunmatik && <Dugme tur="simge" simge="barkod" etiket="Kamerayla okut" className="sayim-kamera" disabled={mesgul} onClick={() => setKameraAcik(true)} />}
+      {dokunmatik && <Dugme tur="simge" simge="kamera" etiket="Kamerayla okut" className="sayim-kamera" disabled={mesgul} onClick={() => setKameraAcik(true)} />}
       <Dugme type="submit" tur="birincil" disabled={mesgul || !barkod.trim()}>Say <Simge ad="ok" /></Dugme>
     </form>
     {son && <p className={`okutma-sonuc ${son.tur}`} role="status"><Simge ad={son.tur === 'tamam' ? 'tik' : 'bilgi'} />{son.metin}</p>}
@@ -262,7 +233,7 @@ function Ozet({ s, onGuncel }: { s: SayimT; onGuncel: (s: SayimT) => void }) {
     <div className="ozet-satir"><span>Sayılan parti</span><strong>{k?.partiler.length ?? 0}</strong></div>
     <div className="ozet-satir borc"><span>Farklı parti</span><strong>{partiFark}</strong></div>
     {s.durum === 'acik' ? <form onSubmit={e => { e.preventDefault(); void gonder('onay', { aciklama, farkAciklama, duzelt }); }} className="ozet-form">
-      {k?.farkVar && <Alan etiket="Farkın gerekçesi"><textarea required maxLength={500} value={farkAciklama} onChange={e => setFarkAciklama(e.target.value)} placeholder="Örn. B vitrinindeki yüzük kayıp; has tartı farkı" /></Alan>}
+      {k?.farkVar && <Alan etiket="Farkın gerekçesi"><Metin required maxLength={500} value={farkAciklama} onChange={e => setFarkAciklama(e.target.value)} placeholder="Örn. B vitrinindeki yüzük kayıp; has tartı farkı" /></Alan>}
       <Alan etiket="Onay notu"><Girdi required maxLength={500} value={aciklama} onChange={e => setAciklama(e.target.value)} /></Alan>
       {k?.farkVar && <Onay etiket="Farkları stoğa işle (stok düzeltme fişi)" checked={duzelt} onChange={e => setDuzelt(e.target.checked)} />}
       <Dugme type="submit" tur="birincil" className="kaydet" simge="tik" disabled={mesgul || !(s.kalemler ?? []).length}>{mesgul ? 'Kaydediliyor…' : 'Sayımı onayla'}</Dugme>

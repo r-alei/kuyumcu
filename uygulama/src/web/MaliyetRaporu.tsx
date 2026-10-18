@@ -19,7 +19,7 @@ export function MaliyetRaporu() {
       <p className="aciklama">
         Satış anında saklanan alış maliyetiyle brüt fark. Alış masrafı maliyete dahildir; genel gider, POS komisyonu ve sonraki kur farkları düşülmediği için net kâr değildir.
       </p>
-      <AracSeridi etiket="Maliyet raporu dönemi">
+      <AracSeridi duz etiket="Maliyet raporu dönemi">
         <Alan etiket="Başlangıç"><Girdi type="date" value={baslangic} onChange={e => setBaslangic(e.target.value)} /></Alan>
         <Alan etiket="Bitiş"><Girdi type="date" value={bitis} onChange={e => setBitis(e.target.value)} /></Alan>
       </AracSeridi>

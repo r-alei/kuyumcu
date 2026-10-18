@@ -12,7 +12,7 @@ import { CariEkstrePaneli } from '../CariEkstrePaneli';
 import type { CariEkstre } from '../../shared/cariEkstre';
 import { CariMutabakatPaneli } from '../CariMutabakatPaneli';
 import { Baslik, Bos, miktarYaz, tlYaz, useBildirim, useDurum, useVeri } from '../ortak';
-import { AracSeridi, Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Onay, Pencere, Secim, Sekmeler, TabloKabi, Uyari, Yuzey } from '../kit';
+import { AracSeridi, Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Pencere, Radyolar, Secim, Sekmeler, TabloKabi, Uyari, Yuzey } from '../kit';
 
 type CariBakiyeli = Cari & { bakiye: Partial<Record<BirimKod, string>> };
 const TURLER: Record<CariTur, string> = { musteri: 'Müşteri', toptanci: 'Toptancı', ikisi: 'Müşteri + toptancı' };
@@ -128,7 +128,7 @@ export function Cariler() {
           ) : !gorunen.length ? (
             <Bos>Cari yok.</Bos>
           ) : (
-            <div ref={listeRef}><TabloKabi><table className="tablo cari-listesi"><thead><tr><th>Kişi / firma</th><th>Tür / telefon</th><th>Bakiyeler</th></tr></thead><tbody>
+            <div ref={listeRef}><TabloKabi kartli><table className="tablo cari-listesi"><thead><tr><th>Kişi / firma</th><th>Tür / telefon</th><th>Bakiyeler</th></tr></thead><tbody>
               {gorunen.map(c => <tr key={c.id} className={c.id === secili ? 'urun-secili' : ''}>
                 <td><button type="button" data-cari={c.id} aria-pressed={c.id === secili} onClick={() => setSecili(c.id)}><span className="cari-avatar" aria-hidden="true">{c.ad.trim().slice(0, 1).toLocaleUpperCase('tr-TR')}</span><strong>{c.ad}</strong></button></td>
                 <td>{TURLER[c.tur]}<small>{c.telefon || 'Telefon eklenmemiş'}</small></td>
@@ -238,7 +238,6 @@ function CariDetay({ id, onDegisti, onDuzenle }: { id: string; onDegisti: () => 
     }
   }
 
-  const bolumAdi = BOLUMLER.find(s => s.deger === bolum)!.ad;
   return (
     <>
       <Yuzey className="cari-ozet" baslik={cari.ad} sag={<Dugme simge="duzenle" onClick={() => onDuzenle(cari)}>Düzenle</Dugme>}>
@@ -256,16 +255,24 @@ function CariDetay({ id, onDegisti, onDuzenle }: { id: string; onDegisti: () => 
         </div>
         <CariOdemeOzeti veri={mutabakat.veri} odeme={odemeOzeti.veri} hata={mutabakat.hata} odemeHata={odemeOzeti.hata} yenile={() => { mutabakat.yenile(); odemeOzeti.yenile(); }} />
       </Yuzey>
-      <Sekmeler etiket="Cari işlemleri" secenekler={BOLUMLER} deger={bolum} onChange={setBolum} />
-      <div role="tabpanel" aria-label={bolumAdi}>
+      <Sekmeler etiket="Cari işlemleri" panelId="cari-islem-paneli" secenekler={BOLUMLER} deger={bolum} onChange={setBolum} />
+      <div id="cari-islem-paneli" role="tabpanel" aria-labelledby={`cari-islem-paneli-sekme-${bolum}`}>
         {bolum === 'mutabakat' && <CariMutabakatPaneli id={id} surum={hareketler.length} onDegisti={degisti} />}
         {bolum === 'acilis' && <CariAcilisForm id={id} onDegisti={degisti} />}
         {bolum === 'odeme' && <Yuzey className="cari-odeme-formu" etiket="Tahsilat / ödeme" onSubmit={kaydet} sag={<a href="#/fisler">Fiş geçmişi</a>}>
           <Kume pasif={gonder}>
-            <div className="secenekler buyuk-secenek cari-yon" role="radiogroup" aria-label="İşlem yönü">
-              <Onay radyo name="cari-yon" checked={f.yon === 'al'} onChange={() => setF({ ...f, yon: 'al' })} etiket={<>Tahsilat / teslim al <small>Kişiden aldığımız para veya altın</small></>} />
-              <Onay radyo name="cari-yon" checked={f.yon === 'ver'} onChange={() => setF({ ...f, yon: 'ver' })} etiket={<>Ödeme / teslim et <small>Kişiye verdiğimiz para veya altın</small></>} />
-            </div>
+            <Radyolar
+              etiket="İşlem yönü"
+              ad="cari-yon"
+              buyuk
+              className="cari-yon"
+              deger={f.yon}
+              onChange={yon => setF({ ...f, yon })}
+              secenekler={[
+                { deger: 'al', ad: 'Tahsilat / teslim al', aciklama: 'Kişiden aldığımız para veya altın' },
+                { deger: 'ver', ad: 'Ödeme / teslim et', aciklama: 'Kişiye verdiğimiz para veya altın' },
+              ]}
+            />
             <FormIzgarasi sutun={3}>
               <Alan etiket="Ne?">
                 <Secim secenekler={NE_SECENEKLERI} value={f.tur} onChange={(e) => setF({ ...f, hesapId: undefined, tur: e.target.value as AlVerForm['tur'], birim: e.target.value === 'para' ? 'TRY' : 'HAS' })} />
@@ -312,7 +319,7 @@ function CariDetay({ id, onDegisti, onDuzenle }: { id: string; onDegisti: () => 
               {mutabakat.hata ? <Uyari eylem={<Dugme onClick={mutabakat.yenile}>Açık kalemleri yeniden yükle</Dugme>}>{mutabakat.hata}</Uyari>
                 : !mutabakat.veri ? <p className="aciklama">Açık kalemler yükleniyor…</p>
                 : !adaylar.length ? <p className="cari-tahsis-bos">Bu yönde ve birimde kapatılacak açık borç yok.</p>
-                : <TabloKabi><table className="tablo cari-tahsis-tablosu"><thead><tr><th>Borç / fiş</th><th className="sag">Açık miktar</th><th className="sag">Kapatılacak</th></tr></thead><tbody>
+                : <TabloKabi kartli><table className="tablo cari-tahsis-tablosu"><thead><tr><th>Borç / fiş</th><th className="sag">Açık miktar</th><th className="sag">Kapatılacak</th></tr></thead><tbody>
                   {adaylar.map(a => <tr key={a.fisId}>
                     <td><label className="cari-tahsis-secim"><input type="checkbox" aria-label={`Fiş #${a.no} seç`} checked={Object.hasOwn(tahsisler, a.fisId)} onChange={e => tahsisSec(a.fisId, e.target.checked)} /><span>#{a.no} · {a.aciklama || 'Cari hareket'}<small>{a.tarih}{a.vade && ` · Vade ${a.vade}`}{a.gecikmis && ' · Gecikmiş'}</small></span></label></td>
                     <td className="sag tutar" data-etiket="Açık">{miktarYaz(a.birim, D(a.kalan).abs().toString())}</td>
@@ -370,10 +377,10 @@ function CariOdemeOzeti({ veri, odeme, hata, odemeHata, yenile }: { veri: CariMu
     {odeme && !odemeHata && <>
       <div className="cari-pesin-ozet"><span>Satış sırasında alınan karşılık<strong>{tlYaz(odeme.satisAnindaAlinanTL)}</strong><small>{odeme.satisAdedi} özgün satış fişi · TL karşılığı</small></span>{D(odeme.paraUstuTL).gt(0) && <span>Satışta verilen para üstü<strong>{tlYaz(odeme.paraUstuTL)}</strong></span>}{D(odeme.degisimIadeKarsiligiTL ?? '0').gt(0) && <span>Değişimde kullanılan iade karşılığı<strong>{tlYaz(odeme.degisimIadeKarsiligiTL)}</strong></span>}</div>
       <p className="aciklama">Satış karşılığı nakit, kart, havale, döviz ve hurdanın fişteki TL değerini içerir. Sonraki tahsilatlar ve iadeler bu tutara eklenmez.</p>
-      {!!odeme.sonrakiParaHareketleri.length && <TabloKabi><table className="tablo cari-kart-tablo cari-sonraki-para"><caption>Sonradan yapılan para ödemeleri</caption><thead><tr><th>Birim</th><th className="sag">Kişiden tahsil edilen</th><th className="sag">Kişiye ödenen</th></tr></thead><tbody>{odeme.sonrakiParaHareketleri.map(p => <tr key={p.birim}><td>{BIRIMLER[p.birim].ad}</td><td className="sag tutar" data-etiket="Kişiden tahsil edilen">{miktarYaz(p.birim, p.tahsilat)}</td><td className="sag" data-etiket="Kişiye ödenen">{miktarYaz(p.birim, p.odeme)}</td></tr>)}</tbody></table></TabloKabi>}
-      {!!odeme.sonrakiAltinTeslimleri.length && <TabloKabi><table className="tablo cari-kart-tablo cari-sonraki-altin"><caption>Altın teslimleri · HAS karşılığı / ziynet adedi</caption><thead><tr><th>Birim</th><th className="sag">Kişiden alınan</th><th className="sag">Kişiye verilen</th></tr></thead><tbody>{odeme.sonrakiAltinTeslimleri.map(p => <tr key={p.birim}><td>{BIRIMLER[p.birim].ad}</td><td className="sag" data-etiket="Kişiden alınan">{miktarYaz(p.birim, p.alinan)}</td><td className="sag" data-etiket="Kişiye verilen">{miktarYaz(p.birim, p.verilen)}</td></tr>)}</tbody></table></TabloKabi>}
+      {!!odeme.sonrakiParaHareketleri.length && <TabloKabi kartli><table className="tablo cari-kart-tablo cari-sonraki-para"><caption>Sonradan yapılan para ödemeleri</caption><thead><tr><th>Birim</th><th className="sag">Kişiden tahsil edilen</th><th className="sag">Kişiye ödenen</th></tr></thead><tbody>{odeme.sonrakiParaHareketleri.map(p => <tr key={p.birim}><td>{BIRIMLER[p.birim].ad}</td><td className="sag tutar" data-etiket="Kişiden tahsil edilen">{miktarYaz(p.birim, p.tahsilat)}</td><td className="sag" data-etiket="Kişiye ödenen">{miktarYaz(p.birim, p.odeme)}</td></tr>)}</tbody></table></TabloKabi>}
+      {!!odeme.sonrakiAltinTeslimleri.length && <TabloKabi kartli><table className="tablo cari-kart-tablo cari-sonraki-altin"><caption>Altın teslimleri · HAS karşılığı / ziynet adedi</caption><thead><tr><th>Birim</th><th className="sag">Kişiden alınan</th><th className="sag">Kişiye verilen</th></tr></thead><tbody>{odeme.sonrakiAltinTeslimleri.map(p => <tr key={p.birim}><td>{BIRIMLER[p.birim].ad}</td><td className="sag" data-etiket="Kişiden alınan">{miktarYaz(p.birim, p.alinan)}</td><td className="sag" data-etiket="Kişiye verilen">{miktarYaz(p.birim, p.verilen)}</td></tr>)}</tbody></table></TabloKabi>}
     </>}
-    {!veri && !hata ? <p className="aciklama">Açık borç özeti yükleniyor…</p> : veri && !hata && (birimler.length ? <TabloKabi><table className="tablo cari-kart-tablo cari-kalan-borclar"><caption>Kalan borç ve eşleştirme</caption><thead><tr><th>Birim</th><th className="sag">Bize kalan borç</th><th className="sag">Bizim açık borcumuz / avans</th><th className="sag">Eşleşen alacak</th></tr></thead><tbody>
+    {!veri && !hata ? <p className="aciklama">Açık borç özeti yükleniyor…</p> : veri && !hata && (birimler.length ? <TabloKabi kartli><table className="tablo cari-kart-tablo cari-kalan-borclar"><caption>Kalan borç ve eşleştirme</caption><thead><tr><th>Birim</th><th className="sag">Bize kalan borç</th><th className="sag">Bizim açık borcumuz / avans</th><th className="sag">Eşleşen alacak</th></tr></thead><tbody>
       {birimler.map(b => <tr key={b}><td>{BIRIMLER[b].ad}</td><td className="sag tutar" data-etiket="Bize kalan borç">{miktarYaz(b, toplam(b, a => D(a.kalan).gt(0), 'kalan').toString())}</td><td className="sag" data-etiket="Bizim açık borcumuz / avans">{miktarYaz(b, toplam(b, a => D(a.kalan).lt(0), 'kalan').toString())}</td><td className="sag" data-etiket="Eşleşen alacak">{miktarYaz(b, toplam(b, a => D(a.miktar).gt(0), 'eslesen').toString())}</td></tr>)}
     </tbody></table></TabloKabi> : <p className="aciklama">Bu kişiye ait açık cari hareket yok.</p>)}
     <p className="aciklama">Birimler ayrı izlenir. Net bakiye sıfır olsa da eşleşmemiş borç ve avans bulunabilir. Mahsup, tahsilatın hangi borcu kapattığını belirler.</p>

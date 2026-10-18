@@ -5,14 +5,13 @@ import { BIRIMLER, FIYAT_YONTEMLERI, KUR_KODLARI, ZIYNET_BIRIMLERI, type Ayarlar
 import { api } from '../api';
 import { SARRAFIYE_URL } from '../../shared/sarrafiye';
 import { Baslik, useBildirim, useDurum } from '../ortak';
-import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Onay, Secim, Sekmeler, TabloKabi, Yuzey } from '../kit';
+import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Radyolar, Secim, Sekmeler, TabloKabi, Yuzey } from '../kit';
 import { useKimlik } from '../KimlikKapisi';
 import { YedekPaneli } from '../YedekPaneli';
 import { KullaniciPaneli } from '../KullaniciPaneli';
 import { BulutPaneli } from '../BulutPaneli';
 import { UygulamaVeLisansPaneli } from '../UygulamaVeLisansPaneli';
 import { CihazlarPaneli } from '../CihazlarPaneli';
-import '../ayarlar.css';
 
 type Bolum = 'genel' | 'kullanicilar' | 'yedek' | 'cihazlar' | 'gelismis';
 const BOLUMLER: { deger: Bolum; ad: string }[] = [
@@ -67,8 +66,8 @@ export function Ayarlar() {
   return (
     <>
       <Baslik baslik="Ayarlar" sag={formBolumu ? kaydetDugmesi : undefined} />
-      <Sekmeler<Bolum> etiket="Ayar bölümleri" secenekler={bolumler} deger={etkin} onChange={setBolum} />
-      <div role="tabpanel" aria-label={bolumler.find(b => b.deger === etkin)!.ad} className="ayar-bolumu">
+      <Sekmeler<Bolum> etiket="Ayar bölümleri" panelId="ayar-bolumu" secenekler={bolumler} deger={etkin} onChange={setBolum} />
+      <div id="ayar-bolumu" role="tabpanel" aria-labelledby={`ayar-bolumu-sekme-${etkin}`} className="ayar-bolumu">
         {etkin === 'genel' && <GenelAyarlar a={a} guncelle={guncelle} />}
         {etkin === 'kullanicilar' && <KullaniciPaneli />}
         {etkin === 'yedek' && <YedekPaneli />}
@@ -154,14 +153,20 @@ function GenelAyarlar({ a, guncelle }: { a: AyarlarT; guncelle: Guncelle }) {
 
       <Yuzey baslik="Kur kaynağı">
         {/* Yalnız iki seçenek. Eski kaynak kayıtları (CSV, Bingöl Derneği, TCMB, Trunçgil) okunur ama buradan seçilemez. */}
-        <div className="secenekler" role="radiogroup" aria-label="Kur kaynağı">
-          <Onay radyo name="kur-kaynagi" etiket="Bingöl Sarrafiye (canlı)" checked={k.tur === 'sarrafiye' && !ayriDoviz} onChange={() => guncelle(x => {
-            x.kurKaynagi = { ...x.kurKaynagi, tur: 'sarrafiye', doviz: 'elle', url: SARRAFIYE_URL, yenilemeDakika: 5 };
-          })} />
-          <Onay radyo name="kur-kaynagi" etiket="Elle" checked={k.tur === 'elle' && !ayriDoviz} onChange={() => guncelle(x => {
-            x.kurKaynagi = { ...x.kurKaynagi, tur: 'elle', doviz: 'elle' };
-          })} />
-        </div>
+        <Radyolar
+          etiket="Kur kaynağı"
+          ad="kur-kaynagi"
+          deger={ayriDoviz ? '' : k.tur === 'sarrafiye' ? 'sarrafiye' : k.tur === 'elle' ? 'elle' : ''}
+          secenekler={[
+            { deger: 'sarrafiye', ad: 'Bingöl Sarrafiye (canlı)' },
+            { deger: 'elle', ad: 'Elle' },
+          ]}
+          onChange={secim => guncelle(x => {
+            x.kurKaynagi = secim === 'sarrafiye'
+              ? { ...x.kurKaynagi, tur: 'sarrafiye', doviz: 'elle', url: SARRAFIYE_URL, yenilemeDakika: 5 }
+              : { ...x.kurKaynagi, tur: 'elle', doviz: 'elle' };
+          })}
+        />
         {(k.tur === 'csv' || k.tur === 'bingolder') && <p className="aciklama">Kayıtlı eski kaynak ayarı artık seçilemiyor; iki seçenekten birini seçip kaydedin.</p>}
         {ayriDoviz && <p className="aciklama">Döviz şu an ayrı {k.doviz === 'tcmb' ? 'TCMB' : 'Trunçgil'} kaynağından okunuyor (artık sunulmayan eski ayar). Bir seçenek seçip kaydederseniz döviz de o kaynağa geçer.</p>}
         <p className="aciklama"><a href={SARRAFIYE_URL} target="_blank" rel="noreferrer">Bingöl Sarrafiye</a> canlı altın, döviz, ons ve bilezik fiyatlarını verir; piyasa kapalıyken son kapanış fiyatı kullanılır. Her iki modda da <a href="#/kurlar">Kurlar</a> ekranından elle düzeltme yapılabilir.</p>

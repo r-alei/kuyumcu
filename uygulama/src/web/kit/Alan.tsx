@@ -1,5 +1,5 @@
-// Form alanları: etiketli alan, girdi, seçim ve onay kutusu. Görünüm temel.css + kit.css.
-import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes } from 'react';
+// Form alanları: etiketli alan, girdi, metin alanı, seçim, onay kutusu ve radyo grubu. Görünüm temel.css + kit.css.
+import { useId, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 
 /** Etiketli alan. Kullanım: <Alan etiket="Gram" ipucu="…"><Girdi … /></Alan>. `etiketsiz` içinde birden çok denetim olduğunda <label> yerine <div> kullanır. */
 export function Alan({ etiket, children, ipucu, hata, istege, genis, etiketsiz }: {
@@ -56,4 +56,34 @@ export function Onay({ etiket, radyo, ref, ...girdi }: Omit<InputHTMLAttributes<
   etiket: ReactNode; radyo?: boolean; ref?: Ref<HTMLInputElement>;
 }) {
   return <label className="onay"><input ref={ref} type={radyo ? 'radio' : 'checkbox'} {...girdi} /><span>{etiket}</span></label>;
+}
+
+export type MetinOzellikleri = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  ref?: Ref<HTMLTextAreaElement>;
+};
+
+/** Çok satırlı metin alanı. Kullanım: <Metin rows={2} maxLength={500} value={aciklama} onChange={…} />. */
+export function Metin({ ref, rows = 3, ...metin }: MetinOzellikleri) {
+  return <textarea ref={ref} rows={rows} {...metin} />;
+}
+
+export type RadyoSecenegi<T extends string = string> = { deger: T; ad: ReactNode; aciklama?: ReactNode; pasif?: boolean };
+
+/** Radyo seçim grubu (role="radiogroup", Onay radyo tabanlı, ≥40 px dokunma alanı).
+ *  `yon`: 'yatay' (varsayılan) veya 'dikey'; `buyuk`: kutulu/açıklamalı büyük seçenek kartı. */
+export function Radyolar<T extends string>({ etiket, ad, deger, secenekler, onChange, yon = 'yatay', buyuk, className }: {
+  etiket: string; ad?: string; deger: T | ''; secenekler: readonly RadyoSecenegi<T>[]; onChange: (deger: T) => void;
+  yon?: 'yatay' | 'dikey'; buyuk?: boolean; className?: string;
+}) {
+  const otomatikAd = useId();
+  const grupAdi = ad ?? otomatikAd;
+  const sinif = ['kit-radyolar', yon === 'dikey' && 'kit-radyolar-dikey', buyuk && 'buyuk-secenek', className].filter(Boolean).join(' ');
+  return (
+    <div className={sinif} role="radiogroup" aria-label={etiket}>
+      {secenekler.map(s => (
+        <Onay key={s.deger} radyo name={grupAdi} value={s.deger} checked={deger === s.deger} disabled={s.pasif}
+          onChange={() => onChange(s.deger)} etiket={s.aciklama ? <>{s.ad} <small>{s.aciklama}</small></> : s.ad} />
+      ))}
+    </div>
+  );
 }

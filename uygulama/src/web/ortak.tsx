@@ -90,30 +90,6 @@ export function Kart({ etiket, deger, alt, vurgu, simge }: { etiket: string; deg
 // Alan ve Ekli bileşen kitinde (kit/Alan.tsx); eski içe aktarımlar kırılmasın diye buradan da verilir.
 export { Alan, Ekli } from './kit';
 
-/** Az sayıda seçenek için açılır liste yerine yan yana düğmeler. */
-export function Secenekler<T extends string>({ deger, onChange, secenekler, etiket, kucuk }: { deger: T; onChange: (v: T) => void; secenekler: readonly { deger: T; ad: ReactNode; pasif?: boolean }[]; etiket: string; kucuk?: boolean }) {
-  return (
-    <div className={`secim-grubu${kucuk ? ' kucuk' : ''}`} role="radiogroup" aria-label={etiket}>
-      {secenekler.map(s => (
-        <button key={s.deger} type="button" role="radio" aria-checked={deger === s.deger} disabled={s.pasif} className={deger === s.deger ? 'secili' : ''} onClick={() => onChange(s.deger)}>{s.ad}</button>
-      ))}
-    </div>
-  );
-}
-
-/** Numaralı form bölümü: solda başlık ve kısa açıklama, sağda alanlar. */
-export function FormBolumu({ no, baslik, aciklama, children, sag, simge }: { no?: number | string; baslik: string; aciklama?: ReactNode; children: ReactNode; sag?: ReactNode; simge?: ReactNode }) {
-  return (
-    <section className="form-bolumu">
-      <header className="form-bolumu-baslik">
-        {simge ?? (no !== undefined && <span className="form-no">{no}</span>)}
-        <div><h2>{baslik}</h2>{aciklama && <p>{aciklama}</p>}</div>
-        {sag && <div className="form-bolumu-sag">{sag}</div>}
-      </header>
-      <div className="form-bolumu-govde">{children}</div>
-    </section>
-  );
-}
 
 export function Bos({ children, gorsel }: { children: ReactNode; gorsel?: string }) {
   return <div className="bos">{gorsel && <NesneGorseli ad={gorsel} />}{children}</div>;

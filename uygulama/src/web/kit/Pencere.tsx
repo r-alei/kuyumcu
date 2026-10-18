@@ -15,6 +15,7 @@ export type PencereOzellikleri = {
   /** Alt işlem şeridi: genellikle <Dugme tur="birincil">. */
   alt?: ReactNode;
   genislik?: 'dar' | 'orta' | 'genis';
+  rol?: 'dialog' | 'alertdialog';
   children: ReactNode;
   className?: string;
 };
@@ -25,7 +26,7 @@ export function Pencere(ozellik: PencereOzellikleri) {
   return ozellik.acik ? <AcikPencere {...ozellik} /> : null;
 }
 
-function AcikPencere({ baslik, aciklama, onKapat, kilitli, alt, genislik = 'orta', children, className }: PencereOzellikleri) {
+function AcikPencere({ baslik, aciklama, onKapat, kilitli, alt, genislik = 'orta', rol, children, className }: PencereOzellikleri) {
   const pencere = useRef<HTMLDialogElement>(null);
   const baslikId = useId();
   useEffect(() => {
@@ -38,7 +39,7 @@ function AcikPencere({ baslik, aciklama, onKapat, kilitli, alt, genislik = 'orta
     return () => { if (p.open) p.close(); document.body.style.overflow = oncekiKaydirma; oncekiOdak?.focus(); };
   }, []);
   return createPortal(
-    <dialog ref={pencere} className={['kit-pencere', `kit-pencere-${genislik}`, className].filter(Boolean).join(' ')} aria-labelledby={baslikId}
+    <dialog ref={pencere} role={rol} className={['kit-pencere', `kit-pencere-${genislik}`, className].filter(Boolean).join(' ')} aria-labelledby={baslikId}
       onCancel={e => { e.preventDefault(); if (!kilitli) onKapat(); }}>
       <div className="kit-pencere-duzeni">
         <header className="kit-pencere-basligi">

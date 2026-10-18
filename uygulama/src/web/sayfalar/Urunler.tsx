@@ -1,5 +1,5 @@
 // Ürünler: tekil ürün kaydı, ziynet/parti stoku, etiket basma.
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { etkinYontem, urunFiyati } from '../../shared/fiyat';
 import { ayniOlcu, urunOlcusu, type UrunOlcusu } from '../../shared/urunOlcu';
@@ -16,20 +16,7 @@ import { UrunAktarimPaneli } from '../UrunAktarimPaneli';
 import { UrunGorseli } from '../UrunGorseli';
 import { Simge, SimgeIslem } from '../Simge';
 import { Baslik, Bos, gramYaz, hasYaz, tlYaz, useBildirim, useDurum, useVeri } from '../ortak';
-import { AracSeridi, Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Onay, Secim, Sekmeler, TabloKabi, Uyari, Yuzey } from '../kit';
-
-// "Kamerayla ara" yalnız dokunmatik veya dar ekranda gösterilir; matchMedia yoksa (jsdom) gösterilmez.
-const DOKUNMATIK_SORGU = '(pointer: coarse), (max-width: 960px)';
-const medyaVar = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function';
-function dokunmatikAbone(degisti: () => void) {
-  if (!medyaVar()) return () => {};
-  const m = window.matchMedia(DOKUNMATIK_SORGU);
-  m.addEventListener?.('change', degisti);
-  return () => m.removeEventListener?.('change', degisti);
-}
-function useDokunmatik() {
-  return useSyncExternalStore(dokunmatikAbone, () => medyaVar() && window.matchMedia(DOKUNMATIK_SORGU).matches, () => false);
-}
+import { AracSeridi, Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Onay, Pencere, Secim, Sekmeler, TabloKabi, Uyari, Yuzey, useDokunmatikEkran } from '../kit';
 
 const URUN_SEKMELERI = [{ deger: 'tekil', ad: 'Tekil ürünler' }, { deger: 'diger', ad: 'Ziynet ve hurda/has partileri' }] as const;
 
@@ -60,7 +47,7 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
   const [sekme, setSekme] = useState<'tekil' | 'diger'>('tekil');
   const [arama, setArama] = useState('');
   const [kameraAramaAcik, setKameraAramaAcik] = useState(false);
-  const dokunmatik = useDokunmatik();
+  const dokunmatik = useDokunmatikEkran();
   const [filtreAcik, setFiltreAcik] = useState(false);
   const filtreId = useId();
   const formKutusu = useRef<HTMLFormElement>(null);
@@ -83,8 +70,6 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
   const [yazdir, setYazdir] = useState<{urunler:UrunDurumlu[];genislikMm:number;yukseklikMm:number;dukkan:string;dpi:number;kodTuru:EtiketKodTuru} | null>(null);
   const [duzeltme, setDuzeltme] = useState<{ urun: UrunDurumlu; miktar: string; aciklama: string } | null>(null);
   const [silinecek, setSilinecek] = useState<UrunDurumlu | null>(null);
-  const silmeOnayi = useRef<HTMLElement>(null);
-  useEffect(() => { if (silinecek) silmeOnayi.current?.focus(); }, [silinecek]);
   // Listede "Düzenle" uzun listenin altından basılsa da form görünür olsun (özellikle telefonda).
   const duzenlenenId = form?.id;
   useEffect(() => { if (gorunum === 'liste' && duzenlenenId) formKutusu.current?.scrollIntoView?.({ block: 'start' }); }, [gorunum, duzenlenenId]);
@@ -345,12 +330,21 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
         </form>
       )}
 
-      {silinecek && <section ref={silmeOnayi} tabIndex={-1} className="panel urun-silme-onayi" role="alertdialog" aria-labelledby="urun-silme-baslik" aria-describedby="urun-silme-aciklama">
-        <h2 id="urun-silme-baslik">{silinecek.ad} silinsin mi?</h2>
-        <p className="mono">{silinecek.barkod}</p>
-        <p id="urun-silme-aciklama">Ürün listeden ve etiket seçiminden kaldırılır. {D(silinecek.miktar).gt(0) && 'Stoktaki parça için kayıtlı bir stok çıkışı oluşturulur. '}Geçmiş fişler, satışlar ve cari borç/alacaklar korunur. {D(silinecek.miktar).gt(0) && 'Stok çıkışını Fişler’den iptal edersen ürün yeniden görünür.'}</p>
-        <DugmeGrubu hiza="son"><Dugme disabled={mesgul} onClick={() => setSilinecek(null)}>Vazgeç</Dugme><Dugme tur="tehlike" disabled={mesgul} onClick={sil}>{mesgul ? 'Siliniyor…' : 'Silmeyi onayla'}</Dugme></DugmeGrubu>
-      </section>}
+      <Pencere
+        acik={!!silinecek}
+        rol="alertdialog"
+        genislik="dar"
+        baslik={silinecek ? `${silinecek.ad} silinsin mi?` : ''}
+        aciklama={silinecek?.barkod}
+        kilitli={mesgul}
+        onKapat={() => setSilinecek(null)}
+        alt={<>
+          <Dugme disabled={mesgul} onClick={() => setSilinecek(null)}>Vazgeç</Dugme>
+          <Dugme tur="tehlike" yukleniyor={mesgul} onClick={sil}>{mesgul ? 'Siliniyor…' : 'Silmeyi onayla'}</Dugme>
+        </>}
+      >
+        {silinecek && <p>Ürün listeden ve etiket seçiminden kaldırılır. {D(silinecek.miktar).gt(0) && 'Stoktaki parça için kayıtlı bir stok çıkışı oluşturulur. '}Geçmiş fişler, satışlar ve cari borç/alacaklar korunur. {D(silinecek.miktar).gt(0) && 'Stok çıkışını Fişler’den iptal edersen ürün yeniden görünür.'}</p>}
+      </Pencere>
 
       {gorunum === 'liste' && duzeltme && (
         <Yuzey baslik={`Stok düzelt: ${duzeltme.urun.ad}`} onSubmit={stokDuzelt} className="urun-stok-duzeltme">
@@ -376,10 +370,10 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
       {gorunum !== 'ekle' && <div className={gorunum === 'etiket' ? 'etiket-duzen' : 'urun-liste-duzen'}>
       <Yuzey className={`urun-listesi ${gorunum === 'etiket' ? 'urun-listesi-etiket' : ''}`} etiket="Ürünler">
         {gorunum === 'liste' && <Sekmeler etiket="Ürün türü" secenekler={URUN_SEKMELERI} deger={sekme} onChange={setSekme} />}
-        <AracSeridi etiket="Ürün arama ve filtreleri">
+        <AracSeridi duz etiket="Ürün arama ve filtreleri">
           <div className="urun-arama-satiri">
             <label className="urun-arama"><Simge ad="ara" /><input className="arama" enterKeyHint="search" aria-label="Ürün veya barkod ara" placeholder="Ad veya barkod ara…" autoComplete="off" value={arama} onChange={(e) => setArama(e.target.value)} /></label>
-            {dokunmatik && <Dugme tur="simge" simge="barkod" etiket="Kamerayla ara" onClick={() => setKameraAramaAcik(true)} />}
+            {dokunmatik && <Dugme tur="simge" simge="kamera" etiket="Kamerayla ara" onClick={() => setKameraAramaAcik(true)} />}
             <Dugme className="urun-filtre-dugmesi" simge="ayarlar" aria-expanded={filtreAcik} aria-controls={filtreId} onClick={() => setFiltreAcik(a => !a)}>
               Filtreler{etkinFiltre ? ` (${etkinFiltre})` : ''}
             </Dugme>
@@ -404,7 +398,7 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
         {!liste.length ? (
           <Bos gorsel="durum-arama">{tekilListe ? <>Ürün bulunamadı. <a href="#/urunekle">Ürün ekle</a> ile ilk barkodunuzu oluşturun veya filtreleri değiştirin.</> : 'Kayıt yok.'}</Bos>
         ) : (
-          <TabloKabi etiket="Ürün tablosu">
+          <TabloKabi kartli etiket="Ürün tablosu">
           <table className="tablo">
             <colgroup><col className="urun-secim-sutunu" /><col /><col className="urun-olcu-sutunu" />{gorunum !== 'etiket' && <col className="urun-fiyat-sutunu" />}<col className="urun-islem-sutunu" /></colgroup>
             <thead>

@@ -32,7 +32,7 @@ export function KarRaporu() {
   return (
     <Yuzey baslik={<span className="simgeli-baslik"><RenkliSimge ad="kurlar" ton="yesil" />Faaliyet sonucu</span>} sag={<Dugme onClick={r.yenile}>Yenile</Dugme>}>
       <p className="aciklama">Satış maliyeti, işletme giderleri ve gerçek POS komisyonundan hesaplanır. Kur/değerleme farkı, amortisman ve vergi kapanışı henüz dahil değildir.</p>
-      <AracSeridi etiket="Faaliyet sonucu dönemi">
+      <AracSeridi duz etiket="Faaliyet sonucu dönemi">
         <Alan etiket="Başlangıç"><Girdi type="date" value={baslangic} onChange={e => setBaslangic(e.target.value)} /></Alan>
         <Alan etiket="Bitiş"><Girdi type="date" value={bitis} onChange={e => setBitis(e.target.value)} /></Alan>
       </AracSeridi>

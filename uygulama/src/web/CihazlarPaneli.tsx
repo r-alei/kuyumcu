@@ -1,9 +1,7 @@
 // Ayarlar → Cihazlar: etiket yazıcısı ölçüleri, USB okuyucu testi ve telefonla okutmanın durumu.
 // Etiket ölçüleri Ayarlar formunun parçasıdır; "Ayarları kaydet" ile kaydedilir.
-import { useEffect, useState } from 'react';
 import type { Ayarlar as AyarlarT } from '../shared/tipler';
-import { Alan, FormIzgarasi, Girdi, Secim, Uyari, Yuzey } from './kit';
-import { telefonApi } from './telefonApi';
+import { Alan, FormIzgarasi, Girdi, Secim, Uyari, Yuzey, useTelefonBaglantiDurumu } from './kit';
 import { UsbOkuyucuTesti } from './UsbOkuyucuTesti';
 
 type Etiket = AyarlarT['etiket'];
@@ -11,22 +9,8 @@ const DPI_SECENEKLERI = [203, 300, 600].map(d => ({ deger: String(d), ad: `${d} 
 /** Yalnız rakam; boş alan 0 sayılır ve sunucu doğrulaması (en az 10 mm) kaydı reddeder. */
 const tamSayi = (v: string) => (/^\d{0,4}$/.test(v) ? Number(v) : null);
 
-/** Telefon okuyucunun bağlanabileceği güvenli adres var mı? TelefonBaglantisi ile aynı ölçüt. */
-function useTelefonDurumu() {
-  const [durum, setDurum] = useState<{ acik: boolean; adres: string | null } | null>(null);
-  useEffect(() => {
-    let etkin = true;
-    telefonApi<{ adres: string | null }>('/baglanti').then(
-      r => { const adres = r?.adres ?? null; if (etkin) setDurum({ acik: !!adres && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(new URL(adres).hostname), adres }); },
-      () => { if (etkin) setDurum({ acik: false, adres: null }); },
-    ).catch(() => { if (etkin) setDurum({ acik: false, adres: null }); });
-    return () => { etkin = false; };
-  }, []);
-  return durum;
-}
-
 export function CihazlarPaneli({ etiket, guncelle }: { etiket: Etiket; guncelle: (fn: (e: Etiket) => void) => void }) {
-  const telefon = useTelefonDurumu();
+  const telefon = useTelefonBaglantiDurumu();
   return <>
     <Yuzey baslik="Etiket yazıcısı">
       <p className="aciklama">Ölçüler milimetre. Yazıcının dpi değeriyle eşleştirin; fiziksel baskı provası gerekir.</p>

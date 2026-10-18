@@ -20,7 +20,7 @@ export function CariMutabakatPaneli({ id, surum, onDegisti }: { id: string; suru
   return <Yuzey baslik="Açık kalemler ve vadeler" etiket="Açık kalemler ve vadeler" className="cari-mutabakat">
     <p className="aciklama">Alacak ve borç kalemlerini aynı birimde eşleştirin. Eşleşmemiş tahsilat veya ödeme avans olarak kalır. Mahsup kasa, stok ve toplam cari bakiyesini değiştirmez.</p>
     {veri.hata && <Uyari eylem={<Dugme onClick={veri.yenile}>Tekrar yükle</Dugme>}>{veri.hata}</Uyari>}
-    {acik.length ? <TabloKabi><table className="tablo cari-kart-tablo"><thead><tr><th>Fiş / açıklama</th><th className="sag">Açık miktar</th><th>Vade</th></tr></thead><tbody>
+    {acik.length ? <TabloKabi kartli><table className="tablo cari-kart-tablo"><thead><tr><th>Fiş / açıklama</th><th className="sag">Açık miktar</th><th>Vade</th></tr></thead><tbody>
       {acik.map(a => <tr key={a.fisId + a.birim}><td>#{a.no} · {a.aciklama}<small>{a.tarih}</small></td><td className="sag" data-etiket="Açık miktar">{miktarYaz(a.birim, D(a.kalan).abs().toString())}<small>{D(a.kalan).gt(0) ? 'Alacak' : 'Borç / tahsilat avansı'}</small></td><td className={a.gecikmis ? 'kirmizi-yazi' : ''} data-etiket="Vade">{a.vade ?? 'Belirlenmedi'}{a.gecikmis && <small>Vadesi geçti</small>}</td></tr>)}
     </tbody></table></TabloKabi> : <p className="aciklama">Açık kalem yok.</p>}
     <details><summary>Ödeme / avans mahsuplaştır</summary><form onSubmit={async e => { e.preventDefault(); if (secili && await yaz('/fis/mahsup', { pozitifFisId: secili.fisId, negatifFisId: n, birim: secili.birim, miktar, aciklama })) { setMiktar(''); setAciklama(''); setP(''); setN(''); } }}>

@@ -9,7 +9,7 @@ import type { SatisGirdisi } from '../../shared/fis';
 import { PosSecimi } from '../PosSecimi';
 import { HesapSecimi } from '../HesapSecimi';
 import { Baslik, bakiyeYaz, gramYaz, hasYaz, miktarYaz, tlYaz, useBildirim, useDurum } from '../ortak';
-import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Onay, Pencere, Secim, TabloKabi, Uyari } from '../kit';
+import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Metin, Pencere, Radyolar, Secim, TabloKabi, Uyari, useDokunmatikEkran, useTelefonOkuyucuHazir } from '../kit';
 import { Simge } from '../Simge';
 import { UrunGorseli } from '../UrunGorseli';
 import { NesneGorseli } from '../SayfaGorseli';
@@ -17,47 +17,11 @@ import { useSatisTaslagi, type OdemeSatiri } from '../SatisTaslagi';
 import { FisCiktisi } from '../FisCiktisi';
 import { useKimlik } from '../KimlikKapisi';
 import { TelefonBaglantisi } from '../TelefonBaglantisi';
-import { telefonApi } from '../telefonApi';
 import type { TelefonSonucu } from '../../shared/telefonOkuyucu';
 import { KameraOkuyucuModal } from '../KameraOkuyucuModal';
 
 const ODEME_BIRIMLERI: BirimKod[] = [...PARA_BIRIMLERI, ...ZIYNET_BIRIMLERI];
 const ODEME_YONTEMLERI = [{ deger: 'nakit', ad: 'Nakit' }, { deger: 'pos', ad: 'Kart / POS' }, { deger: 'banka', ad: 'Banka / havale' }];
-/** Kamera düğmesi yalnız dokunmatik veya dar ekranda barkod kutusunda görünür. */
-const DOKUNMATIK_EKRAN = '(pointer: coarse), (max-width: 960px)';
-
-function useDokunmatikEkran() {
-  const sorgu = () => { try { return typeof window.matchMedia === 'function' ? window.matchMedia(DOKUNMATIK_EKRAN) : null; } catch { return null; } };
-  const [eslesir, setEslesir] = useState(() => sorgu()?.matches ?? false);
-  useEffect(() => {
-    const mq = sorgu();
-    if (!mq) return;
-    const degisti = () => setEslesir(mq.matches);
-    degisti();
-    mq.addEventListener?.('change', degisti);
-    return () => mq.removeEventListener?.('change', degisti);
-  }, []);
-  return eslesir;
-}
-
-/** Telefon okuyucu yalnız bu bilgisayarda yerel ağ bağlantısı hazırlanmışsa sunulur.
- *  Ölçüt TelefonBaglantisi'nin bağlanırken uyguladığıyla aynıdır: /api/telefon/baglanti yerel döngü dışı bir adres döndürmeli.
- *  Hazırlanmamış (ör. .yerel-https/ayarlar.json etkin:false) veya ulaşılamayan kurulumda düğme hiç görünmez. */
-function useTelefonOkuyucuHazir() {
-  const [hazir, setHazir] = useState(false);
-  useEffect(() => {
-    let etkin = true;
-    telefonApi<{ adres?: string | null } | null>('/baglanti')
-      .then(r => {
-        let uygun = false;
-        try { uygun = !!r?.adres && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(new URL(r.adres).hostname); } catch { uygun = false; }
-        if (etkin) setHazir(uygun);
-      })
-      .catch(() => { if (etkin) setHazir(false); });
-    return () => { etkin = false; };
-  }, []);
-  return hazir;
-}
 
 export function Tezgah() {
   const kullanici = useKimlik();
@@ -327,7 +291,7 @@ export function Tezgah() {
           <div className={`barkod-secici${aramaAcik ? ' acik' : ''}`}><form onSubmit={okut} className="barkod-formu" aria-busy={okunuyor}>
             <Simge ad="barkod" />
             <input ref={barkodRef} value={barkod} onChange={e => { setBarkod(e.target.value); setAramaGizli(false); }} maxLength={32}
-              placeholder="Barkod okutun veya yazıp Enter'a basın" autoComplete="off" aria-label="Barkod"
+              placeholder={dokunmatik ? 'Barkod okut / yaz' : "Barkod okutun veya yazıp Enter'a basın"} autoComplete="off" aria-label="Barkod"
               role="combobox" aria-autocomplete="list" aria-expanded={aramaAcik} aria-controls="barkod-sonuclari" aria-activedescendant={aramaAcik && aramaSecimi >= 0 ? `barkod-sonucu-${aramaSecimi}` : undefined}
               onKeyDown={e => {
                 if (e.key === 'Escape') { setAramaGizli(true); setAramaSecimi(-1); }
@@ -336,7 +300,7 @@ export function Tezgah() {
                 }
               }}
               aria-invalid={!!barkodHatasi} aria-describedby={barkodHatasi ? 'barkod-hatasi' : undefined} />
-            {dokunmatik && <Dugme tur="simge" simge="barkod" etiket="Kamerayla okut" className="barkod-kamera" disabled={!okutmaHazir} onClick={() => setKameraAcik(true)} />}
+            {dokunmatik && <Dugme tur="simge" simge="kamera" etiket="Kamerayla okut" className="barkod-kamera" disabled={!okutmaHazir} onClick={() => setKameraAcik(true)} />}
             <Dugme tur="birincil" type="submit" className="barkod-ekle" disabled={okunuyor}>{okunuyor ? 'Ürün aranıyor…' : 'Satışa ekle'}<Simge ad="arti" /></Dugme>
           </form>
           {aramaAcik && <section className="barkod-arama" aria-label="Barkod arama sonuçları">
@@ -349,13 +313,13 @@ export function Tezgah() {
               {arama.dahaVar && <p>İlk 20 eşleşme gösteriliyor. Barkodu biraz daha yazın.</p>}
             </>}
           </section>}</div>
-          {barkodHatasi && <div id="barkod-hatasi" className="satis-barkod-hatasi"><Uyari>{barkodHatasi}</Uyari></div>}
+          {barkodHatasi && <Uyari id="barkod-hatasi" className="satis-barkod-hatasi">{barkodHatasi}</Uyari>}
           <KameraOkuyucuModal acik={kameraAcik} baslik="Tezgâhta kamerayla barkod / QR okut" onKapat={() => setKameraAcik(false)} onOkundu={kod => void urunuEkle(kod)} />
           {!sepet.length ? <div className="satis-bos">
             <NesneGorseli ad="durum-arama" />
             <h3>Ürünü okutarak başlayın</h3><p>Ürün ve fiyatı burada görünür.</p>
             <a href="#/urunler">Ürün listesini aç <Simge ad="ok" /></a>
-          </div> : <TabloKabi className="satis-liste-yuzeyi" etiket="Satıştaki ürünler">
+          </div> : <TabloKabi kartli className="satis-liste-yuzeyi" etiket="Satıştaki ürünler">
             <table className="satis-urun-tablosu">
               <colgroup><col /><col className="satis-olcu-sutunu" /><col className="satis-adet-sutunu" /><col className="satis-fiyat-sutunu" /><col className="satis-islem-sutunu" /></colgroup>
               <thead><tr><th>Ürün</th><th>Gram / ayar</th><th>Adet</th><th className="sag">Tutar</th><th><span className="yalniz-okuyucu">İşlem</span></th></tr></thead>
@@ -433,12 +397,12 @@ export function Tezgah() {
                     <Alan etiket="Telefon" istege><Girdi aria-label="Müşteri telefonu" type="tel" maxLength={50} value={musteriTelefon} onChange={e => setMusteriTelefon(e.target.value)} /></Alan>
                   </FormIzgarasi>}
                   {(cariId || hizliCari && kalanPozitif) && !ozet.kalan.isZero() && <Kume baslik="Kalanın cari hesabındaki birimi" className="satis-kalan-birimi">
-                    <div className="secenekler"><Onay radyo name="kalan-birimi" etiket="TL" checked={kalanBirimi === 'TRY'} onChange={() => setKalanBirimi('TRY')} />
-                      <Onay radyo name="kalan-birimi" etiket="Has altın" checked={kalanBirimi === 'HAS'} onChange={() => setKalanBirimi('HAS')} /></div>
+                    <Radyolar etiket="Kalanın cari hesabındaki birimi" ad="kalan-birimi" deger={kalanBirimi} onChange={setKalanBirimi}
+                      secenekler={[{ deger: 'TRY', ad: 'TL' }, { deger: 'HAS', ad: 'Has altın' }]} />
                   </Kume>}
                 </details>
 
-                <Alan etiket="İşlem notu" istege><textarea aria-label="İşlem notu" rows={2} maxLength={500} value={aciklama} onChange={e => setAciklama(e.target.value)} placeholder="Ödeme veya teslimat için kısa not" /></Alan>
+                <Alan etiket="İşlem notu" istege><Metin aria-label="İşlem notu" rows={2} maxLength={500} value={aciklama} onChange={e => setAciklama(e.target.value)} placeholder="Ödeme veya teslimat için kısa not" /></Alan>
 
                 <details className="satis-ek-islem satis-hurda">
                   <summary><Simge ad="urunler" /><span>Hurda takası<small>{hurdalar.length ? `${hurdalar.length} satır · tahsilata dahil` : 'Müşteriden alınan altın'}</small></span></summary>

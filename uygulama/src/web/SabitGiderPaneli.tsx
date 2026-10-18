@@ -59,7 +59,7 @@ export function SabitGiderPaneli({ surum, onDegisti }: { surum: number; onDegist
     <details>
       <summary>Aylık sabit gider planları</summary>
       <p className="aciklama">Plan taslaktır; para ve faaliyet sonucunu değiştirmez. Dönem kaydı onaylanınca bugünün gideri olur. Aynı plan ve ay tek kez aktif kaydedilir.</p>
-      <AracSeridi etiket="Sabit gider dönemi">
+      <AracSeridi duz etiket="Sabit gider dönemi">
         <Alan etiket="Plan dönemi">
           <Girdi type="month" value={donem} onChange={e => setDonem(e.target.value)} />
         </Alan>

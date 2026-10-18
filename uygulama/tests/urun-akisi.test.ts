@@ -18,11 +18,13 @@ it('gerçek API ile ürün oluşturur, düzenler, barkod önizler ve onayla sile
     return new Response(r.body, { status: r.statusCode });
   }));
   const git = async (yol: string) => act(async () => { window.location.hash = '#/' + yol; window.dispatchEvent(new Event('hashchange')); });
-  const yaz = async (secici: string, deger: string) => act(async () => {
-    const input = host.querySelector<HTMLInputElement>(secici)!;
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, deger);
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  });
+  const yaz = async (secici: string, deger: string) => {
+    const input = await vi.waitFor(() => { const e = host.querySelector<HTMLInputElement>(secici); expect(e).not.toBeNull(); return e!; });
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, deger);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
   const gonder = async () => act(async () => { host.querySelector('form.urun-kayit-formu')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
   try {
     m.kurKaydet([{ kod: 'HAS', alis: '3950', satis: '4000' }], 'Test');
@@ -56,12 +58,12 @@ it('gerçek API ile ürün oluşturur, düzenler, barkod önizler ve onayla sile
     expect(host.querySelector('.etiket-barkod rect')).not.toBeNull();
     await git('urunler');
     await act(async () => { (host.querySelector(`button[aria-label="Düzeltilmiş bilezik ürününü sil"]`) as HTMLButtonElement).click(); });
-    expect(host.querySelector('[role="alertdialog"]')).not.toBeNull();
-    await act(async () => { ([...host.querySelectorAll('[role="alertdialog"] button')].find(b => b.textContent === 'Vazgeç') as HTMLButtonElement).click(); });
+    expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
+    await act(async () => { ([...document.querySelectorAll('[role="alertdialog"] button')].find(b => b.textContent === 'Vazgeç') as HTMLButtonElement).click(); });
     expect(m.urun(u.id).miktar).toBe('1');
     await act(async () => { ([...host.querySelectorAll('button')].find(b => b.textContent === 'Düzenle') as HTMLButtonElement).click(); });
     await act(async () => { (host.querySelector('form.urun-kayit-formu button.tehlike') as HTMLButtonElement).click(); });
-    await act(async () => { ([...host.querySelectorAll('[role="alertdialog"] button')].find(b => b.textContent === 'Silmeyi onayla') as HTMLButtonElement).click(); });
+    await act(async () => { ([...document.querySelectorAll('[role="alertdialog"] button')].find(b => b.textContent === 'Silmeyi onayla') as HTMLButtonElement).click(); });
     await act(async () => vi.waitFor(() => expect(m.urun(u.id).miktar).toBe('0')));
     expect(m.urunler().some(x => x.id === u.id)).toBe(false);
     await git('etiketler');

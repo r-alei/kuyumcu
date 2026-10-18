@@ -1,12 +1,18 @@
 // Sekme şeridi: seçili sekme lacivert. Sol/sağ ok, Home/End ile gezilir.
-import type { KeyboardEvent, ReactNode } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 
 export type Sekme<T extends string> = { deger: T; ad: ReactNode; pasif?: boolean };
 
 /** Kullanım: <Sekmeler etiket="Ürün görünümü" secenekler={[{ deger: 'stok', ad: 'Stokta' }]} deger={g} onChange={setG} sag={<Girdi…/>} />. */
-export function Sekmeler<T extends string>({ secenekler, deger, onChange, etiket, sag }: {
-  secenekler: readonly Sekme<T>[]; deger: T; onChange: (deger: T) => void; etiket: string; sag?: ReactNode;
+export function Sekmeler<T extends string>({ secenekler, deger, onChange, etiket, panelId, sag }: {
+  secenekler: readonly Sekme<T>[]; deger: T; onChange: (deger: T) => void; etiket: string; panelId?: string; sag?: ReactNode;
 }) {
+  const listeRef = useRef<HTMLDivElement>(null);
+  const tabanId = useId();
+  const onEk = panelId ?? tabanId;
+  useEffect(() => {
+    listeRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [deger]);
   function tus(e: KeyboardEvent<HTMLDivElement>) {
     const etkin = secenekler.filter(s => !s.pasif);
     const i = etkin.findIndex(s => s.deger === deger);
@@ -20,9 +26,10 @@ export function Sekmeler<T extends string>({ secenekler, deger, onChange, etiket
   }
   return (
     <div className="sekmeler">
-      <div className="kit-sekme-listesi" role="tablist" aria-label={etiket} onKeyDown={tus}>
+      <div ref={listeRef} className="kit-sekme-listesi" role="tablist" aria-label={etiket} onKeyDown={tus}>
         {secenekler.map(s => (
-          <button key={s.deger} type="button" role="tab" aria-selected={s.deger === deger} tabIndex={s.deger === deger ? 0 : -1}
+          <button key={s.deger} id={`${onEk}-sekme-${s.deger}`} type="button" role="tab" aria-selected={s.deger === deger}
+            aria-controls={panelId} tabIndex={s.deger === deger ? 0 : -1}
             disabled={s.pasif} className={s.deger === deger ? 'aktif' : ''} onClick={() => onChange(s.deger)}>{s.ad}</button>
         ))}
       </div>

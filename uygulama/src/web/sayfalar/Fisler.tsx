@@ -94,7 +94,7 @@ export function Fisler() {
         ) : !liste.veri.kayitlar.length ? (
           <Bos>Fiş yok.</Bos>
         ) : (
-          <TabloKabi etiket="Fiş listesi"><table className="tablo fis-tablosu">
+          <TabloKabi kartli etiket="Fiş listesi"><table className="tablo fis-tablosu">
             <thead>
               <tr>
                 <th>No</th>

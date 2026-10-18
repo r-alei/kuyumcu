@@ -59,7 +59,7 @@ export function GiderPaneli({ surum, onDegisti }: { surum: number; onDegisti: ()
       {kategoriler.hata && <Uyari>{kategoriler.hata}</Uyari>}
       {kategori && (
         <form onSubmit={kategoriKaydet}>
-          <AracSeridi etiket="Gider kategorisi">
+          <AracSeridi duz etiket="Gider kategorisi">
             <Alan etiket="Kategori adı">
               <Girdi required maxLength={100} value={kategori.ad} onChange={e => setKategori({ ...kategori, ad: e.target.value })} />
             </Alan>

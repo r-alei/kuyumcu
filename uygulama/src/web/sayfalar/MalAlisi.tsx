@@ -1,11 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { D, sayi } from '../../shared/sayi';
 import { BIRIMLER, FIYAT_YONTEMLERI, type Cari, type Fis, type FiyatYontemi, type UrunDurumlu } from '../../shared/tipler';
 import type { MalAlisGirdisi, MalAlisKalemi } from '../../shared/malAlisi';
 import { api } from '../api';
 import { HesapSecimi } from '../HesapSecimi';
 import { Baslik, gramYaz, miktarYaz, tlYaz, useBildirim, useDurum, useVeri } from '../ortak';
-import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Onay, Secim, TabloKabi, Uyari, Yuzey } from '../kit';
+import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Radyolar, Secim, TabloKabi, Uyari, Yuzey } from '../kit';
 import { Simge } from '../Simge';
 
 type Satir = MalAlisKalemi & { anahtar: string };
@@ -14,14 +14,6 @@ const oku = (v: string | undefined | null) => { try { return sayi(v ?? '', 'Öni
 const BIRIM_SECENEKLERI = (['TRY', 'USD', 'EUR', 'HAS'] as const).map(b => ({ deger: b, ad: b === 'TRY' ? 'TL' : b === 'HAS' ? 'Has' : BIRIMLER[b].kisa }));
 const YONTEM_SECENEKLERI = Object.entries(FIYAT_YONTEMLERI).map(([deger, ad]) => ({ deger, ad }));
 
-/** Kısa seçimler (birim, kasa/banka, kalem türü) parmakla seçilebilen radyo sırası olarak. */
-function Radyolar<T extends string>({ etiket, ad, deger, secenekler, onChange }: {
-  etiket: string; ad: string; deger: T; secenekler: readonly { deger: T; ad: ReactNode; pasif?: boolean }[]; onChange: (v: T) => void;
-}) {
-  return <div className="alis-radyolar" role="radiogroup" aria-label={etiket}>
-    {secenekler.map(s => <Onay key={s.deger} radyo name={ad} etiket={s.ad} value={s.deger} checked={deger === s.deger} disabled={s.pasif} onChange={() => onChange(s.deger)} />)}
-  </div>;
-}
 
 export function MalAlisi() {
   const { durum } = useDurum(); const bildir = useBildirim();

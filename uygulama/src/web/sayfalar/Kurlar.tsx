@@ -144,7 +144,7 @@ function KayitliKurlar({ acikDuzenle = false, canliyaDon }: { acikDuzenle?: bool
     {altinOtomatik && durum.kaynak.hata && <Uyari>{durum.kaynak.hata} Son kayıtlı değerler ve tarihleri gösteriliyor.</Uyari>}
     <div className="kur-tablo-araclari"><Sekmeler<Filtre> etiket="Kur türü" secenekler={FILTRELER} deger={filtre} onChange={setFiltre} sag={<span className="kur-kalem-sayisi">Fiyatlar TL · {kodlar.length} kalem</span>} /></div>
     {duzenle && <div className="kur-duzenleme-notu">Yalnız değiştirdiğiniz satırlar kaydedilir. {canliAltin && <>Elle girilen fiyat, kendisinden daha yeni zamanlı canlı fiyat gelene kadar geçerli kalır{piyasaKapali ? '; piyasa kapalıyken kapanış fiyatı gibi 72 saate kadar satışta kullanılır' : ''}. </>}{dovizOtomatik && <>USD/EUR {canliDoviz ? 'Trunçgil' : 'TCMB'} kaynağından gelir; elle giriş için <a href="#/ayarlar">döviz kaynağını</a> değiştirin.</>}</div>}
-    <TabloKabi className="kur-tablo-kapsayici" etiket="İşlem kurları"><table className="kur-piyasa-tablosu">
+    <TabloKabi kartli className="kur-tablo-kapsayici" etiket="İşlem kurları"><table className="kur-piyasa-tablosu">
       <colgroup><col /><col className="kur-fiyat-sutunu" /><col className="kur-fiyat-sutunu" /><col className="kur-fark-sutunu" /><col className="kur-grafik-sutunu" /><col className="kur-kaynak-sutunu" /></colgroup>
       <thead><tr>
         <th aria-sort={siralama?.alan === 'ad' ? siralama.ters ? 'descending' : 'ascending' : 'none'}><button onClick={() => sirala('ad')}>Kalem ↕</button></th>

@@ -24,6 +24,7 @@ const yollar: Record<string, ReactNode> = {
   fisler: <><path d="M5 3h14v19l-3-2-4 2-4-2-3 2V3Zm4 5h6M9 12h6M9 16h3" /></>,
   ayarlar: <><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="8" cy="6" r="2" /><circle cx="16" cy="12" r="2" /><circle cx="9" cy="18" r="2" /></>,
   barkod: <><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8v8M11 8v8M14 8v8M17 8v8" /></>,
+  kamera: <><path d="M4 8h3l2-2h6l2 2h3a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a1 1 0 0 1 1-1Z" /><circle cx="12" cy="13" r="3.5" /></>,
   ok: <path d="M5 12h14m-5-5 5 5-5 5" />,
   arti: <path d="M12 5v14M5 12h14" />,
   ara: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></>,
