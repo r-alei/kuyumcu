@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api } from './api';
 import { useBildirim, useVeri, zamanYaz } from './ortak';
 import { NesneGorseli } from './SayfaGorseli';
+import { Dugme, DugmeGrubu, TabloKabi, Uyari, Yuzey } from './kit';
 
 interface Yedek {
   ad: string; tur: string; zaman: string; boyut: number; gecerli: boolean; hata: string | null;
@@ -26,27 +27,27 @@ export function YedekPaneli() {
     catch (e) { bildir((e as Error).message, 'hata'); }
     finally { setMesgul(false); }
   }
-  return <section className="panel">
-    <div className="bolum-baslik"><div><h2 className="gorselli-alt-baslik"><NesneGorseli ad="durum-yedek" />Yedek ve kurtarma</h2><p className="aciklama">Uygulama çalışırken saatte bir yedek alınır. Son 48 saatin noktaları ve son 30 günün günlük noktaları saklanır. Elle ve sürüm geçişi yedekleri korunur.</p></div>
-      <button className="birincil" disabled={mesgul} onClick={olustur}>{mesgul ? 'İşleniyor…' : 'Şimdi yedek al'}</button></div>
+  return <Yuzey baslik={<span className="gorselli-alt-baslik"><NesneGorseli ad="durum-yedek" />Yedek ve kurtarma</span>}
+    sag={<Dugme tur="birincil" disabled={mesgul} onClick={olustur}>{mesgul ? 'İşleniyor…' : 'Şimdi yedek al'}</Dugme>}>
+    <p className="aciklama">Uygulama çalışırken saatte bir yedek alınır. Son 48 saatin noktaları ve son 30 günün günlük noktaları saklanır. Elle ve sürüm geçişi yedekleri korunur.</p>
     <p className="aciklama">Yedekler bu bilgisayardadır. İndirerek başka bir diskte de saklayın. Kurtarma, seçilen yedeği ayrı bir klasöre açar; mevcut defteri değiştirmez.</p>
-    {veri.veri?.disYedek && <div role="status"><p>İkinci kopya: {veri.veri.disYedek.hedef??'Hedef ayarlanmamış'}{veri.veri.disYedek.sonBasari&&` · Son kontrol: ${zamanYaz(veri.veri.disYedek.sonBasari)}`}</p>{veri.veri.disYedek.ayniSurucu&&<p className="aciklama">İkinci kopya aynı sürücüde. Disk arızasına karşı ayrıca harici ortamda saklayın.</p>}{veri.veri.disYedek.sonHata&&<p className="kirmizi-yazi" role="alert">İkinci kopya başarısız: {veri.veri.disYedek.sonHata}. Yerel yedek korunur.</p>}</div>}
-    {veri.hata && <p className="kirmizi-yazi">{veri.hata}</p>}
-    {veri.veri?.sonHata && <p className="kirmizi-yazi">Son otomatik yedekleme başarısız: {veri.veri.sonHata}</p>}
-    <div className="tablo-kaydir"><table className="tablo"><thead><tr><th>Yedek zamanı</th><th>Tür</th><th className="sag">Fiş / cari / ürün</th><th>Kontrol</th><th>İşlem</th></tr></thead><tbody>
+    {veri.veri?.disYedek && <div role="status"><p>İkinci kopya: {veri.veri.disYedek.hedef??'Hedef ayarlanmamış'}{veri.veri.disYedek.sonBasari&&` · Son kontrol: ${zamanYaz(veri.veri.disYedek.sonBasari)}`}</p>{veri.veri.disYedek.ayniSurucu&&<p className="aciklama">İkinci kopya aynı sürücüde. Disk arızasına karşı ayrıca harici ortamda saklayın.</p>}{veri.veri.disYedek.sonHata&&<Uyari>İkinci kopya başarısız: {veri.veri.disYedek.sonHata}. Yerel yedek korunur.</Uyari>}</div>}
+    {veri.hata && <Uyari>{veri.hata}</Uyari>}
+    {veri.veri?.sonHata && <Uyari>Son otomatik yedekleme başarısız: {veri.veri.sonHata}</Uyari>}
+    <TabloKabi etiket="Yedekler"><table className="tablo"><thead><tr><th>Yedek zamanı</th><th>Tür</th><th className="sag">Fiş / cari / ürün</th><th>Kontrol</th><th>İşlem</th></tr></thead><tbody>
       {(veri.veri?.liste ?? []).map(y => <tr key={y.ad}><td>{y.zaman ? zamanYaz(y.zaman) : '—'}<small>{(y.boyut / 1024).toLocaleString('tr-TR', { maximumFractionDigits: 0 })} KB</small></td>
         <td>{{ otomatik: 'Otomatik', elle: 'Elle', gecis: 'Sürüm geçişi' }[y.tur] || y.tur}</td>
         <td className="sag">{y.kontrol ? `${y.kontrol.ozet.fis} / ${y.kontrol.ozet.cari} / ${y.kontrol.ozet.urun}` : '—'}</td>
         <td>{y.gecerli ? <span className="yesil-yazi">Doğrulandı · v{y.kontrol?.surum}</span> : <span className="kirmizi-yazi">{y.hata}</span>}</td>
-        <td><div className="dugmeler"><a href={`/api/yedekler/${encodeURIComponent(y.ad)}/indir`}>İndir</a><button disabled={mesgul || !y.gecerli} onClick={() => kurtar(y.ad)}>Kurtarma kopyası</button></div></td></tr>)}
-    </tbody></table></div>
+        <td><DugmeGrubu><a href={`/api/yedekler/${encodeURIComponent(y.ad)}/indir`}>İndir</a><Dugme disabled={mesgul || !y.gecerli} onClick={() => kurtar(y.ad)}>Kurtarma kopyası</Dugme></DugmeGrubu></td></tr>)}
+    </tbody></table></TabloKabi>
     {veri.veri && !veri.veri.liste.length && <p className="aciklama">Henüz yedek yok.</p>}
     {kurtarma && <div role="status"><h3>Kurtarma kopyası hazır</h3><p>{kurtarma.kontrol.ozet.fis} fiş, {kurtarma.kontrol.ozet.cari} cari ve {kurtarma.kontrol.ozet.urun} ürün doğrulandı. Kaynak ile kopyanın SHA-256 değeri aynı.</p>
       <p>Klasör: <code>{kurtarma.dizin}</code></p>
       <details><summary>Bu kopyayı uygulamada açma</summary><p>Çalışan sunucuyu kapatın. Uygulama klasöründeki PowerShell terminalinde aşağıdaki komutlarla kurtarma kopyasını açın. Asıl deftere dönmek için sunucuyu kapatıp KUYUMCU_VERI değişkenini kaldırın.</p>
-        <pre><code>{`$env:KUYUMCU_VERI = '${kurtarma.dizin.replace(/'/g, "''")}'\nnpm start`}</code></pre>
-        <pre><code>Remove-Item Env:KUYUMCU_VERI{`\n`}npm start</code></pre>
+        <pre className="ayar-kod"><code>{`$env:KUYUMCU_VERI = '${kurtarma.dizin.replace(/'/g, "''")}'\nnpm start`}</code></pre>
+        <pre className="ayar-kod"><code>Remove-Item Env:KUYUMCU_VERI{`\n`}npm start</code></pre>
       </details>
     </div>}
-  </section>;
+  </Yuzey>;
 }

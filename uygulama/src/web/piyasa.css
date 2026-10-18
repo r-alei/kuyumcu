@@ -2,7 +2,11 @@
 .sayfa-kurlar:has(.bingol-piyasasi) { max-width: none; padding: 20px 28px 36px; }
 .bingol-piyasasi { container-type: inline-size; }
 /* Kur ekranına özel doygun piyasa renkleri; genel başarı/hata paleti değişmez. */
-.bingol-tek-tablo { padding: 10px 18px 14px; border: 1px solid var(--kur-cizgi); border-radius: 10px; background: var(--kur-zemin); box-shadow: var(--golge); overflow-x: auto; }
+.bingol-araclar { margin-bottom: 12px; }
+.bingol-durumlar { display: flex; flex-wrap: wrap; gap: 8px; }
+.bingol-durumlar .kur-durum-etiketi { margin-bottom: 0; }
+.bingol-piyasasi > .kit-uyari { margin: 0 0 12px; }
+.bingol-tek-tablo { padding: 10px 18px 14px; border: 1px solid var(--kur-cizgi); border-radius: 10px; background: var(--kur-zemin); box-shadow: var(--golge); }
 .bingol-tek-tablo table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
 .bingol-tek-tablo th, .bingol-tek-tablo td { padding: 8px 4px; text-align: right; vertical-align: middle; font-variant-numeric: tabular-nums; }
 .bingol-tek-tablo .bingol-kalem { text-align: left; padding-left: 10px; padding-right: 10px; }
@@ -24,12 +28,20 @@
 .canli-fiyat.fiyat-azalis, .bingol-tek-tablo td strong.fiyat-azalis { color: var(--kur-azalis); animation: kur-azalis .8s ease-out; }
 .canli-fiyat.fiyat-artis::after { content: ' ↑'; position: absolute; right: 0; top: .35em; font-size: .55em; }
 .canli-fiyat.fiyat-azalis::after { content: ' ↓'; position: absolute; right: 0; top: .35em; font-size: .55em; }
-@keyframes kur-artis { 0%,20% { background-color: rgba(50,255,50,.16); box-shadow: 0 0 0 5px rgba(50,255,50,.2); } 100% { background-color: transparent; box-shadow: 0 0 0 5px transparent; } }
-@keyframes kur-azalis { 0%,20% { background-color: rgba(255,0,0,.16); box-shadow: 0 0 0 5px rgba(255,0,0,.2); } 100% { background-color: transparent; box-shadow: 0 0 0 5px transparent; } }
+@keyframes kur-artis { 0%,20% { background-color: color-mix(in srgb, var(--kur-artis) 16%, transparent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--kur-artis) 20%, transparent); } 100% { background-color: transparent; box-shadow: 0 0 0 5px transparent; } }
+@keyframes kur-azalis { 0%,20% { background-color: color-mix(in srgb, var(--kur-azalis) 16%, transparent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--kur-azalis) 20%, transparent); } 100% { background-color: transparent; box-shadow: 0 0 0 5px transparent; } }
 .bingol-duyuru { margin-top: 18px; color: var(--soluk); font-size: 12px; }
 .bingol-duyuru p { white-space: pre-line; }
 .bingol-duyuru summary { cursor: pointer; font-size: 11px; }
 @media (prefers-reduced-motion: reduce) { .canli-fiyat.fiyat-artis, .canli-fiyat.fiyat-azalis, .bingol-tek-tablo td strong.fiyat-artis, .bingol-tek-tablo td strong.fiyat-azalis { animation: none; } }
 @media (max-height: 740px) and (min-width: 961px) { .sayfa-kurlar:has(.bingol-piyasasi) { padding-block: 12px; } .bingol-tek-tablo .bingol-grup-basliklari th:not(.bingol-aralik) { padding-block: 10px; } }
 @media (max-width: 960px) { .sayfa-kurlar:has(.bingol-piyasasi) { padding: 20px 16px 40px; } }
-@media (max-width: 600px) { .bingol-tek-tablo { padding-inline: 8px; } .bingol-tek-tablo .bingol-kalem { padding-left: 6px; } .bingol-tek-tablo th, .bingol-tek-tablo td { padding-block: 12px; } .bingol-tek-tablo td strong { font-size: 17px; } }
+/* Telefon: tek blok (kalem · alış · satış) ve ekrana sığan yazı; sayfa yana taşmaz. */
+@media (max-width: 600px) {
+  .bingol-tek-tablo { padding: 4px 6px 8px; }
+  .bingol-tek-tablo .bingol-kalem { padding-left: 6px; padding-right: 4px; }
+  .bingol-tek-tablo th, .bingol-tek-tablo td { padding-block: 10px; }
+  .bingol-tek-tablo tbody th { font-size: 15px; overflow-wrap: anywhere; }
+  .bingol-tek-tablo td strong { font-size: 16px; }
+  .bingol-araclar > button { flex: 1 1 auto; }
+}

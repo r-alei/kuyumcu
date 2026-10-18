@@ -8,10 +8,13 @@ import { D } from '../../shared/sayi';
 import { api } from '../api';
 import { useKimlik } from '../KimlikKapisi';
 import { Baslik, useBildirim, useDurum, zamanYaz } from '../ortak';
+import { Dugme, DugmeGrubu, Girdi, Sekmeler, TabloKabi, Uyari } from '../kit';
 
 const SIRA: KurKod[] = ['HAS', 'GRAMALTIN', 'CEYREK', 'YARIM', 'TAM', 'ATA', 'USD', 'EUR'];
 type Taslak = Partial<Record<KurKod, { alis: string; satis: string }>>;
 type Siralama = { alan: 'ad' | 'alis' | 'satis'; ters: boolean };
+type Filtre = 'hepsi' | 'altin' | 'doviz';
+const FILTRELER = [{ deger: 'hepsi', ad: 'Tümü' }, { deger: 'altin', ad: 'Altın' }, { deger: 'doviz', ad: 'Döviz' }] as const;
 const tarihYaz = (z: string) => new Date(z).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' });
 
 function Grafik({ kayitlar, kod }: { kayitlar: Kur[]; kod: KurKod }) {
@@ -40,7 +43,7 @@ function KayitliKurlar({ acikDuzenle = false, canliyaDon }: { acikDuzenle?: bool
   const kullanici = useKimlik(), yazabilir = !kullanici || kullanici.rol === 'yonetici';
   const { durum, yenile } = useDurum();
   const bildir = useBildirim();
-  const [filtre, setFiltre] = useState<'hepsi' | 'altin' | 'doviz'>('hepsi');
+  const [filtre, setFiltre] = useState<Filtre>('hepsi');
   const [siralama, setSiralama] = useState<Siralama | null>(null);
   const [duzenle, setDuzenle] = useState(false);
   const [acildi, setAcildi] = useState(false);
@@ -113,18 +116,18 @@ function KayitliKurlar({ acikDuzenle = false, canliyaDon }: { acikDuzenle?: bool
     } catch (e) { bildir((e as Error).message, 'hata'); }
     finally { setMesgul(false); }
   }
-  const alan = (kod: KurKod, yon: 'alis' | 'satis') => <input inputMode="decimal" disabled={mesgul} aria-label={`${BIRIMLER[kod].ad} ${yon === 'alis' ? 'alış' : 'satış'} fiyatı`} value={taslak[kod]?.[yon] ?? ''} placeholder="—" onChange={e => {
+  const alan = (kod: KurKod, yon: 'alis' | 'satis') => <Girdi sayisal="ondalik" disabled={mesgul} aria-label={`${BIRIMLER[kod].ad} ${yon === 'alis' ? 'alış' : 'satış'} fiyatı`} value={taslak[kod]?.[yon] ?? ''} placeholder="—" onChange={e => {
     setTaslak(t => ({ ...t, [kod]: { alis: '', satis: '', ...t[kod], [yon]: e.target.value } }));
     setDegisen(t => t.includes(kod) ? t : [...t, kod]);
   }} />;
   const sirala = (alan: Siralama['alan']) => setSiralama(s => ({ alan, ters: s?.alan === alan ? !s.ters : false }));
 
   return <div className="kurlar-sayfasi">
-    <Baslik baslik="Altın ve döviz kurları" sag={<div className="dugmeler">
-      {yazabilir && (dovizOtomatik || altinOtomatik) && <button onClick={cek} disabled={mesgul || duzenle}>{mesgul ? 'Kontrol ediliyor…' : canliAltin ? 'Kaynakları kontrol et' : 'Kurları yenile'}</button>}
-      {yazabilir && !duzenle && <button onClick={duzenlemeyiAc}>Kurları düzenle</button>}
-      {canliyaDon && <button onClick={canliyaDon} disabled={mesgul}>Canlı tabloya dön</button>}
-    </div>} />
+    <Baslik baslik="Altın ve döviz kurları" sag={<DugmeGrubu>
+      {yazabilir && (dovizOtomatik || altinOtomatik) && <Dugme onClick={cek} disabled={mesgul || duzenle}>{mesgul ? 'Kontrol ediliyor…' : canliAltin ? 'Kaynakları kontrol et' : 'Kurları yenile'}</Dugme>}
+      {yazabilir && !duzenle && <Dugme onClick={duzenlemeyiAc}>Kurları düzenle</Dugme>}
+      {canliyaDon && <Dugme onClick={canliyaDon} disabled={mesgul}>Canlı tabloya dön</Dugme>}
+    </DugmeGrubu>} />
     <div className="kur-durum-bandi">
       <div><span className="kur-ust-etiket">Altın kaynağı</span><strong>{canliAltin ? 'Bingöl Sarrafiye' : durum.ayarlar.kurKaynagi.tur === 'bingolder' ? 'Bingöl Derneği · eski tablo' : altinOtomatik ? 'CSV tablosu' : 'Elle giriş'}</strong><small>{piyasaKapali ? kapanisEtiketi(durum.kaynak.piyasa?.kapanis) : canliAltin ? durum.kaynak.baglanti === 'bagli' ? 'Bağlantı açık · fiyat zamanı satırlarda' : durum.kaynak.baglanti === 'yeniden-baglaniyor' ? 'Yeniden bağlanıyor' : 'Canlı fiyat bekleniyor' : 'Kaynak ve fiyat zamanı ayrı izlenir'}</small></div>
       <div><span className="kur-ust-etiket">Döviz kaynağı</span><strong>{canliDoviz ? 'Trunçgil' : tcmb ? 'TCMB' : canliAltin ? 'Bingöl Sarrafiye' : 'Elle / CSV'}</strong><small>{tcmb ? 'Günlük bülten' : 'Her kalemin kendi kaynak zamanı'}</small></div>
@@ -137,11 +140,11 @@ function KayitliKurlar({ acikDuzenle = false, canliyaDon }: { acikDuzenle?: bool
       {canliDoviz && <small>Kaynak 30 saniyede bir kontrol edilir. Kaynak zamanı tablodadır; tekrar okumak bu zamanı yenilemez. İşlemde kabul edilen veri yaşı en fazla {Math.min(10, durum.ayarlar.kurMaxDakika)} dakikadır.</small>}
       {canliAltin && <small>Katsayıların son okuma zamanı: {zamanYaz(durum.kaynak.katsayiZamani)}. Bağlantının açık olması bütün fiyatların güncel olduğunu göstermez. Dükkân makası uygulanır; farklı döviz kaynağı ayrıca izlenir.</small>}
     </details>
-    {dovizOtomatik && durum.dovizKaynak?.hata && <p role="alert" className="kirmizi-yazi">{durum.dovizKaynak.hata} Son kayıtlı değerler gösteriliyor.</p>}
-    {altinOtomatik && durum.kaynak.hata && <p role="alert" className="kirmizi-yazi">{durum.kaynak.hata} Son kayıtlı değerler ve tarihleri gösteriliyor.</p>}
-    <div className="kur-tablo-araclari"><div className="kur-filtreler" aria-label="Kur türü">{(['hepsi', 'altin', 'doviz'] as const).map(f => <button key={f} aria-pressed={filtre === f} onClick={() => setFiltre(f)}>{f === 'hepsi' ? 'Tümü' : f === 'altin' ? 'Altın' : 'Döviz'}</button>)}</div><span>Fiyatlar TL · {kodlar.length} kalem</span></div>
+    {dovizOtomatik && durum.dovizKaynak?.hata && <Uyari>{durum.dovizKaynak.hata} Son kayıtlı değerler gösteriliyor.</Uyari>}
+    {altinOtomatik && durum.kaynak.hata && <Uyari>{durum.kaynak.hata} Son kayıtlı değerler ve tarihleri gösteriliyor.</Uyari>}
+    <div className="kur-tablo-araclari"><Sekmeler<Filtre> etiket="Kur türü" secenekler={FILTRELER} deger={filtre} onChange={setFiltre} sag={<span className="kur-kalem-sayisi">Fiyatlar TL · {kodlar.length} kalem</span>} /></div>
     {duzenle && <div className="kur-duzenleme-notu">Yalnız değiştirdiğiniz satırlar kaydedilir. {canliAltin && <>Elle girilen fiyat, kendisinden daha yeni zamanlı canlı fiyat gelene kadar geçerli kalır{piyasaKapali ? '; piyasa kapalıyken kapanış fiyatı gibi 72 saate kadar satışta kullanılır' : ''}. </>}{dovizOtomatik && <>USD/EUR {canliDoviz ? 'Trunçgil' : 'TCMB'} kaynağından gelir; elle giriş için <a href="#/ayarlar">döviz kaynağını</a> değiştirin.</>}</div>}
-    <div className="kur-tablo-kapsayici"><table className="kur-piyasa-tablosu">
+    <TabloKabi className="kur-tablo-kapsayici" etiket="İşlem kurları"><table className="kur-piyasa-tablosu">
       <colgroup><col /><col className="kur-fiyat-sutunu" /><col className="kur-fiyat-sutunu" /><col className="kur-fark-sutunu" /><col className="kur-grafik-sutunu" /><col className="kur-kaynak-sutunu" /></colgroup>
       <thead><tr>
         <th aria-sort={siralama?.alan === 'ad' ? siralama.ters ? 'descending' : 'ascending' : 'none'}><button onClick={() => sirala('ad')}>Kalem ↕</button></th>
@@ -159,16 +162,16 @@ function KayitliKurlar({ acikDuzenle = false, canliyaDon }: { acikDuzenle?: bool
         const saglik = kurDurumu(kur);
         return <tr key={kod} className={saglik.tur === 'uyari' ? 'kur-satir-uyari' : undefined}>
           <td><div className="kur-kalem"><span className={`kur-isaret ${doviz ? 'doviz' : 'altin'}`} aria-hidden="true">{kod === 'USD' ? '$' : kod === 'EUR' ? '€' : 'Au'}</span><div><strong>{kod === 'USD' ? 'Dolar' : BIRIMLER[kod].ad}</strong><small>{doviz ? `${kod} / TRY · 1 ${kod}` : kod === 'HAS' ? '1 gram saf altın' : '1 adet'}</small></div></div></td>
-          <td className="kur-sayisal kur-fiyat">{duzenle && !(doviz && dovizOtomatik) ? alan(kod, 'alis') : kurYaz(kod, kur?.alis)}</td>
-          <td className="kur-sayisal kur-fiyat kur-satis">{duzenle && !(doviz && dovizOtomatik) ? alan(kod, 'satis') : kurYaz(kod, kur?.satis)}</td>
-          <td className={`kur-sayisal kur-degisim ${yon}`}>{fark ? <>{fark.gt(0) ? '↑ +' : fark.lt(0) ? '↓ ' : ''}{kurYaz(kod, fark.toString())}<small>{yuzde ? `${kurYaz('HAS', yuzde.toFixed(2))}%` : '—'}</small></> : '—'}</td>
+          <td className="kur-sayisal kur-fiyat" data-etiket="Alış (₺)">{duzenle && !(doviz && dovizOtomatik) ? alan(kod, 'alis') : kurYaz(kod, kur?.alis)}</td>
+          <td className="kur-sayisal kur-fiyat kur-satis" data-etiket="Satış (₺)">{duzenle && !(doviz && dovizOtomatik) ? alan(kod, 'satis') : kurYaz(kod, kur?.satis)}</td>
+          <td className={`kur-sayisal kur-degisim ${yon}`} data-etiket="Son değişim">{fark ? <>{fark.gt(0) ? '↑ +' : fark.lt(0) ? '↓ ' : ''}{kurYaz(kod, fark.toString())}<small>{yuzde ? `${kurYaz('HAS', yuzde.toFixed(2))}%` : '—'}</small></> : '—'}</td>
           <td className="kur-egilim"><Grafik kayitlar={kayitlar} kod={kod} /></td>
           <td className="kur-kaynak-hucre"><span className={`kur-durum-etiketi ${saglik.tur}`}>{saglik.ad}</span>{kur ? <><time dateTime={kur.zaman}>{Number.isFinite(Date.parse(kur.zaman)) ? kur.kaynak === TCMB_KAYNAK ? tarihYaz(kur.zaman) : zamanYaz(kur.zaman) : 'Zaman okunamadı'}</time><small>{kur.kaynak}</small></> : <small>Henüz girilmedi</small>}</td>
         </tr>;
       })}</tbody>
-    </table></div>
+    </table></TabloKabi>
     <p className="kur-tablo-aciklama">Alış: müşteriden aldığınız · Satış: müşteriye sattığınız. Değişim aynı kaynağın son farklı kayıtlı satış fiyatına göredir, günlük değişim değildir. {gecmisHata && 'Bazı kur geçmişleri okunamadı; kayıtlı seyir eksik olabilir.'}</p>
-    {duzenle && <div className="dugmeler sag"><span className="ipucu">{degisen.length} satır değiştirildi</span><button disabled={mesgul} onClick={() => { setDuzenle(false); setDegisen([]); }}>Vazgeç</button><button className="birincil" disabled={mesgul || !degisen.length} onClick={kaydet}>Değişiklikleri kaydet</button></div>}
-    {altinOtomatik && durum.kaynak.satirlar.length > 0 && <details className="kur-kaynak-detay"><summary>Kaynağın diğer fiyatları</summary><p className="aciklama">Bu satırlar bilgi amaçlıdır; işlemde kullanılan fiyatlar üst tablodadır. Dükkân makası bu listeye dahil değildir.</p><table className="tablo"><thead><tr><th>Kaynak satırı</th><th>Alış (₺)</th><th>Satış (₺)</th><th>Eşleşen kalem</th></tr></thead><tbody>{durum.kaynak.satirlar.map((s, i) => <tr key={i}><td>{s.ad}</td><td>{s.alis ?? '—'}</td><td>{s.satis ?? '—'}</td><td>{s.kod ? BIRIMLER[s.kod as KurKod].ad : 'Bilgi amaçlı'}</td></tr>)}</tbody></table></details>}
+    {duzenle && <DugmeGrubu hiza="son"><span className="ipucu">{degisen.length} satır değiştirildi</span><Dugme disabled={mesgul} onClick={() => { setDuzenle(false); setDegisen([]); }}>Vazgeç</Dugme><Dugme tur="birincil" yukleniyor={mesgul} disabled={!degisen.length} onClick={kaydet}>Değişiklikleri kaydet</Dugme></DugmeGrubu>}
+    {altinOtomatik && durum.kaynak.satirlar.length > 0 && <details className="kur-kaynak-detay"><summary>Kaynağın diğer fiyatları</summary><p className="aciklama">Bu satırlar bilgi amaçlıdır; işlemde kullanılan fiyatlar üst tablodadır. Dükkân makası bu listeye dahil değildir.</p><TabloKabi><table className="tablo"><thead><tr><th>Kaynak satırı</th><th>Alış (₺)</th><th>Satış (₺)</th><th>Eşleşen kalem</th></tr></thead><tbody>{durum.kaynak.satirlar.map((s, i) => <tr key={i}><td>{s.ad}</td><td>{s.alis ?? '—'}</td><td>{s.satis ?? '—'}</td><td>{s.kod ? BIRIMLER[s.kod as KurKod].ad : 'Bilgi amaçlı'}</td></tr>)}</tbody></table></TabloKabi></details>}
   </div>;
 }
