@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
-import { Alan, useBildirim } from './ortak';
+import { useBildirim } from './ortak';
+import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Secim, Uyari, Yuzey } from './kit';
 import { NesneGorseli } from './SayfaGorseli';
 import {
   istemciBaglantiKaydet,
@@ -66,6 +67,9 @@ const VARSAYILAN_UYGULAMA_BILGISI: UygulamaBilgisi = {
   anahtarKorumali: false,
   lisans: VARSAYILAN_LISANS_DURUMU,
 };
+
+const PAKETLER = [{ deger: 'standart', ad: 'Standart' }, { deger: 'profesyonel', ad: 'Profesyonel' }, { deger: 'kurumsal', ad: 'Kurumsal' }];
+const MOBIL_MODLAR = [{ deger: 'magaza', ad: 'Tam Mağaza Uygulaması (Tüm Ekranlar)' }, { deger: 'okuyucu', ad: 'Sadece Barkod / QR Okuyucu' }];
 
 function gecerliLisansDurumuMu(deger: unknown): deger is LisansDurumuOzeti {
   return (
@@ -220,21 +224,13 @@ export function UygulamaVeLisansPaneli() {
   }
 
   return (
-    <section className="panel">
-      <div className="bolum-baslik">
-        <div>
-          <h2 className="gorselli-alt-baslik">
-            <NesneGorseli ad="durum-kilit" />
-            Uygulama kapısı, abonelik lisansı ve cihaz bağlantısı
-          </h2>
-          <p className="aciklama">
-            Masaüstü (.exe) ve mobil (iOS/Android) istemcilerin kapalı API kapısı, mağaza bazlı izole veritabanı şeması ve abonelik lisans yönetimi.
-          </p>
-        </div>
-        <span className={lisans.suresiDoldu ? 'kirmizi-yazi' : 'yesil-yazi'}>
-          {`v${bilgi.surum} · Şema ${bilgi.semaSurumu}`}
-        </span>
-      </div>
+    <Yuzey
+      baslik={<span className="gorselli-alt-baslik"><NesneGorseli ad="durum-kilit" />Uygulama kapısı, abonelik lisansı ve cihaz bağlantısı</span>}
+      sag={<span className={lisans.suresiDoldu ? 'kirmizi-yazi' : 'yesil-yazi'}>{`v${bilgi.surum} · Şema ${bilgi.semaSurumu}`}</span>}
+    >
+      <p className="aciklama">
+        Masaüstü (.exe) ve mobil (iOS/Android) istemcilerin kapalı API kapısı, mağaza bazlı izole veritabanı şeması ve abonelik lisans yönetimi.
+      </p>
 
       <div role="status">
         <p>
@@ -267,127 +263,75 @@ export function UygulamaVeLisansPaneli() {
         )}
       </div>
 
-      <div className="izgara" style={{ marginTop: 12 }}>
-        <Alan etiket="Mağaza Lisans Anahtarı (KYM1...)" genis>
-          <input
-            type="text"
-            aria-label="Mağaza Lisans Anahtarı"
-            placeholder="KYM1..."
-            value={girilenLisansAnahtari}
-            onChange={(e) => setGirilenLisansAnahtari(e.target.value)}
-          />
-        </Alan>
-      </div>
-      <div className="dugmeler">
-        <button type="button" className="birincil" disabled={mesgul} onClick={lisansEtkinlestir}>
-          Lisans anahtarını etkinleştir
-        </button>
-      </div>
+      <Kume baslik="Lisans anahtarı" className="ayar-alt-form">
+        {/* Lisans süresi dolunca sunucu bütün yazma isteklerini reddeder (lisans.ts); tek mağazada risktir. */}
+        <Uyari tur="dikkat">Süresi dolan lisans anahtarı satış dahil bütün kayıt işlemlerini durdurur; uygulama salt okunur kalır. Tek mağazada anahtar gerekmez.</Uyari>
+        <FormIzgarasi sutun={1}>
+          <Alan etiket="Mağaza Lisans Anahtarı (KYM1...)">
+            <Girdi
+              type="text"
+              aria-label="Mağaza Lisans Anahtarı"
+              placeholder="KYM1..."
+              autoComplete="off"
+              value={girilenLisansAnahtari}
+              onChange={(e) => setGirilenLisansAnahtari(e.target.value)}
+            />
+          </Alan>
+        </FormIzgarasi>
+        <DugmeGrubu>
+          <Dugme tur="birincil" disabled={mesgul} onClick={lisansEtkinlestir}>Lisans anahtarını etkinleştir</Dugme>
+        </DugmeGrubu>
+      </Kume>
 
-      <hr style={{ margin: '16px 0', opacity: 0.2 }} />
+      <Kume baslik="Yeni Müşteri / Mağaza Lisansı Üretme (Yönetici Aracı)" className="ayar-alt-form">
+        <FormIzgarasi sutun={4}>
+          <Alan etiket="Mağaza Kodu">
+            <Girdi type="text" aria-label="Mağaza Kodu" placeholder="ornek_kuyumcu" value={magazaKodu} onChange={(e) => setMagazaKodu(e.target.value)} />
+          </Alan>
+          <Alan etiket="Mağaza Adı">
+            <Girdi type="text" aria-label="Mağaza Adı" placeholder="Örnek Kuyumculuk" value={magazaAdi} onChange={(e) => setMagazaAdi(e.target.value)} />
+          </Alan>
+          <Alan etiket="Abonelik Paketi">
+            <Secim aria-label="Abonelik Paketi" secenekler={PAKETLER} value={paket} onChange={(e) => setPaket(e.target.value as LisansPaketi)} />
+          </Alan>
+          <Alan etiket="Abonelik Bitiş Tarihi">
+            <Girdi type="date" aria-label="Abonelik Bitiş Tarihi" value={bitisTarihi} onChange={(e) => setBitisTarihi(e.target.value)} />
+          </Alan>
+        </FormIzgarasi>
+        <DugmeGrubu>
+          <Dugme disabled={mesgul} onClick={yeniLisansUret}>Yeni mağaza lisansı üret</Dugme>
+        </DugmeGrubu>
 
-      <h3>Yeni Müşteri / Mağaza Lisansı Üretme (Yönetici Aracı)</h3>
-      <div className="izgara">
-        <Alan etiket="Mağaza Kodu">
-          <input
-            type="text"
-            aria-label="Mağaza Kodu"
-            placeholder="ornek_kuyumcu"
-            value={magazaKodu}
-            onChange={(e) => setMagazaKodu(e.target.value)}
-          />
-        </Alan>
-        <Alan etiket="Mağaza Adı">
-          <input
-            type="text"
-            aria-label="Mağaza Adı"
-            placeholder="Örnek Kuyumculuk"
-            value={magazaAdi}
-            onChange={(e) => setMagazaAdi(e.target.value)}
-          />
-        </Alan>
-        <Alan etiket="Abonelik Paketi">
-          <select
-            aria-label="Abonelik Paketi"
-            value={paket}
-            onChange={(e) => setPaket(e.target.value as LisansPaketi)}
-          >
-            <option value="standart">Standart</option>
-            <option value="profesyonel">Profesyonel</option>
-            <option value="kurumsal">Kurumsal</option>
-          </select>
-        </Alan>
-        <Alan etiket="Abonelik Bitiş Tarihi">
-          <input
-            type="date"
-            aria-label="Abonelik Bitiş Tarihi"
-            value={bitisTarihi}
-            onChange={(e) => setBitisTarihi(e.target.value)}
-          />
-        </Alan>
-      </div>
-      <div className="dugmeler">
-        <button type="button" disabled={mesgul} onClick={yeniLisansUret}>
-          Yeni mağaza lisansı üret
-        </button>
-      </div>
+        {uretilenLisans && (
+          <div role="region" aria-label="Üretilen Lisans Bilgisi" className="ayar-sonuc">
+            <p>
+              <strong>Üretilen Mağaza:</strong> {uretilenLisans.magazaAdi} ({uretilenLisans.magazaKodu}) ·{' '}
+              <strong>İzole Şema:</strong> <code>{uretilenLisans.semaAdi}</code> ·{' '}
+              <strong>Paket:</strong> {uretilenLisans.paket} ·{' '}
+              <strong>Bitiş:</strong> {uretilenLisans.bitisTarihi}
+            </p>
+            <pre className="ayar-kod"><code>{uretilenLisans.anahtar}</code></pre>
+          </div>
+        )}
+      </Kume>
 
-      {uretilenLisans && (
-        <div role="region" aria-label="Üretilen Lisans Bilgisi" style={{ marginTop: 10 }}>
-          <p>
-            <strong>Üretilen Mağaza:</strong> {uretilenLisans.magazaAdi} ({uretilenLisans.magazaKodu}) ·{' '}
-            <strong>İzole Şema:</strong> <code>{uretilenLisans.semaAdi}</code> ·{' '}
-            <strong>Paket:</strong> {uretilenLisans.paket} ·{' '}
-            <strong>Bitiş:</strong> {uretilenLisans.bitisTarihi}
-          </p>
-          <pre style={{ overflow: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
-            <code>{uretilenLisans.anahtar}</code>
-          </pre>
-        </div>
-      )}
-
-      <hr style={{ margin: '16px 0', opacity: 0.2 }} />
-
-      <h3>Uygulama Sunucu ve Cihaz Anahtarı Bağlantısı</h3>
-      <div className="izgara">
-        <Alan etiket="Sunucu Adresi (HTTPS veya yerel)">
-          <input
-            type="url"
-            aria-label="Uygulama Sunucu Adresi"
-            placeholder="https://sunucu.ornek.com (boşsa aynı sunucu)"
-            value={sunucuAdresi}
-            onChange={(e) => setSunucuAdresi(e.target.value)}
-          />
-        </Alan>
-        <Alan etiket="Uygulama Kapı Anahtarı">
-          <input
-            type="password"
-            aria-label="Uygulama Kapı Anahtarı"
-            autoComplete="new-password"
-            placeholder="X-Kuyumcu-Uygulama-Anahtari"
-            value={uygulamaAnahtari}
-            onChange={(e) => setUygulamaAnahtari(e.target.value)}
-          />
-        </Alan>
-        <Alan etiket="Mobil Uygulama Modu">
-          <select
-            aria-label="Mobil Uygulama Modu"
-            value={mobilMod}
-            onChange={(e) => setMobilMod(e.target.value as 'magaza' | 'okuyucu')}
-          >
-            <option value="magaza">Tam Mağaza Uygulaması (Tüm Ekranlar)</option>
-            <option value="okuyucu">Sadece Barkod / QR Okuyucu</option>
-          </select>
-        </Alan>
-      </div>
-      <div className="dugmeler">
-        <button type="button" onClick={baglantiAyarlariniKaydet}>
-          Uygulama bağlantı ayarlarını kaydet
-        </button>
-        <button type="button" onClick={baglantiAyarlariniSifirla}>
-          Bağlantı ayarlarını sıfırla
-        </button>
-      </div>
-    </section>
+      <Kume baslik="Uygulama Sunucu ve Cihaz Anahtarı Bağlantısı" className="ayar-alt-form">
+        <FormIzgarasi sutun={3}>
+          <Alan etiket="Sunucu Adresi (HTTPS veya yerel)">
+            <Girdi type="url" aria-label="Uygulama Sunucu Adresi" placeholder="https://sunucu.ornek.com (boşsa aynı sunucu)" value={sunucuAdresi} onChange={(e) => setSunucuAdresi(e.target.value)} />
+          </Alan>
+          <Alan etiket="Uygulama Kapı Anahtarı">
+            <Girdi type="password" aria-label="Uygulama Kapı Anahtarı" autoComplete="new-password" placeholder="X-Kuyumcu-Uygulama-Anahtari" value={uygulamaAnahtari} onChange={(e) => setUygulamaAnahtari(e.target.value)} />
+          </Alan>
+          <Alan etiket="Mobil Uygulama Modu">
+            <Secim aria-label="Mobil Uygulama Modu" secenekler={MOBIL_MODLAR} value={mobilMod} onChange={(e) => setMobilMod(e.target.value as 'magaza' | 'okuyucu')} />
+          </Alan>
+        </FormIzgarasi>
+        <DugmeGrubu>
+          <Dugme onClick={baglantiAyarlariniKaydet}>Uygulama bağlantı ayarlarını kaydet</Dugme>
+          <Dugme onClick={baglantiAyarlariniSifirla}>Bağlantı ayarlarını sıfırla</Dugme>
+        </DugmeGrubu>
+      </Kume>
+    </Yuzey>
   );
 }

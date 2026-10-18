@@ -121,7 +121,7 @@ it('kurları kutusuz tabloda dört hane, gerçek geçmiş ve döviz filtresiyle 
   expect(host.querySelector('.kur-piyasa-tablosu input')).toBeNull();
   expect(host.textContent).toContain('49,0918'); expect(host.textContent).toContain('55,2847');
   expect(host.querySelector('.kur-grafik[aria-label="ABD doları: kayıtlı 2 satış kuru"]')).not.toBeNull();
-  await act(async () => { ([...host.querySelectorAll('.kur-filtreler button')].find(b => b.textContent === 'Döviz') as HTMLButtonElement).click(); });
+  await act(async () => { ([...host.querySelectorAll('[role="tablist"][aria-label="Kur türü"] [role="tab"]')].find(b => b.textContent === 'Döviz') as HTMLButtonElement).click(); });
   expect(host.querySelectorAll('.kur-piyasa-tablosu tbody tr')).toHaveLength(2);
   await act(async () => { ([...host.querySelectorAll('button')].find(b => b.textContent === 'Kurları düzenle') as HTMLButtonElement).click(); });
   expect(host.querySelector('input[aria-label="ABD doları alış fiyatı"]')).toBeNull();

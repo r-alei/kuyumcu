@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
-import { Alan, useBildirim, useDurum, useVeri, zamanYaz } from './ortak';
+import { useBildirim, useDurum, useVeri, zamanYaz } from './ortak';
+import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Onay, Uyari, Yuzey } from './kit';
 import { NesneGorseli } from './SayfaGorseli';
 
 interface BulutDurumu {
@@ -117,19 +118,13 @@ export function BulutPaneli() {
   const d = veri.veri;
 
   return (
-    <section className="panel">
-      <div className="bolum-baslik">
-        <div>
-          <h2 className="gorselli-alt-baslik">
-            <NesneGorseli ad="durum-yedek" />
-            Bulut veritabanı (Supabase / PostgreSQL)
-          </h2>
-          <p className="aciklama">
-            Supabase proje adresi ve PostgreSQL parolasıyla bağlanıldığında 36 tablo, 39 değişmezlik tetikleyicisi ve Row Level Security (RLS) kuralları Supabase üzerinde otomatik kurulur ve doğrulanır. Bilgisayar ve telefon aynı güncel mağaza verisini görür.
-          </p>
-        </div>
-        <span className={d?.etkin ? 'yesil-yazi' : ''}>{d?.etkin ? 'Etkin' : 'Yapılandırılmadı'}</span>
-      </div>
+    <Yuzey
+      baslik={<span className="gorselli-alt-baslik"><NesneGorseli ad="durum-yedek" />Bulut veritabanı (Supabase / PostgreSQL)</span>}
+      sag={<span className={d?.etkin ? 'yesil-yazi' : 'ipucu'}>{d?.etkin ? 'Etkin' : 'Yapılandırılmadı'}</span>}
+    >
+      <p className="aciklama">
+        Supabase proje adresi ve PostgreSQL parolasıyla bağlanıldığında 36 tablo, 39 değişmezlik tetikleyicisi ve Row Level Security (RLS) kuralları Supabase üzerinde otomatik kurulur ve doğrulanır. Bilgisayar ve telefon aynı güncel mağaza verisini görür.
+      </p>
 
       {d && (
         <div role="status">
@@ -140,32 +135,23 @@ export function BulutPaneli() {
             {` · Son senkronizasyon: ${d.sonSenkronZaman ? zamanYaz(d.sonSenkronZaman) : 'Henüz yapılmadı'}`}
             {d.sonSenkronYonu === 'gonder' ? ' (Gönderildi)' : d.sonSenkronYonu === 'yukle' ? ' (Çekildi)' : ''}
           </p>
-          {d.sonHata && (
-            <p className="kirmizi-yazi" role="alert">
-              Son hata: {d.sonHata}
-            </p>
-          )}
+          {d.sonHata && <Uyari>Son hata: {d.sonHata}</Uyari>}
         </div>
       )}
-      {veri.hata && <p className="kirmizi-yazi">{veri.hata}</p>}
+      {veri.hata && <Uyari>{veri.hata}</Uyari>}
       {testSonucu && (
-        <p className={testSonucu.tamam ? 'yesil-yazi' : 'kirmizi-yazi'} role="status">
+        <Uyari tur={testSonucu.tamam ? 'basari' : 'hata'}>
           {testSonucu.mesaj}
           {testSonucu.uzakSemaSurumu !== null ? ` (Uzak şema sürümü: v${testSonucu.uzakSemaSurumu})` : ''}
-        </p>
+        </Uyari>
       )}
 
-      <div className="izgara">
+      <FormIzgarasi sutun={2}>
         <Alan etiket="Supabase Proje Adresi (https://...supabase.co)">
-          <input
-            type="url"
-            placeholder="https://ornek-proje.supabase.co"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-          />
+          <Girdi type="url" placeholder="https://ornek-proje.supabase.co" value={url} onChange={(e) => setUrl(e.target.value)} />
         </Alan>
         <Alan etiket="Veritabanı Parolası veya Service Role Anahtarı">
-          <input
+          <Girdi
             type="password"
             autoComplete="new-password"
             placeholder={d?.etkin ? 'Kayıtlı anahtar korunur · PostgreSQL parolası veya service_role anahtarı' : 'PostgreSQL parolası veya service_role anahtarı'}
@@ -173,43 +159,24 @@ export function BulutPaneli() {
             onChange={(e) => setAnahtar(e.target.value)}
           />
         </Alan>
-      </div>
+      </FormIzgarasi>
 
-      <label className="onay-satiri" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '8px 0' }}>
-        <input
-          type="checkbox"
-          checked={otomatikSenkron}
-          onChange={(e) => setOtomatikSenkron(e.target.checked)}
-        />
-        Her işlemde otomatik bulut senkronizasyonu
-      </label>
+      <Onay etiket="Her işlemde otomatik bulut senkronizasyonu" checked={otomatikSenkron} onChange={(e) => setOtomatikSenkron(e.target.checked)} />
 
-      <div className="dugmeler">
-        <button type="button" className="birincil" disabled={mesgul} onClick={ayarlariKaydet}>
-          Bulut ayarlarını kaydet
-        </button>
-        <button type="button" disabled={mesgul} onClick={baglantiTestEt}>
-          Bağlantıyı test et
-        </button>
-        <button type="button" disabled={mesgul || !d?.etkin} onClick={() => senkronizeEt('gonder')}>
-          Yerel veriyi buluta gönder (Push)
-        </button>
-        <button type="button" disabled={mesgul || !d?.etkin} onClick={() => senkronizeEt('yukle')}>
-          Buluttan yerel veritabanına çek (Pull)
-        </button>
-        <button type="button" disabled={mesgul} onClick={semaSqlHazirla}>
-          PostgreSQL Şema SQL&apos;ini kopyala / indir
-        </button>
-      </div>
+      <DugmeGrubu className="ayar-dugme-seridi">
+        <Dugme tur="birincil" disabled={mesgul} onClick={ayarlariKaydet}>Bulut ayarlarını kaydet</Dugme>
+        <Dugme disabled={mesgul} onClick={baglantiTestEt}>Bağlantıyı test et</Dugme>
+        <Dugme disabled={mesgul || !d?.etkin} onClick={() => senkronizeEt('gonder')}>Yerel veriyi buluta gönder (Push)</Dugme>
+        <Dugme disabled={mesgul || !d?.etkin} onClick={() => senkronizeEt('yukle')}>Buluttan yerel veritabanına çek (Pull)</Dugme>
+        <Dugme disabled={mesgul} onClick={semaSqlHazirla}>PostgreSQL Şema SQL&apos;ini kopyala / indir</Dugme>
+      </DugmeGrubu>
 
       {semaSql && (
-        <details open style={{ marginTop: 10 }}>
+        <details open>
           <summary>Supabase SQL Editor için PostgreSQL Şema SQL&apos;i</summary>
-          <pre style={{ maxHeight: 240, overflow: 'auto', whiteSpace: 'pre-wrap' }}>
-            <code>{semaSql}</code>
-          </pre>
+          <pre className="ayar-kod ayar-kod-sinirli"><code>{semaSql}</code></pre>
         </details>
       )}
-    </section>
+    </Yuzey>
   );
 }

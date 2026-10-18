@@ -4,6 +4,7 @@ import { D } from '../shared/sayi';
 import { KAPANIS_MAX_DAKIKA, elleKaynakMi, kapanisEtiketi } from '../shared/kur';
 import type { KaynakDurumu } from './api';
 import { useDurum } from './ortak';
+import { Dugme, DugmeGrubu, TabloKabi, Uyari } from './kit';
 
 export function piyasaFiyati(s: KaynakSatiri, yon: 'alis' | 'satis') {
   const v = s[yon];
@@ -92,16 +93,16 @@ export function BingolPiyasasi({ duzenle }: { duzenle?: () => void } = {}) {
   // Tablo sitenin fiyatlarını gösterir; işlemde elle düzeltilmiş kur varsa bunu belirt.
   const elleDuzeltme = elleKaynakMi(durum.kurlar.HAS?.kaynak);
   return <div className="kurlar-sayfasi bingol-piyasasi" aria-label="Canlı kur listesi" ref={alan}>
-    {(kapali || duzenle || elleDuzeltme) && <div className="dugmeler" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
-      <span className="dugmeler">
-        {kapali && <span className="kur-durum-etiketi" role="status" style={{ marginBottom: 0 }}>{kapanisEtiketi(durum.kaynak.piyasa?.kapanis)}</span>}
-        {elleDuzeltme && <span className="kur-durum-etiketi" style={{ marginBottom: 0 }}>İşlemde elle düzeltilmiş kur geçerli</span>}
+    {(kapali || duzenle || elleDuzeltme) && <DugmeGrubu hiza="yay" className="bingol-araclar">
+      <span className="bingol-durumlar">
+        {kapali && <span className="kur-durum-etiketi" role="status">{kapanisEtiketi(durum.kaynak.piyasa?.kapanis)}</span>}
+        {elleDuzeltme && <span className="kur-durum-etiketi">İşlemde elle düzeltilmiş kur geçerli</span>}
       </span>
-      {duzenle && <button type="button" onClick={duzenle}>Kurları düzenle</button>}
-    </div>}
-    {durum.kaynak.hata && <p role="alert" className="kirmizi-yazi">{durum.kaynak.hata}</p>}
-    {!satirlar.length && <p role="status">Canlı fiyatlar bekleniyor. Önceki kaynak fiyatları burada gösterilmez.</p>}
-    <div className="bingol-tek-tablo"><table aria-label="Bingöl alış ve satış fiyatları" data-blok={sutun}>
+      {duzenle && <Dugme onClick={duzenle}>Kurları düzenle</Dugme>}
+    </DugmeGrubu>}
+    {durum.kaynak.hata && <Uyari>{durum.kaynak.hata}</Uyari>}
+    {!satirlar.length && <Uyari tur="bilgi">Canlı fiyatlar bekleniyor. Önceki kaynak fiyatları burada gösterilmez.</Uyari>}
+    <TabloKabi className="bingol-tek-tablo"><table aria-label="Bingöl alış ve satış fiyatları" data-blok={sutun}>
       {bloklar.map((_, i) => <Fragment key={i}>{i > 0 && <colgroup><col style={{ width: '24px' }} /></colgroup>}<colgroup><col style={{ width: genislik(44) }} /><col style={{ width: genislik(28) }} /><col style={{ width: genislik(28) }} /></colgroup></Fragment>)}
       <thead>{sutun === 3 && <tr className="bingol-grup-basliklari">{bloklar.map((_, i) => <Fragment key={i}>{i > 0 && <th className="bingol-aralik" aria-hidden="true" />}<th colSpan={3} scope="colgroup">{grupAdlari[i]}</th></Fragment>)}</tr>}
         <tr className="bingol-sutun-basliklari">{bloklar.map((_, i) => <Fragment key={i}>{i > 0 && <th className="bingol-aralik" aria-hidden="true" />}<th scope="col" className="bingol-kalem">Kalem</th><th scope="col">Alış</th><th scope="col">Satış</th></Fragment>)}</tr></thead>
@@ -116,7 +117,7 @@ export function BingolPiyasasi({ duzenle }: { duzenle?: () => void } = {}) {
           <td headers={kimlik} className={grupBaslangici.trim() || undefined} title={s.zaman ? `Kaynak zamanı: ${s.zaman}` : 'Kaynak zamanı yok'}><CanliFiyat satir={s} yon="alis" /></td>
           <td headers={kimlik} className={`bingol-satis${grupBaslangici}`} title={s.zaman ? `Kaynak zamanı: ${s.zaman}` : 'Kaynak zamanı yok'}><CanliFiyat satir={s} yon="satis" /></td></Fragment>;
       })}</tr>)}</tbody>
-    </table></div>
+    </table></TabloKabi>
     {durum.kaynak.duyuru && <details className="bingol-duyuru"><summary>Duyuru</summary><p>{durum.kaynak.duyuru}</p></details>}
   </div>;
 }
