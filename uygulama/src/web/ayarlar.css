@@ -1,33 +1,34 @@
 /* Ayarlar sayfası ve panelleri (Genel, Kullanıcılar, Yedek, Cihazlar, Gelişmiş).
-   Sayfa (Ayarlar.tsx) ertelenerek yüklendiği için bu dosya oradan içe aktarılır; arayuz.css'teki
-   katman sırasına uymak için kurallar `sayfa` katmanındadır. Renk/ölçü yalnız degiskenler.css belirteçleri. */
-@layer sayfa {
-  /* Milyem ve ürün grubu satırları: her satır etiketli alanlar + silme düğmesi. */
-  .ayar-satirlari { margin-bottom: 12px; }
-  .ayar-satiri { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; align-items: end; gap: 10px 16px; padding: 12px 0; border-bottom: 1px solid var(--cizgi); }
-  .ayar-satiri.grup-satiri { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
-  .ayar-satiri > .alan { margin-bottom: 0; }
+   Katman: sayfa (arayuz.css). Renk/ölçü yalnız degiskenler.css belirteçleri. */
 
-  /* Dükkân makası: üç dar sütun, telefonda da sığar. */
-  .makas-tablosu td input { width: 100%; min-width: 72px; text-align: right; }
+/* Milyem ve ürün grubu satırları: her satır etiketli alanlar + silme düğmesi. */
+.ayar-satirlari { margin-bottom: 12px; }
+.ayar-satiri { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; align-items: end; gap: 10px 16px; padding: 12px 0; border-bottom: 1px solid var(--cizgi); }
+.ayar-satiri.grup-satiri { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
+.ayar-satiri > .alan { margin-bottom: 0; }
 
-  /* Panel içi alt formlar ve kod kutuları. */
-  .ayar-alt-form { margin-top: 20px; }
-  .ayar-alt-form .kit-uyari { margin: 0 0 12px; }
-  .ayar-sonuc { margin-top: 12px; }
-  .ayar-kod { max-width: 100%; margin: 8px 0 0; padding: 10px 12px; overflow: auto; border-radius: var(--yaricap-alan); background: var(--gumus); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .ayar-kod-sinirli { max-height: 240px; }
-  .ayar-dugme-seridi { margin-top: 12px; }
+/* Dükkân makası: üç dar sütun, telefonda da sığar. */
+.makas-tablosu td input { width: 100%; min-width: 72px; text-align: right; }
 
-  @media (max-width: 960px) {
-    .ayar-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
-    .ayar-satiri > .simge-islem { grid-column: 3; grid-row: 1; }
-    .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
-  }
-  @media (max-width: 600px) {
-    .ayar-satiri, .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .ayar-satiri > .simge-islem { grid-column: 1 / -1; grid-row: auto; justify-self: end; }
-    .ayar-satiri.grup-satiri > .alan:first-child { grid-column: 1 / -1; }
-    .ayar-dugme-seridi > button { flex: 1 1 100%; }
-  }
+/* Panel içi alt formlar, USB okuyucu testi ve kod kutuları. */
+.ayar-alt-form { margin-top: 20px; }
+.ayar-alt-form .kit-uyari { margin: 0 0 12px; }
+.ayar-sonuc { margin-top: 12px; }
+.ayar-kod { max-width: 100%; margin: 8px 0 0; padding: 10px 12px; overflow: auto; border-radius: var(--yaricap-alan); background: var(--gumus); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ayar-kod-sinirli { max-height: 240px; }
+.ayar-dugme-seridi { margin-top: 12px; }
+.usb-okuyucu-testi { margin: 12px 0; color: var(--soluk); }
+.usb-okuyucu-testi summary { cursor: pointer; }
+.usb-okuyucu-testi form, .usb-okuyucu-testi label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+
+@media (max-width: 960px) {
+  .ayar-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+  .ayar-satiri > .simge-islem { grid-column: 3; grid-row: 1; }
+  .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+}
+@media (max-width: 600px) {
+  .ayar-satiri, .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ayar-satiri > .simge-islem { grid-column: 1 / -1; grid-row: auto; justify-self: end; }
+  .ayar-satiri.grup-satiri > .alan:first-child { grid-column: 1 / -1; }
+  .ayar-dugme-seridi > button { flex: 1 1 100%; }
 }

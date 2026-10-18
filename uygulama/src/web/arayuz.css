@@ -14,5 +14,6 @@
 @import './fisler.css' layer(sayfa);
 @import './kurlar.css' layer(sayfa);
 @import './piyasa.css' layer(sayfa);
+@import './ayarlar.css' layer(sayfa);
 @import './telefon.css' layer(sayfa);
 @import './cerceve.css' layer(sayfa);

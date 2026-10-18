@@ -73,23 +73,22 @@
 @media (max-width: 600px) {
   .kur-durum-bandi { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .kur-piyasa-tablosu { min-width: 0; table-layout: auto; }
-  .kur-piyasa-tablosu colgroup { display: none; }
-  .kur-piyasa-tablosu thead tr { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 12px; background: var(--gumus); }
-  .kur-piyasa-tablosu thead th { height: auto; padding: 0; background: none; }
-  .kur-piyasa-tablosu thead th:nth-child(n+4) { display: none; }
-  .kur-piyasa-tablosu thead th button { min-height: 40px; }
-  .kur-piyasa-tablosu tbody { display: block; }
-  .kur-piyasa-tablosu tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px; }
-  .kur-piyasa-tablosu tbody tr + tr { border-top: 1px solid var(--cizgi); }
-  .kur-piyasa-tablosu tbody tr + tr td { border-top: 0; }
-  .kur-piyasa-tablosu tbody td, .kur-piyasa-tablosu tbody .kur-sayisal { display: block; height: auto; padding: 0; text-align: left; }
-  .kur-piyasa-tablosu tbody td:first-child, .kur-piyasa-tablosu .kur-degisim, .kur-piyasa-tablosu .kur-kaynak-hucre { grid-column: 1 / -1; }
+  .kur-piyasa-tablosu > thead { position: static; display: block; width: auto; height: auto; clip-path: none; white-space: normal; }
+  .kur-piyasa-tablosu > thead > tr { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 12px; background: var(--gumus); }
+  .kur-piyasa-tablosu > thead th { height: auto; padding: 0; background: none; }
+  .kur-piyasa-tablosu > thead th:nth-child(n+4) { display: none; }
+  .kur-piyasa-tablosu > thead th button { min-height: 40px; }
+  .kur-piyasa-tablosu > tbody > tr { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px; border-bottom: 0; }
+  .kur-piyasa-tablosu > tbody > tr + tr { border-top: 1px solid var(--cizgi); }
+  .kur-piyasa-tablosu > tbody > tr + tr > td { border-top: 0; }
+  .kur-piyasa-tablosu > tbody > tr > td, .kur-piyasa-tablosu > tbody .kur-sayisal { height: auto; padding: 0; text-align: left; }
+  .kur-piyasa-tablosu > tbody > tr > td:first-child, .kur-piyasa-tablosu .kur-degisim, .kur-piyasa-tablosu .kur-kaynak-hucre { grid-column: 1 / -1; }
   .kur-piyasa-tablosu .kur-satis { background: none; }
-  .kur-piyasa-tablosu tbody tr.kur-satir-uyari { box-shadow: inset 3px 0 var(--kirmizi); }
-  .kur-piyasa-tablosu .kur-satir-uyari td:first-child { box-shadow: none; }
-  .kur-piyasa-tablosu tbody td[data-etiket]::before { content: attr(data-etiket); display: block; margin-bottom: 4px; color: var(--soluk); font-size: 11px; font-weight: 500; letter-spacing: 0; }
-  .kur-piyasa-tablosu tbody td.kur-degisim { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
-  .kur-piyasa-tablosu tbody td.kur-degisim[data-etiket]::before { margin: 0; }
+  .kur-piyasa-tablosu > tbody > tr.kur-satir-uyari { box-shadow: inset 3px 0 var(--kirmizi); }
+  .kur-piyasa-tablosu .kur-satir-uyari > td:first-child { box-shadow: none; }
+  .kur-piyasa-tablosu > tbody > tr > td[data-etiket]::before { margin-bottom: 4px; font-size: 11px; letter-spacing: 0; }
+  .kur-piyasa-tablosu > tbody > tr > td.kur-degisim { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+  .kur-piyasa-tablosu > tbody > tr > td.kur-degisim[data-etiket]::before { margin: 0; }
   .kur-piyasa-tablosu .kur-degisim small { margin-top: 0; }
   .kur-piyasa-tablosu input { width: 100%; min-height: 44px; font-size: 16px; }
   .kur-kalem, .kur-kaynak-hucre { min-width: 0; }

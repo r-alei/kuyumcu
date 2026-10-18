@@ -2,9 +2,6 @@
 .alis-duzen { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--aralik-bolum); align-items: start; }
 .alis-form { min-width: 0; }
 
-/* Kısa seçimler: radyo sırası */
-.alis-radyolar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; min-height: var(--alan-yukseklik); }
-.alis-radyolar .onay { min-height: 40px; }
 .alis-sabit-deger { display: flex; align-items: center; min-height: var(--alan-yukseklik); color: var(--soluk); font-size: 13px; }
 
 /* --- Özet yüzeyi -------------------------------------------------------------- */

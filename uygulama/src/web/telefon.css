@@ -1,7 +1,4 @@
 .telefon-baglanti { margin: 12px 0; }
-.usb-okuyucu-testi { margin: 12px 0; color: var(--soluk); }
-.usb-okuyucu-testi summary { cursor: pointer; }
-.usb-okuyucu-testi form, .usb-okuyucu-testi label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
 .telefon-baglanti-baslik { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .telefon-eslestirme { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; padding: 16px; background: var(--kart); border-radius: var(--yaricap); }
 .telefon-eslestirme img { background: white; border-radius: var(--yaricap-alan); }

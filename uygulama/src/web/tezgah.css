@@ -143,14 +143,12 @@
   .satis-bos { min-height: 220px; padding: 24px 16px; }
   .satis-bos .sayfa-gorseli { width: 104px; height: 104px; }
 
-  /* Sepet: her satır kart gibi; ad+barkod üstte, ölçü/adet/tutar altta, sil sağ üstte */
+  /* Sepet: her satır kart gibi (temel kurallar kit.css .tablo-kartli'den gelir); ad+barkod üstte, ölçü/adet/tutar altta, sil sağ üstte */
   .satis-liste-yuzeyi { padding: 0 12px; }
-  .satis-urun-tablosu, .satis-urun-tablosu tbody { display: block; min-width: 0; }
-  .satis-urun-tablosu colgroup { display: none; }
-  .satis-urun-tablosu thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .satis-urun-satiri { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "urun urun sil" "olcu adet tutar"; align-items: center; gap: 8px 12px; padding: 12px 0; border-bottom: 1px solid var(--cizgi); }
-  .satis-urun-satiri:last-child { border-bottom: 0; }
-  .satis-urun-tablosu .satis-urun-satiri > td { display: block; min-width: 0; padding: 0; border: 0; }
+  .satis-urun-tablosu { min-width: 0; }
+  .satis-urun-tablosu > tbody > tr.satis-urun-satiri { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "urun urun sil" "olcu adet tutar"; align-items: center; gap: 8px 12px; padding: 12px 0; }
+  .satis-urun-tablosu > tbody > tr.satis-urun-satiri:last-child { border-bottom: 0; }
+  .satis-urun-tablosu > tbody > tr.satis-urun-satiri > td { padding: 0; border: 0; }
   .satis-urun-satiri > .satis-hucre-urun { grid-area: urun; }
   .satis-urun-satiri > .satis-urun-olcusu { grid-area: olcu; color: var(--soluk); font-size: 12px; }
   .satis-urun-satiri > .satis-urun-olcusu > span { display: inline; margin: 0 0 0 6px; }

@@ -103,8 +103,7 @@ main.sayfa { width: 100%; max-width: 1600px; margin: 0 auto; padding: 28px 32px 
   .serit-kur { min-width: 155px; }
   .serit-kur strong { font-size: 24px; }
   .piyasa-meta { flex-direction: column; align-items: flex-start; gap: 5px; }
-  .bingol-seridi .piyasa-fiyatlar { display: grid; grid-template-columns: repeat(3, minmax(270px, 1fr)); scrollbar-width: none; }
-  .bingol-seridi .piyasa-fiyatlar::-webkit-scrollbar { display: none; }
+  .bingol-seridi .piyasa-fiyatlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px 24px; }
   main.sayfa { padding: 20px 16px 40px; }
 }
 @media (max-width: 960px) and (prefers-reduced-motion: reduce) { .yan { transition: none; } }
