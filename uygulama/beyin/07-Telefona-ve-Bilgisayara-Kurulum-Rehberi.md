@@ -56,8 +56,5 @@ Apple güvenlik kuralları gereği iPhone'lara dışarıdan `.apk` gibi dosya g�
 
 ## 3. Telefon Uygulamasını Mağazaya Bağlama (İlk Açılış)
 
-- Telefon uygulaması (`.apk`) açıldığında varsayılan olarak canlı bulut sunucusuna (`https://kuyumcu-j7t6.onrender.com`) bağlanır ve oturum anahtarını (`X-Kuyumcu-Oturum`) güvenli şekilde saklar.
-- Farklı bir sunucu adresi veya uygulama kapı anahtarı kullanmak istersen:
-  1. Giriş ekranındaki **"Sunucu bağlantı ayarları"** düğmesine (veya giriş yaptıktan sonra **Ayarlar → Gelişmiş**) dokunursun.
-  2. **Sunucu Adresi** (`https://...`), **Uygulama Anahtarı** ve **Lisans Anahtarını (`KYM1...`)** kaydedersin.
-  3. **Mobil Çalışma Modu** olarak tüm 17 ekran için **"Tam Mağaza Uygulaması"**, yalnız el terminali olarak kullanmak için **"Sadece Barkod / QR Okuyucu"** seçebilirsin.
+- Telefon uygulaması (`.apk`) açıldığında hiçbir sunucu ayarı sormadan doğrudan canlı bulut sunucusuna (`https://kuyumcu-j7t6.onrender.com`) bağlanır ve her internette (4G/5G/Wi-Fi) çalışır.
+- İhtiyaç halinde giriş yaptıktan sonra **Ayarlar → Gelişmiş** bölümünden lisans anahtarı veya mobil çalışma modu (**"Tam Mağaza Uygulaması"** / **"Sadece Barkod / QR Okuyucu"**) değiştirilebilir.
