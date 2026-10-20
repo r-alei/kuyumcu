@@ -490,13 +490,17 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   app.post('/api/sayimlar/:id/iptal', async i => yaz(i, () => magaza.sayimIptal((i.params as Govde).id, (i.body as Govde).aciklama, kul(i))));
 
   // --- Derlenmiş arayüz veya kapalı API (Headless) modu ---------------------
+  if (secenek.webDizini && existsSync(secenek.webDizini)) {
+    app.register(fastifyStatic, { root: secenek.webDizini, index: secenek.sadeceApi ? false : 'index.html' });
+    app.get('/ios', async (_i, r) => r.sendFile('index.html'));
+    app.get('/ios/*', async (_i, r) => r.sendFile('index.html'));
+  }
   if (secenek.sadeceApi) {
     app.setNotFoundHandler((istek, yanit) => {
       if (istek.url.startsWith('/api/')) return yanit.status(404).send({ hata: 'Bulunamadı' });
       return yanit.status(403).send({ hata: 'Bu adres bir web sitesi değildir. Yalnızca Kuyumcu masaüstü ve mobil uygulaması üzerinden erişilebilir.' });
     });
   } else if (secenek.webDizini && existsSync(secenek.webDizini)) {
-    app.register(fastifyStatic, { root: secenek.webDizini });
     app.setNotFoundHandler((istek, yanit) => {
       // Eski/eksik ekran paketi HTML fallback almamalı; istemci yükleme hatasını yönetir.
       if (istek.url.startsWith('/api/') || istek.url.startsWith('/assets/')) return yanit.status(404).send({ hata: 'Bulunamadı' });

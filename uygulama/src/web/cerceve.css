@@ -140,7 +140,8 @@ main.sayfa { width: 100%; max-width: 1600px; margin: 0 auto; padding: 24px 32px 
   .duzen { flex-direction: column; }
   .ust-cubuk {
     position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px;
-    height: var(--ust-cubuk-yukseklik); padding: 0 12px 0 16px;
+    height: calc(var(--ust-cubuk-yukseklik) + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 12px 0 16px;
     background: var(--grafit); color: var(--gece-yazi);
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   }
@@ -245,7 +246,11 @@ main.sayfa { width: 100%; max-width: 1600px; margin: 0 auto; padding: 24px 32px 
 
 /* --- Telefon (≤600 px): Kompakt 48px üst çubuk + 46px yatay kur şeridi + alt gezinme --- */
 @media (max-width: 600px) {
-  .ust-cubuk { height: 48px; padding: 0 10px 0 12px; gap: 8px; }
+  .ust-cubuk {
+    height: calc(48px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 10px 0 12px;
+    gap: 8px;
+  }
   .ust-cubuk .marka-isaret { width: 24px; height: 24px; }
   .ust-sayfa { font-size: 15px; font-weight: 650; }
   .ust-cubuk .tema-dugmesi, .ust-cubuk .menu-dugmesi {

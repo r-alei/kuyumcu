@@ -37,8 +37,8 @@ Telefonlarda iki farklı işletim sistemi olduğu için kurulum yöntemi şöyle
 
 ### Seçenek A: Android Telefonlara Kurulum (En Kolay — `.apk` Dosyası)
 Android telefonlar dışarıdan doğrudan uygulama paketi (`.apk`) kurulmasına izin verir:
-1. Hazır paket **`teslimler/mobil/Kuyumcu-Yonetim-0.2.0.apk`** dosyasındadır (yeniden üretmek için `uygulama/` içinde `npm run mobil:apk` çalıştırılır).
-2. Bu `Kuyumcu-Yonetim-0.2.0.apk` dosyasını WhatsApp, Telegram, Google Drive veya USB kablo ile Android telefona gönderirsin.
+1. Hazır paket **`teslimler/mobil/Kuyumcu-Yonetim-0.2.3.apk`** dosyasındadır (yeniden üretmek için `uygulama/` içinde `npm run mobil:apk` çalıştırılır).
+2. Bu `Kuyumcu-Yonetim-0.2.3.apk` dosyasını WhatsApp, Telegram, Google Drive veya USB kablo ile Android telefona gönderirsin.
 3. Telefondan dosyaya dokunup **"Yükle"** dersin; ana ekrana **Kuyumcu Yönetim** uygulaması iner.
 ### Seçenek B: iPhone (iOS) Telefonlara Kurulum
 Apple güvenlik kuralları gereği iPhone'lara dışarıdan `.apk` gibi dosya gönderilip kurulamaz. iPhone için **2 yol** vardır:
@@ -48,9 +48,10 @@ Apple güvenlik kuralları gereği iPhone'lara dışarıdan `.apk` gibi dosya g�
    - Projede hazır olan `uygulama/mobil/ios` klasörü bulut derleyici (GitHub Actions macOS) ile derlenip Apple **TestFlight** veya **App Store**'a yüklenir.
    - Sen ve müşterilerin iPhone'da **TestFlight / App Store** üzerinden tek tuşla gerçek iPhone uygulamasını indirirsiniz.
 
-2. **Apple Hesabı Alana Kadar Anında Kullanım Yolu (Ana Ekrana Uygulama Olarak Ekleme — PWA):**
-   - Apple Developer hesabı açana kadar iPhone'da Safari'den mağaza adresini açıp alt ortadaki **Paylaş (Yukarı Ok) → "Ana Ekrana Ekle"** tuşuna basarsın.
-   - Uygulama iPhone ana ekranına kendi simgesiyle yerleşir; tıkladığında adres çubuğu olmadan tam ekran uygulama gibi açılır ve kamerayla QR/Barkod okutur.
+2. **Anında Tam Ekran iPhone Uygulaması (PWA — `/ios` Kurulum Kapısı):**
+   - Normal web sitesi (`https://kuyumcu-j7t6.onrender.com/`) dışarıya `403` ile kapalıdır; iPhone kurulumu için özel **`https://kuyumcu-j7t6.onrender.com/ios`** kapısı kullanılır.
+   - iPhone'da **Safari** uygulamasından **`https://kuyumcu-j7t6.onrender.com/ios`** adresini açıp alt ortadaki **Paylaş (Yukarı Ok) → "Ana Ekrana Ekle"** tuşuna basarsın.
+   - Uygulama iPhone ana ekranına kendi altın terazili simgesiyle (`apple-touch-icon.png`) yerleşir; tıkladığında Safari adres çubuğu olmadan **tam ekran native iOS uygulaması (`standalone`)** gibi açılır, iPhone çentiği (`safe-area-inset-top`) ve alt barıyla tam uyumlu çalışır ve her `git push` sonrasında uygulama içinden tek tuşla güncellenir.
 
 ---
 

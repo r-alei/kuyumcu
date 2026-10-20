@@ -235,6 +235,13 @@ describe('Kapalı API (Headless), Uygulama Anahtarı, Sürüm ve Abonelik Kapıs
       expect(htmlYanit.statusCode).toBe(200);
       expect(htmlYanit.body).toContain('<title>Kuyumcu</title>');
 
+
+      const anaSayfa = await app.inject({ method: 'GET', url: '/' });
+      expect(anaSayfa.statusCode).toBe(403);
+
+      const iosSayfa = await app.inject({ method: 'GET', url: '/ios' });
+      expect(iosSayfa.statusCode).toBe(200);
+      expect(iosSayfa.body).toContain('<title>Kuyumcu</title>');
       const saldiri = await app.inject({ method: 'GET', url: '/api/uygulama/arayuz/../gizli.txt' });
       expect([400, 404]).toContain(saldiri.statusCode);
     } finally {

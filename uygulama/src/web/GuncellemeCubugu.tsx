@@ -56,6 +56,25 @@ export interface MobilGuncellemeBilgisi {
 
 const MOBIL_PAKET_DEPO_ANAHTARI = 'kuyumcu-mobil-paket-ozeti';
 
+export function iosTamEkranUygulamaMi(): boolean {
+  if (typeof window === 'undefined') return false;
+  const nav = window.navigator as Navigator & { standalone?: boolean };
+  if (nav?.standalone === true) return true;
+  if (typeof window.matchMedia === 'function') {
+    try {
+      if (window.matchMedia('(display-mode: standalone)').matches) return true;
+    } catch {
+      /* matchMedia desteklenmiyor */
+    }
+  }
+  return false;
+}
+
+export function iosSafariTarayiciMi(): boolean {
+  if (typeof window === 'undefined' || mobilUygulama() || iosTamEkranUygulamaMi()) return false;
+  const ua = window.navigator?.userAgent || '';
+  return /iPhone|iPad|iPod/i.test(ua);
+}
 export function apkIndirmeAdresiUret(surum: string): string {
   const temiz = surum.trim().replace(/^v/i, '');
   return `https://github.com/r-alei/kuyumcu/releases/download/v${temiz}/Kuyumcu-Yonetim-${temiz}.apk`;
@@ -153,6 +172,20 @@ export async function mobilOtomatikGuncelle(
   ilerlemeGeriCagir?: (yuzde: number) => void,
   hedefPaketOzeti?: string,
 ): Promise<void> {
+  if (hedefPaketOzeti) {
+    try {
+      localStorage.setItem(MOBIL_PAKET_DEPO_ANAHTARI, hedefPaketOzeti);
+    } catch {
+      /* depo kapalı */
+    }
+  }
+  if (!mobilUygulama()) {
+    ilerlemeGeriCagir?.(100);
+    if (typeof window !== 'undefined') {
+      window.location.reload();
+    }
+    return;
+  }
   const baglanti = istemciBaglantiOku();
   const sunucuAdresi = baglanti.sunucuAdresi || VARSAYILAN_BULUT_SUNUCU_ADRESI;
   let abonelik: { remove: () => Promise<void> } | null = null;
@@ -163,13 +196,6 @@ export async function mobilOtomatikGuncelle(
           ilerlemeGeriCagir(bilgi.yuzde);
         }
       });
-    }
-    if (hedefPaketOzeti) {
-      try {
-        localStorage.setItem(MOBIL_PAKET_DEPO_ANAHTARI, hedefPaketOzeti);
-      } catch {
-        /* depo kapalı */
-      }
     }
     await MobilGuncelleme.guncelleVeYenidenBaslat({
       sunucuAdresi,
@@ -208,7 +234,7 @@ export function GuncellemeCubugu() {
         ayril?.();
       };
     }
-    if (mobilUygulama()) {
+    if (mobilUygulama() || iosTamEkranUygulamaMi() || iosSafariTarayiciMi()) {
       let aktif = true;
       const kontrolEt = () => {
         void mobilGuncellemeDenetle().then((sonuc) => {
@@ -271,6 +297,24 @@ export function GuncellemeCubugu() {
       </div>
     );
   }
+  if (iosSafariTarayiciMi()) {
+    return (
+      <div className="guncelleme-cubugu" role="region" aria-label="iPhone uygulama kurulum bildirimi">
+        <div className="guncelleme-metin">
+          <strong>iPhone tam ekran uygulaması olarak kurun</strong>
+          <span>
+            Safari alt çubuğundaki Paylaş düğmesine basıp &ldquo;Ana Ekrana Ekle&rdquo; seçeneğine dokunun.
+          </span>
+        </div>
+        <DugmeGrubu>
+          <Dugme tur="ikincil" onClick={() => setGizlendi(true)}>
+            Tamam
+          </Dugme>
+        </DugmeGrubu>
+      </div>
+    );
+  }
+
 
   if (!durum) return null;
   if (
