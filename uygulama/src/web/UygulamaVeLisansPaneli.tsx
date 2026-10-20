@@ -8,7 +8,12 @@ import {
   istemciBaglantiOku,
   istemciBaglantiSifirla,
 } from '../shared/istemciBaglanti';
-import { masaustuKoprusuAl, type MasaustuGuncellemeDurumu } from './GuncellemeCubugu';
+import {
+  masaustuKoprusuAl,
+  mobilGuncellemeDenetle,
+  type MasaustuGuncellemeDurumu,
+  type MobilGuncellemeBilgisi,
+} from './GuncellemeCubugu';
 
 export type LisansPaketi = 'standart' | 'profesyonel' | 'kurumsal';
 
@@ -98,6 +103,7 @@ export function UygulamaVeLisansPaneli() {
   const [lisans, setLisans] = useState<LisansDurumuOzeti>(VARSAYILAN_LISANS_DURUMU);
   const [mesgul, setMesgul] = useState(false);
   const [guncelleme, setGuncelleme] = useState<MasaustuGuncellemeDurumu | null>(null);
+  const [mobilGuncelleme, setMobilGuncelleme] = useState<MobilGuncellemeBilgisi | null>(null);
 
   // Lisans etkinleştirme
   const [girilenLisansAnahtari, setGirilenLisansAnahtari] = useState(() => istemciBaglantiOku().lisansAnahtari);
@@ -231,17 +237,26 @@ export function UygulamaVeLisansPaneli() {
 
   async function guncellemeDenetle() {
     const kopru = masaustuKoprusuAl();
-    if (!kopru?.guncellemeDenetle) return;
     setMesgul(true);
     try {
-      const yeni = await kopru.guncellemeDenetle();
-      setGuncelleme(yeni);
-      if (yeni.durum === 'yeni-surum-var') {
-        bildir(`Yeni sürüm bulundu: v${yeni.yeniSurum ?? ''}`);
-      } else if (yeni.durum === 'guncel') {
+      if (kopru?.guncellemeDenetle) {
+        const yeni = await kopru.guncellemeDenetle();
+        setGuncelleme(yeni);
+        if (yeni.durum === 'yeni-surum-var') {
+          bildir(`Yeni sürüm bulundu: v${yeni.yeniSurum ?? ''}`);
+        } else if (yeni.durum === 'guncel') {
+          bildir('Uygulama güncel.');
+        } else if (yeni.hata) {
+          bildir(yeni.hata, 'hata');
+        }
+        return;
+      }
+      const mobilSonuc = await mobilGuncellemeDenetle();
+      setMobilGuncelleme(mobilSonuc);
+      if (mobilSonuc.guncellemeVar) {
+        bildir(`Yeni telefon sürümü bulundu: v${mobilSonuc.yeniSurum}`);
+      } else {
         bildir('Uygulama güncel.');
-      } else if (yeni.hata) {
-        bildir(yeni.hata, 'hata');
       }
     } finally {
       setMesgul(false);
@@ -288,17 +303,40 @@ export function UygulamaVeLisansPaneli() {
         )}
       </div>
 
-      {guncelleme && (
-        <Kume baslik="Masaüstü Otomatik Güncelleme" className="ayar-alt-form">
-          <p>
-            Güncelleme durumu: <strong>{guncelleme.durum === 'yeni-surum-var' ? `Yeni sürüm var (v${guncelleme.yeniSurum})` : guncelleme.durum === 'indiriliyor' ? `İndiriliyor (%${guncelleme.indirilenYuzde})` : guncelleme.durum === 'indirildi' ? 'İndirildi, kuruluma hazır' : guncelleme.durum === 'denetleniyor' ? 'Kontrol ediliyor...' : 'Güncel'}</strong>
-            {guncelleme.sonYedekDosyasi ? ` · Son yedek: ${guncelleme.sonYedekDosyasi}` : ''}
-          </p>
-          <DugmeGrubu>
-            <Dugme disabled={mesgul} onClick={() => void guncellemeDenetle()}>Güncellemeleri kontrol et</Dugme>
-          </DugmeGrubu>
-        </Kume>
-      )}
+      <Kume baslik="Otomatik Güncelleme (Bilgisayar .exe ve Telefon .apk)" className="ayar-alt-form">
+        <p>
+          Güncelleme durumu:{' '}
+          <strong>
+            {guncelleme
+              ? guncelleme.durum === 'yeni-surum-var'
+                ? `Yeni sürüm var (v${guncelleme.yeniSurum})`
+                : guncelleme.durum === 'indiriliyor'
+                  ? `İndiriliyor (%${guncelleme.indirilenYuzde})`
+                  : guncelleme.durum === 'indirildi'
+                    ? 'İndirildi, kuruluma hazır'
+                    : guncelleme.durum === 'denetleniyor'
+                      ? 'Kontrol ediliyor...'
+                      : 'Güncel'
+              : mobilGuncelleme?.guncellemeVar
+                ? `Yeni telefon sürümü var (v${mobilGuncelleme.yeniSurum})`
+                : `v${bilgi.surum} (Güncel)`}
+          </strong>
+          {guncelleme?.sonYedekDosyasi ? ` · Son yedek: ${guncelleme.sonYedekDosyasi}` : ''}
+        </p>
+        <DugmeGrubu>
+          <Dugme disabled={mesgul} onClick={() => void guncellemeDenetle()}>Güncellemeleri kontrol et</Dugme>
+          {mobilGuncelleme?.guncellemeVar && (
+            <a
+              className="kit-dugme kit-dugme--birincil"
+              href={mobilGuncelleme.apkIndirmeAdresi}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {`Yeni Telefon Sürümünü İndir (v${mobilGuncelleme.yeniSurum} .apk)`}
+            </a>
+          )}
+        </DugmeGrubu>
+      </Kume>
 
       <Kume baslik="Lisans anahtarı" className="ayar-alt-form">
         {/* Lisans süresi dolunca sunucu bütün yazma isteklerini reddeder (lisans.ts); tek mağazada risktir. */}

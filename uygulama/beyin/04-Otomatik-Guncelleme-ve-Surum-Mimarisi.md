@@ -50,8 +50,12 @@ flowchart LR
 - Güncel uygulama sürümü `UYGULAMA_SURUMU = '0.2.0'`, en düşük uyumlu sürüm `MIN_UYUMLU_SURUM = '0.1.0'` olarak tanımlıdır.
 - `X-Kuyumcu-Istemci-Surumu` başlığı `MIN_UYUMLU_SURUM` altında kalan eski istemciler `426 Upgrade Required` yanıtı alarak uyumsuz işlem yapmaktan korunur.
 
-## 4. Yeni Sürüm Yayınlama Adımları (Senin İçin)
-1. `uygulama/package.json` ve `uygulama/src/shared/uygulamaKapisi.ts` içindeki sürümü artır (ör. `0.3.0`).
-2. `cd uygulama && npm run masaustu:paket` komutunu çalıştır.
-3. `teslimler/masaustu/` içinde oluşan `Kuyumcu-Yonetim-Setup-0.3.0.exe`, `Kuyumcu-Yonetim-Setup-0.3.0.exe.blockmap` ve `latest.yml` dosyalarını GitHub deponun (`r-alei/kuyumcu`) **Releases** bölümüne `v0.3.0` etiketiyle yükle.
-4. Müşteriler programı açtığında otomatik olarak **"Yeni güncelleme var (v0.3.0), indirilsin mi?"** uyarısını görür ve tek tuşla günceller.
+## 4. Yeni Sürüm Yayınlama Adımları (Hem Bilgisayar `.exe` Hem Telefon `.apk`)
+1. `uygulama/package.json`, `uygulama/android/app/build.gradle` ve `uygulama/src/shared/uygulamaKapisi.ts` içindeki sürümü artır (ör. `0.3.0`).
+2. `cd uygulama && npm run masaustu:paket && npm run mobil:apk` komutlarını çalıştır.
+3. GitHub deponun (`r-alei/kuyumcu`) **Releases** bölümüne `v0.3.0` etiketiyle şu dosyaları yükle:
+   - Bilgisayar için: `teslimler/masaustu/Kuyumcu-Yonetim-Setup-0.3.0.exe`, `Kuyumcu-Yonetim-Setup-0.3.0.exe.blockmap`, `latest.yml`
+   - Telefon için: `teslimler/mobil/Kuyumcu-Yonetim-0.3.0.apk`
+4. **Sonuç:**
+   - Bilgisayardaki kullanıcılar programı açtığında **"Yeni güncelleme var (v0.3.0), indirilsin mi?"** çubuğundan otomatik yedek alarak günceller.
+   - Telefondaki kullanıcılar uygulamayı açtığında sunucu (`/api/uygulama/bilgi`) veya GitHub Releases üzerinden yeni sürümü algılar; üstte **"Yeni güncelleme var (v0.3.0), indirilsin mi? → Evet, İndir (.apk)"** çubuğu çıkar ve tek dokunuşla yeni `.apk` indirilir.

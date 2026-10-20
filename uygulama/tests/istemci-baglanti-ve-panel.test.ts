@@ -12,7 +12,12 @@ import { IsHatasi } from '../src/shared/sayi';
 import { api } from '../src/web/api';
 import { BildirimSaglayici } from '../src/web/ortak';
 import { UygulamaVeLisansPaneli } from '../src/web/UygulamaVeLisansPaneli';
-import { GuncellemeCubugu, type MasaustuGuncellemeDurumu } from '../src/web/GuncellemeCubugu';
+import {
+  apkIndirmeAdresiUret,
+  GuncellemeCubugu,
+  mobilGuncellemeDenetle,
+  type MasaustuGuncellemeDurumu,
+} from '../src/web/GuncellemeCubugu';
 
 describe('sunucuAdresiniTemizle ve istemciBaglanti', () => {
   beforeEach(() => {
@@ -347,5 +352,40 @@ describe('UygulamaVeLisansPaneli arayüzü', () => {
     } finally {
       delete window.kuyumcuMasaustu;
     }
+  });
+
+  it('mobilGuncellemeDenetle sunucu veya GitHub üzerinden yeni telefon sürümünü algılar ve APK bağlantısını üretir', async () => {
+    expect(apkIndirmeAdresiUret('0.3.0')).toBe(
+      'https://github.com/r-alei/kuyumcu/releases/download/v0.3.0/Kuyumcu-Yonetim-0.3.0.apk',
+    );
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL) => {
+        const url = String(input);
+        if (url.endsWith('/api/uygulama/bilgi')) {
+          return new Response(
+            JSON.stringify({
+              surum: '0.3.0',
+              minUyumluSurum: '0.1.0',
+              semaSurumu: 15,
+              sadeceApi: false,
+              anahtarKorumali: false,
+              lisans: { etkin: false, gecerli: true, suresiDoldu: false, kalanGun: null, magazaKodu: null, magazaAdi: null, paket: null, bitisTarihi: null, cihazSiniri: null, semaAdi: 'public', mesaj: '' },
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response(JSON.stringify({}), { status: 404 });
+      }),
+    );
+
+    const sonuc = await mobilGuncellemeDenetle();
+    expect(sonuc).toEqual({
+      guncellemeVar: true,
+      mevcutSurum: '0.2.0',
+      yeniSurum: '0.3.0',
+      apkIndirmeAdresi: 'https://github.com/r-alei/kuyumcu/releases/download/v0.3.0/Kuyumcu-Yonetim-0.3.0.apk',
+    });
   });
 });

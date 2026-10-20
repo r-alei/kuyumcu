@@ -1,6 +1,6 @@
 ---
 baslik: Kuyumcu Yönetim — Merkez Beyin Haritası
-durum: Üretim paketleri (.exe + .apk), otomatik güncelleme ve klasör temizliği tamam — 78 dosya / 529 test (20 Ekim 2026)
+durum: Üretim paketleri (.exe + .apk), masaüstü/mobil otomatik güncelleme ve klasör temizliği tamam — 78 dosya / 530 test (20 Ekim 2026)
 guncelleme: 2026-10-20
 etiketler:
   - merkez
@@ -15,9 +15,9 @@ Bu Obsidian kasası (`uygulama/beyin/`), projenin **nasıl çalıştığını**,
 > [!success] Güncel Durum Özeti (20 Ekim 2026)
 > - **Üretim Temizliği & Paketleme (`.exe` + `.apk`):** Klasördeki eski prototip (`prototip/`), geçici üretim (`output/`, `.claude/`) ve 58 tarihsel belge temizlendi; yalnız yaşayan belgeler (`28`, `58`, `api-yol-haritasi.json`) ve Obsidian Beyin (`uygulama/beyin/`) korundu.
 > - **Masaüstü (`.exe`) & Otomatik Güncelleme:** `electron` (Node 24.22 + `node:sqlite`), `electron-updater`, `esbuild` ve `electron-builder` bağlandı (`npm run masaustu:paket`). Açılışta GitHub Releases (`r-alei/kuyumcu`) kontrolü yapan, indirme öncesi otomatik SQLite yedeği alan ve üstte **"Yeni güncelleme var, indirilsin mi?"** (`GuncellemeCubugu.tsx`) çubuğu çıkaran akış devreye alındı → [[04-Otomatik-Guncelleme-ve-Surum-Mimarisi]].
-> - **Mobil (`.apk`):** Android SDK 36 + Build-Tools 35.0.0 + Gradle 8.14.3 ile `npm run mobil:apk` üzerinden `teslimler/mobil/Kuyumcu-Yonetim-0.2.0.apk` üretildi ve `apksigner` v2 imzası doğrulandı.
+> - **Mobil (`.apk`) & Tek Tıkla Güncelleme:** Android SDK 36 + Build-Tools 35.0.0 + Gradle 8.14.3 ile `npm run mobil:apk` üzerinden `teslimler/mobil/Kuyumcu-Yonetim-0.2.0.apk` üretildi. Mobil uygulama açılışta sunucu (`/api/uygulama/bilgi`) veya GitHub Releases üzerinden yeni sürüm algıladığında üstte **"Yeni güncelleme var, indirilsin mi? → Evet, İndir (.apk)"** çubuğunu gösterir.
 > - **Kur & Arayüz:** Hafta sonu piyasa kapalı modu (Cmt/Pazar kapanışı 72 saat), her modda elle düzeltme, tek kaynak Bingöl Sarrafiye → [[06-Kur-Sistemi-ve-Piyasa-Kapali-Modu]]. Ortak bileşen kiti ve telefon çerçevesi → [[08-Arayuz-Kiti-ve-Sadelestirme]].
-> - **Kanıt:** 20 Ekim 2026, Node v24.18.1 — **78 test dosyası / 529 test**, typecheck, web/mobil build, `.exe` ve `.apk` paketleme başarılı. Gerçek telefon, fiziksel yazıcı/okuyucu ve saha denemesi kullanıcı tarafından yapılacak.
+> - **Kanıt:** 20 Ekim 2026, Node v24.18.1 — **78 test dosyası / 530 test**, typecheck, web/mobil build, `.exe` ve `.apk` paketleme başarılı. Gerçek telefon, fiziksel yazıcı/okuyucu ve saha denemesi kullanıcı tarafından yapılacak.
 ---
 
 ## Temel Düğümler

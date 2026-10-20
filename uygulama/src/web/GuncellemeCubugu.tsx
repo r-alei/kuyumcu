@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { surumKarsilastir, UYGULAMA_SURUMU } from '../shared/uygulamaKapisi';
+import { api } from './api';
 import { Dugme, DugmeGrubu } from './kit';
-
+import { mobilUygulama } from './mobilOkuyucu';
 export type MasaustuGuncellemeEvresi =
   | 'beklemede'
   | 'denetleniyor'
@@ -43,33 +45,144 @@ export function masaustuKoprusuAl(): MasaustuKoprusu | null {
   if (!aday || typeof aday !== 'object' || !aday.masaustuMu) return null;
   return aday;
 }
+export interface MobilGuncellemeBilgisi {
+  guncellemeVar: boolean;
+  mevcutSurum: string;
+  yeniSurum: string;
+  apkIndirmeAdresi: string;
+}
+
+export function apkIndirmeAdresiUret(surum: string): string {
+  const temiz = surum.trim().replace(/^v/i, '');
+  return `https://github.com/r-alei/kuyumcu/releases/download/v${temiz}/Kuyumcu-Yonetim-${temiz}.apk`;
+}
+
+export async function mobilGuncellemeDenetle(): Promise<MobilGuncellemeBilgisi> {
+  try {
+    const bilgi = await api<{ surum?: string }>('/uygulama/bilgi');
+    const sunucuSurumu = typeof bilgi?.surum === 'string' ? bilgi.surum.trim() : '';
+    if (sunucuSurumu && surumKarsilastir(sunucuSurumu, UYGULAMA_SURUMU) > 0) {
+      return {
+        guncellemeVar: true,
+        mevcutSurum: UYGULAMA_SURUMU,
+        yeniSurum: sunucuSurumu,
+        apkIndirmeAdresi: apkIndirmeAdresiUret(sunucuSurumu),
+      };
+    }
+  } catch {
+    // Sunucu erişilemezse GitHub Releases yedek kontrolüne geçilir.
+  }
+  try {
+    const yanit = await fetch('https://api.github.com/repos/r-alei/kuyumcu/releases/latest', {
+      headers: { Accept: 'application/vnd.github+json' },
+    });
+    if (yanit.ok) {
+      const veri: unknown = await yanit.json();
+      if (veri && typeof veri === 'object' && 'tag_name' in veri && typeof veri.tag_name === 'string') {
+        const etiketSurumu = veri.tag_name.trim().replace(/^v/i, '');
+        if (surumKarsilastir(etiketSurumu, UYGULAMA_SURUMU) > 0) {
+          let ozelApkAdresi = apkIndirmeAdresiUret(etiketSurumu);
+          if ('assets' in veri && Array.isArray(veri.assets)) {
+            for (const varlik of veri.assets) {
+              if (
+                varlik &&
+                typeof varlik === 'object' &&
+                'browser_download_url' in varlik &&
+                typeof varlik.browser_download_url === 'string' &&
+                varlik.browser_download_url.endsWith('.apk')
+              ) {
+                ozelApkAdresi = varlik.browser_download_url;
+                break;
+              }
+            }
+          }
+          return {
+            guncellemeVar: true,
+            mevcutSurum: UYGULAMA_SURUMU,
+            yeniSurum: etiketSurumu,
+            apkIndirmeAdresi: ozelApkAdresi,
+          };
+        }
+      }
+    }
+  } catch {
+    // Çevrimdışıysa mevcut sürümle devam edilir.
+  }
+  return {
+    guncellemeVar: false,
+    mevcutSurum: UYGULAMA_SURUMU,
+    yeniSurum: UYGULAMA_SURUMU,
+    apkIndirmeAdresi: apkIndirmeAdresiUret(UYGULAMA_SURUMU),
+  };
+}
 
 export function GuncellemeCubugu() {
   const [durum, setDurum] = useState<MasaustuGuncellemeDurumu | null>(null);
+  const [mobilDurum, setMobilDurum] = useState<MobilGuncellemeBilgisi | null>(null);
   const [gizlendi, setGizlendi] = useState(false);
   const [isleniyor, setIsleniyor] = useState(false);
 
   useEffect(() => {
     const kopru = masaustuKoprusuAl();
-    if (!kopru) return;
-    let aktif = true;
-    void kopru.guncellemeDurumuAl().then((gelen) => {
-      if (aktif && gelen) setDurum(gelen);
-    }).catch(() => {});
-    const ayril = kopru.guncellemeDinle?.((yeni) => {
-      if (!aktif || !yeni) return;
-      setDurum(yeni);
-      if (yeni.durum === 'yeni-surum-var' || yeni.durum === 'indirildi') {
-        setGizlendi(false);
-      }
-    });
-    return () => {
-      aktif = false;
-      ayril?.();
-    };
+    if (kopru) {
+      let aktif = true;
+      void kopru.guncellemeDurumuAl().then((gelen) => {
+        if (aktif && gelen) setDurum(gelen);
+      }).catch(() => {});
+      const ayril = kopru.guncellemeDinle?.((yeni) => {
+        if (!aktif || !yeni) return;
+        setDurum(yeni);
+        if (yeni.durum === 'yeni-surum-var' || yeni.durum === 'indirildi') {
+          setGizlendi(false);
+        }
+      });
+      return () => {
+        aktif = false;
+        ayril?.();
+      };
+    }
+    if (mobilUygulama()) {
+      let aktif = true;
+      void mobilGuncellemeDenetle().then((sonuc) => {
+        if (aktif && sonuc.guncellemeVar) {
+          setMobilDurum(sonuc);
+          setGizlendi(false);
+        }
+      });
+      return () => {
+        aktif = false;
+      };
+    }
+    return undefined;
   }, []);
 
-  if (!durum || gizlendi) return null;
+  if (gizlendi) return null;
+
+  if (mobilDurum?.guncellemeVar) {
+    return (
+      <div className="guncelleme-cubugu" role="region" aria-label="Mobil uygulama güncelleme bildirimi">
+        <div className="guncelleme-metin">
+          <strong>Yeni güncelleme var (v{mobilDurum.yeniSurum}), indirilsin mi?</strong>
+          <span>Ayarlarınız ve mağaza kayıtlarınız silinmeden yeni telefon sürümü kurulur.</span>
+        </div>
+        <DugmeGrubu>
+          <a
+            className="kit-dugme kit-dugme--birincil"
+            href={mobilDurum.apkIndirmeAdresi}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Evet, İndir (.apk)
+          </a>
+          <Dugme tur="ikincil" onClick={() => setGizlendi(true)}>
+            Sonra
+          </Dugme>
+        </DugmeGrubu>
+      </div>
+    );
+  }
+
+  if (!durum) return null;
   if (
     durum.durum !== 'yeni-surum-var' &&
     durum.durum !== 'indiriliyor' &&
