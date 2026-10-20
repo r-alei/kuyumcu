@@ -1,6 +1,6 @@
 {
   "name": "kuyumcu-yonetim",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Kuyumcu Yönetim — Mağaza ve Ön Muhasebe Uygulaması",
   "author": "Kuyumcu Yönetim",
   "private": true,
@@ -28,7 +28,7 @@
     "masaustu:electron": "npm run masaustu:bundle && electron electron/main.bundle.mjs",
     "masaustu:bundle": "esbuild electron/main.mjs --bundle --platform=node --format=esm --external:electron --external:node:* --outfile=electron/main.bundle.mjs --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\"",
     "masaustu:paket": "npm run build && npm run masaustu:bundle && electron-builder --win nsis portable --publish never",
-    "mobil:apk": "npm run mobil:sync && cd android && gradlew.bat assembleDebug && node -e \"const fs=require('node:fs');fs.mkdirSync('../../teslimler/mobil',{recursive:true});fs.copyFileSync('app/build/outputs/apk/debug/app-debug.apk','../../teslimler/mobil/Kuyumcu-Yonetim-0.2.0.apk');\""
+    "mobil:apk": "npm run mobil:sync && cd android && gradlew.bat assembleDebug && node -e \"const fs=require('node:fs');fs.mkdirSync('../../teslimler/mobil',{recursive:true});fs.copyFileSync('app/build/outputs/apk/debug/app-debug.apk','../../teslimler/mobil/Kuyumcu-Yonetim-0.2.1.apk');fs.copyFileSync('app/build/outputs/apk/debug/app-debug.apk','../../teslimler/mobil/Kuyumcu-Yonetim-0.2.0.apk');\""
   },
   "build": {
     "appId": "com.kuyumcu.yonetim",

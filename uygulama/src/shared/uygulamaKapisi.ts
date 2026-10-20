@@ -1,7 +1,7 @@
 import type { LisansDurumuOzeti } from './lisans';
 import { hata } from './sayi';
 
-export const UYGULAMA_SURUMU = '0.2.0';
+export const UYGULAMA_SURUMU = '0.2.1';
 export const MIN_UYUMLU_SURUM = '0.1.0';
 export const BASLIK_UYGULAMA_ANAHTARI = 'x-kuyumcu-uygulama-anahtari';
 export const BASLIK_ISTEMCI_SURUMU = 'x-kuyumcu-istemci-surumu';

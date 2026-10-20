@@ -143,14 +143,19 @@ export function GuncellemeCubugu() {
     }
     if (mobilUygulama()) {
       let aktif = true;
-      void mobilGuncellemeDenetle().then((sonuc) => {
-        if (aktif && sonuc.guncellemeVar) {
-          setMobilDurum(sonuc);
-          setGizlendi(false);
-        }
-      });
+      const kontrolEt = () => {
+        void mobilGuncellemeDenetle().then((sonuc) => {
+          if (aktif && sonuc.guncellemeVar) {
+            setMobilDurum(sonuc);
+            setGizlendi(false);
+          }
+        });
+      };
+      kontrolEt();
+      const zamanlayici = setInterval(kontrolEt, 30_000);
       return () => {
         aktif = false;
+        clearInterval(zamanlayici);
       };
     }
     return undefined;
