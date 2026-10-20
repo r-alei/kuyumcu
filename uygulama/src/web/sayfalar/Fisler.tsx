@@ -79,9 +79,8 @@ export function Fisler() {
 
   return (
     <div className="muhasebe-sayfasi fisler-sayfasi">
-      <Baslik baslik="Fişler" sag={<SimgeIslem ad="yenile" etiket="Yenile" onClick={liste.yenile} />} />
-      <div className="bolum-rehberi"><RenkliSimge ad="fisler" ton="mavi" /><div><strong>İşlem geçmişi</strong><p>Satış, tahsilat, alış ve diğer kayıtları bulun. Ayrıntıdan hareketleri inceleyin; satış fişini açıp yazdırın.</p></div>{liste.veri && !liste.hata && <span className="rozet notr">{liste.veri.toplam} fiş</span>}</div>
-      <AracSeridi etiket="Fiş filtreleri" sag={filtreVar && <Dugme tur="metin" onClick={() => {setTarih('');setBitis('');setFisNo('');setSayfa(1);}}>Filtreleri temizle</Dugme>}>
+      <Baslik baslik="Fişler" sag={<div className="dugmeler">{liste.veri && !liste.hata && <span className="rozet notr">{liste.veri.toplam} fiş</span>}<SimgeIslem ad="yenile" etiket="Yenile" onClick={liste.yenile} /></div>} />
+      <AracSeridi duz etiket="Fiş filtreleri" sag={filtreVar && <Dugme tur="metin" onClick={() => {setTarih('');setBitis('');setFisNo('');setSayfa(1);}}>Filtreleri temizle</Dugme>}>
         <Alan etiket="Başlangıç"><Girdi aria-label="Fiş başlangıç tarihi" type="date" value={tarih} onChange={(e) => {setTarih(e.target.value);setSayfa(1);}} /></Alan>
         <Alan etiket="Bitiş"><Girdi aria-label="Fiş bitiş tarihi" type="date" value={bitis} onChange={(e) => {setBitis(e.target.value);setSayfa(1);}} /></Alan>
         <Alan etiket="Fiş numarası"><Girdi aria-label="Fiş numarası" sayisal="tam" value={fisNo} onChange={e=>{if(/^\d{0,9}$/.test(e.target.value)){setFisNo(e.target.value.replace(/^0+/,''));setSayfa(1);}}} /></Alan>

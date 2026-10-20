@@ -46,11 +46,17 @@ function ParaBolumu({ bolum }: { bolum: 'gider' | 'pos' | 'hesaplar' | 'kapanis'
   const degisti = () => setSurum(s => s + 1);
   const baslik = { gider: 'İşletme gelir / giderleri', pos: 'Kart tahsilatları (POS)', hesaplar: 'Kasa ve banka hesapları', kapanis: 'Dönem kapanışı' }[bolum];
   return <div className={`muhasebe-sayfasi muhasebe-bolum bolum-${bolum}`}>
-    <Baslik baslik={baslik} sag={<a className="muhasebe-kisa-yol" href="#/muhasebe">Muhasebe özeti</a>} />
-    {bolum === 'pos' && <div className="bolum-rehberi"><RenkliSimge ad="kart" ton="mor" /><div><strong>Kartla alınan ödeme ne zaman bankaya geçiyor?</strong><p>POS, kart çektiğiniz ödeme cihazıdır. Burada kart tahsilatını, bankanın kestiği komisyonu ve hesabınıza geçen tutarı izlersiniz. Taksit, müşterinin kart ödemesinin aylara bölünmesidir.</p></div></div>}
-    {bolum === 'gider' && <div className="bolum-rehberi"><RenkliSimge ad="giderler" ton="yesil" /><div><strong>Dükkânın satış dışındaki gelir ve masrafları</strong><p>Kira, elektrik, personel ve benzeri işletme giderlerini burada kaydedin; düzenli masrafları aylık planlayın. Ürün satışı Tezgâh'tan, stok için ürün alımı Mal alışı'ndan kaydedilir.</p></div></div>}
+    <Baslik
+      baslik={baslik}
+      sag={
+        <div className="dugmeler">
+          {bolum === 'kapanis' && <a className="muhasebe-kisa-yol" href="#/kasa">Kasa ve gün sonu</a>}
+          <a className="muhasebe-kisa-yol" href="#/muhasebe">Muhasebe özeti</a>
+        </div>
+      }
+    />
     {bolum === 'kapanis' && (
-      <AracSeridi etiket="Kapanış araçları" sag={<a className="muhasebe-kisa-yol" href="#/kasa">Kasa ve gün sonu</a>}>
+      <AracSeridi duz etiket="Kapanış araçları">
         <Alan etiket="Kapanış tarihi"><Girdi type="date" value={tarih} onChange={e => setTarih(e.target.value)} /></Alan>
       </AracSeridi>
     )}

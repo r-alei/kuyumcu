@@ -24,20 +24,22 @@
 .cari-geri { margin-bottom: 12px; }
 .cari-kunye { margin: -8px 0 16px; color: var(--soluk); }
 
-/* --- Seçili kişi özeti --------------------------------------------------------- */
-.bakiye-kartlari { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 18px; }
-.bakiye-karti { min-width: 135px; }
-.bakiye-karti span { color: var(--soluk); font-size: 12px; }
-.bakiye-karti strong { display: block; margin-top: 6px; color: var(--yazi); font-size: 25px; font-variant-numeric: tabular-nums; }
-.bakiye-karti small { font-size: 12px; }
-.cari-odeme-ozeti .tablo-kaydir { margin-top: 18px; }
+/* --- Seçili kişi özeti (Kompakt bakiye şeridi + açılır detaylı özet) ---------- */
+.bakiye-kartlari { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-bottom: 10px; }
+.bakiye-karti { min-width: 125px; padding: 10px 14px; border: 1px solid var(--cizgi); border-radius: var(--yaricap-alan); background: var(--satir-hover); }
+.bakiye-karti span { color: var(--soluk); font-size: 11.5px; font-weight: 550; }
+.bakiye-karti strong { display: block; margin-top: 3px; color: var(--yazi); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bakiye-karti small { font-size: 11.5px; }
+.cari-detayli-ozet { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--cizgi); }
+.cari-detayli-ozet > summary { font-size: 12.5px; font-weight: 600; color: var(--altin-koyu); cursor: pointer; }
+.cari-odeme-ozeti { margin-top: 10px; }
+.cari-odeme-ozeti .tablo-kaydir { margin-top: 14px; }
 .cari-odeme-ozeti .tablo { font-size: 13px; }
-.cari-odeme-ozeti .aciklama { margin-top: 10px; font-size: 12px; }
-.cari-pesin-ozet { display: flex; flex-wrap: wrap; align-items: start; gap: 14px 30px; padding: 16px; border-radius: 8px; background: var(--gumus); }
+.cari-odeme-ozeti .aciklama { margin-top: 8px; font-size: 12px; }
+.cari-pesin-ozet { display: flex; flex-wrap: wrap; align-items: start; gap: 12px 24px; padding: 12px 14px; border: 1px solid var(--cizgi); border-radius: 8px; background: var(--satir-hover); }
 .cari-pesin-ozet > span { color: var(--soluk); font-size: 12px; }
-.cari-pesin-ozet strong { display: block; margin: 5px 0; color: var(--yazi); font-size: 22px; font-variant-numeric: tabular-nums; }
-.cari-pesin-ozet small { font-size: 12px; }
-
+.cari-pesin-ozet strong { display: block; margin: 4px 0; color: var(--yazi); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cari-pesin-ozet small { font-size: 11.5px; }
 /* --- Tahsilat / ödeme formu ---------------------------------------------------- */
 .cari-yon { margin-bottom: 20px; }
 .cari-tahsis { margin-top: 4px; }
@@ -77,7 +79,7 @@
   .cari-form-alt > button { width: 100%; }
 }
 @media (max-width: 600px) {
-  .cari-sayfasi .liste-arac-cubugu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cari-sayfasi:not(.kisi-secili) .liste-arac-cubugu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cari-sayfasi .liste-arac-cubugu > .alan:first-child { grid-column: 1 / -1; }
   .cari-sayfasi .liste-arac-cubugu > .arac-kisa-yollar { grid-column: 1 / -1; justify-content: space-between; }
   .cari-sayfasi .liste-arac-cubugu > .arac-kisa-yollar > * { flex: 0 0 auto; }

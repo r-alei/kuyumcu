@@ -6,8 +6,8 @@ import { kurSureSiniri, kurYaz, TCMB_KAYNAK, TRUNCGIL_KAYNAK } from '../shared/k
 
 const KODLAR: KurKod[] = ['HAS', 'GRAMALTIN', 'CEYREK', 'USD', 'EUR'];
 const ADLAR: Partial<Record<KurKod, string>> = { HAS: 'HAS ALTIN', GRAMALTIN: 'GRAM ALTIN', CEYREK: 'ÇEYREK', USD: 'DOLAR', EUR: 'EURO' };
-// Telefonda (≤600 px) bant tek satıra iner: yalnız bu kalemler alış/satışla görünür (cerceve.css).
-const TELEFONDA: KurKod[] = ['GRAMALTIN', 'USD'];
+// Telefonda (≤600 px) bant ferah 3'lü kart şeridi: Gram Altın, Dolar ve Euro alış/satışla görünür (cerceve.css).
+const TELEFONDA: KurKod[] = ['GRAMALTIN', 'USD', 'EUR'];
 export function KurSeridi({ baglanti }: { baglanti: boolean }) {
   const { durum } = useDurum();
   return durum?.ayarlar.kurKaynagi.tur === 'sarrafiye' ? <BingolSeridi baglanti={baglanti} /> : <KayitliKurSeridi baglanti={baglanti} />;

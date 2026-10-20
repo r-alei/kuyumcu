@@ -101,24 +101,25 @@ export function Kasa() {
       <Baslik
         baslik="Kasa ve gün sonu"
         sag={
-          <Dugme tur="birincil" aria-expanded={hareketAcik} onClick={() => setHareketAcik(x => !x)}>
-            {hareketAcik ? 'Hareket formunu kapat' : '+ Kasa hareketi'}
-          </Dugme>
+          <div className="dugmeler">
+            <a className="muhasebe-kisa-yol" href="#/fisler">Fiş geçmişi</a>
+            <a className="muhasebe-kisa-yol" href="#/kapanis">Dönem kapanışı</a>
+            <Dugme tur="birincil" aria-expanded={hareketAcik} onClick={() => setHareketAcik(x => !x)}>
+              {hareketAcik ? 'Hareket formunu kapat' : '+ Kasa hareketi'}
+            </Dugme>
+          </div>
         }
       />
       <AracSeridi
+        duz
         etiket="Gün sonu araçları"
-        sag={<>
-          <a className="muhasebe-kisa-yol" href="#/fisler">Fiş geçmişi</a>
-          <a className="muhasebe-kisa-yol" href="#/kapanis">Dönem kapanışı</a>
-        </>}
+        sag={<span className="kasa-tarih-notu">{tarih === bugun() ? 'Bugünün hareketleri' : 'Seçilen tarihteki defter bakiyesi'}</span>}
       >
         <Alan etiket="Rapor tarihi">
           <Girdi type="date" value={tarih} disabled={mesgul} onChange={e => setTarih(e.target.value)} />
         </Alan>
         <Dugme disabled={mesgul || tarih === bugun()} onClick={() => setTarih(bugun())}>Bugün</Dugme>
         <Dugme disabled={mesgul} onClick={gs.yenile}>Yenile</Dugme>
-        <span className="kasa-tarih-notu">{tarih === bugun() ? 'Bugünün hareketleri' : 'Seçilen tarihteki defter bakiyesi'}</span>
       </AracSeridi>
       {gs.hata && <Uyari eylem={<Dugme onClick={gs.yenile}>Tekrar dene</Dugme>}>{gs.hata}</Uyari>}
       {!g && !gs.hata && <Yuzey><p className="aciklama" role="status">Gün sonu raporu yükleniyor…</p></Yuzey>}
@@ -156,43 +157,6 @@ export function Kasa() {
         <div>
           {g && (
             <Yuzey
-              baslik={<span className="simgeli-baslik"><RenkliSimge ad="transfer" ton="mavi" />Hesap hareketleri</span>}
-              sag={<span className="rozet notr">{tarih}</span>}
-            >
-              {!Object.keys(g.hesaplar).length ? (
-                <Bos>Bu tarihte kasa/banka hareketi yok.</Bos>
-              ) : (
-                <TabloKabi etiket="Hesap hareketleri tablosu">
-                  <table className="tablo">
-                    <thead>
-                      <tr>
-                        <th>Hesap</th>
-                        <th className="sag">Giriş</th>
-                        <th className="sag">Çıkış</th>
-                        <th className="sag">Net</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Object.entries(g.hesaplar).flatMap(([hesap, birimler]) =>
-                        (Object.entries(birimler) as [BirimKod, { giris: string; cikis: string; net: string }][]).map(([b, x]) => (
-                          <tr key={hesap + b}>
-                            <td>
-                              {g.hesapAdlari[hesap] ?? hesap} <small>{BIRIMLER[b].ad}</small>
-                            </td>
-                            <td className="sag">{miktarYaz(b, x.giris)}</td>
-                            <td className="sag">{miktarYaz(b, x.cikis)}</td>
-                            <td className="sag tutar">{miktarYaz(b, x.net)}</td>
-                          </tr>
-                        )),
-                      )}
-                    </tbody>
-                  </table>
-                </TabloKabi>
-              )}
-            </Yuzey>
-          )}
-          {g && (
-            <Yuzey
               className="kasa-sayim"
               baslik={<span className="simgeli-baslik"><RenkliSimge ad="sayim" />Ana kasa sayımı</span>}
               sag={<span className="rozet notr">Bugün · TL</span>}
@@ -227,6 +191,43 @@ export function Kasa() {
                     </Kume>
                   </form>
                 </>
+              )}
+            </Yuzey>
+          )}
+          {g && (
+            <Yuzey
+              baslik={<span className="simgeli-baslik"><RenkliSimge ad="transfer" ton="mavi" />Hesap hareketleri</span>}
+              sag={<span className="rozet notr">{tarih}</span>}
+            >
+              {!Object.keys(g.hesaplar).length ? (
+                <Bos>Bu tarihte kasa/banka hareketi yok.</Bos>
+              ) : (
+                <TabloKabi etiket="Hesap hareketleri tablosu">
+                  <table className="tablo">
+                    <thead>
+                      <tr>
+                        <th>Hesap</th>
+                        <th className="sag">Giriş</th>
+                        <th className="sag">Çıkış</th>
+                        <th className="sag">Net</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.entries(g.hesaplar).flatMap(([hesap, birimler]) =>
+                        (Object.entries(birimler) as [BirimKod, { giris: string; cikis: string; net: string }][]).map(([b, x]) => (
+                          <tr key={hesap + b}>
+                            <td>
+                              {g.hesapAdlari[hesap] ?? hesap} <small>{BIRIMLER[b].ad}</small>
+                            </td>
+                            <td className="sag">{miktarYaz(b, x.giris)}</td>
+                            <td className="sag">{miktarYaz(b, x.cikis)}</td>
+                            <td className="sag tutar">{miktarYaz(b, x.net)}</td>
+                          </tr>
+                        )),
+                      )}
+                    </tbody>
+                  </table>
+                </TabloKabi>
               )}
             </Yuzey>
           )}

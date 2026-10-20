@@ -24,11 +24,11 @@
 .dugmeler.kit-hiza-yay { justify-content: space-between; }
 .dugmeler > .aciklama { flex: 1 1 240px; max-width: none; margin: 0; font-size: 12px; }
 
-/* FormIzgarasi ve AracSeridi: içindeki .alan alt boşluğunu sıfırlar */
-.kit-form-izgarasi { display: grid; gap: 18px 20px; margin-bottom: 18px; }
+/* FormIzgarasi ve AracSeridi: içindeki .alan alt boşluğunu sıfırlar, etiketleri hizalar */
+.kit-form-izgarasi { display: grid; gap: 16px 18px; align-items: start; margin-bottom: 18px; }
 .kit-form-izgarasi > .alan, .liste-arac-cubugu .alan { margin-bottom: 0; }
-.liste-arac-cubugu > .alan .alan-etiket { color: var(--soluk); font-size: 12px; }
-.liste-arac-cubugu.kit-arac-duz { margin: 0 0 16px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.liste-arac-cubugu > .alan .alan-etiket { color: var(--yazi); font-size: 12px; font-weight: 600; }
+.liste-arac-cubugu.kit-arac-duz { margin: 0 0 16px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .kit-sutun-1 { grid-template-columns: minmax(0, 1fr); }
 .kit-sutun-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .kit-sutun-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -37,15 +37,15 @@
 
 /* Kume: çerçevesiz fieldset */
 .kume { min-width: 0; margin: 0; padding: 0; border: 0; }
-.kume-basligi { margin-bottom: 12px; padding: 0; color: var(--yazi); font-size: 14px; font-weight: 650; }
+.kume-basligi { display: block; width: 100%; margin-bottom: 14px; padding: 0 0 8px; border-bottom: 1px solid var(--cizgi); color: var(--yazi); font-size: 14px; font-weight: 650; letter-spacing: -0.01em; }
 .kume > .onay { margin-bottom: 12px; }
-.kume > .dugmeler { margin-top: 12px; }
-/* Sekmeler: liste solda, isteğe bağlı arama/araç sağda */
-.kit-sekme-listesi { display: flex; flex-wrap: wrap; gap: 4px; }
-.kit-sekme-listesi > button:not(.ikincil) { min-height: 38px; padding: 8px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--soluk); font-size: 13px; font-weight: 500; }
-.kit-sekme-listesi > button.aktif { background: var(--grafit); color: var(--gece-yazi); font-weight: 650; }
+.kume > .dugmeler { margin-top: 14px; }
+/* Sekmeler: Linear tarzı hap (segmented control) sekme çubuğu */
+.kit-sekme-listesi { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: var(--gumus); border: 1px solid var(--cizgi); }
+.kit-sekme-listesi > button:not(.ikincil) { min-height: 36px; padding: 6px 14px; border: 0; border-radius: 7px; background: transparent; color: var(--soluk); font-size: 13px; font-weight: 550; box-shadow: none; }
+.kit-sekme-listesi > button:not(.ikincil):hover:not(.aktif):not(:disabled) { color: var(--yazi); background: var(--satir-hover); }
+.kit-sekme-listesi > button.aktif { background: var(--kart); color: var(--yazi); font-weight: 650; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); }
 .kit-sekme-sag { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-
 /* Uyari türleri (.uyari varsayılanı hata kırmızısıdır) */
 .kit-uyari { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .kit-uyari > div { flex: 1 1 220px; min-width: 0; }

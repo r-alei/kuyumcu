@@ -3,47 +3,62 @@
    (sayfa katmanı en son yüklenir ve bu dosyayı ezer). Yeni bileşen için önce kit/ bak. */
 
 /* --- Sayfa başlığı: yalnız ana başlık ve sağda birincil işlem ---------------- */
-.sayfa-baslik { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; min-height: 48px; margin-bottom: var(--aralik-bolum); }
+.sayfa-baslik { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; min-height: 44px; margin-bottom: 18px; }
 .baslik-kimligi { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .baslik-metin { min-width: 0; }
 .baslik-metin h1 { overflow-wrap: anywhere; }
-.baslik-sag { flex: 0 0 auto; max-width: 100%; }
-.aciklama { max-width: 720px; margin: 4px 0 0; color: var(--soluk); font-size: 13px; line-height: 1.65; }
+.baslik-sag { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 0 0 auto; max-width: 100%; }
+.aciklama { max-width: 760px; margin: 2px 0 12px; color: var(--soluk); font-size: 13px; line-height: 1.5; }
 
 /* --- Üretilmiş görseller (gerçek fotoğraf değil) ------------------------------- */
-.sayfa-gorseli { display: block; flex: 0 0 auto; width: 88px; height: 80px; object-fit: contain; }
-.sayfa-baslik .sayfa-gorseli { width: 56px; height: 56px; }
+.sayfa-gorseli { display: block; flex: 0 0 auto; width: 72px; height: 68px; object-fit: contain; }
+.sayfa-baslik .sayfa-gorseli { width: 42px; height: 42px; }
 .gorselli-alt-baslik { display: flex; align-items: center; gap: 12px; }
-.gorselli-alt-baslik .sayfa-gorseli { width: 48px; height: 48px; }
-.bos .sayfa-gorseli { width: 150px; height: 150px; margin: 0 auto 12px; }
-.urun-gorseli { display: grid; place-items: center; flex: 0 0 auto; width: 46px; height: 46px; border-radius: 9px; background: var(--kart); color: var(--altin-koyu); }
-.urun-gorseli img { display: block; width: 46px; height: 46px; object-fit: contain; }
-.renkli-simge { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 34px; width: 34px; height: 34px; background: transparent; color: var(--altin-koyu); }
-.renkli-simge .simge-svg { width: 28px; height: 28px; stroke-width: 1.8; }
+.gorselli-alt-baslik .sayfa-gorseli { width: 42px; height: 42px; }
+.bos .sayfa-gorseli { width: 128px; height: 128px; margin: 0 auto 12px; }
+.urun-gorseli { display: grid; place-items: center; flex: 0 0 auto; width: 44px; height: 44px; border-radius: 8px; background: var(--kart); color: var(--altin-koyu); }
+.urun-gorseli img { display: block; width: 44px; height: 44px; object-fit: contain; }
+.renkli-simge { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 8px; background: var(--satir-hover); color: var(--altin-koyu); }
+.renkli-simge .simge-svg { width: 20px; height: 20px; stroke-width: 1.8; }
 .renkli-simge.ton-mavi, .renkli-simge.ton-mor { color: var(--mavi); }
 .renkli-simge.ton-yesil { color: var(--yesil); }
-.simgeli-baslik { display: flex; align-items: center; gap: 10px; }
+.simgeli-baslik { display: inline-flex; align-items: center; gap: 10px; }
 
-/* --- Özet kartları ve ızgaralar ---------------------------------------------- */
-.kartlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: var(--aralik-bolum); }
-.kart { min-width: 0; padding: 20px; background: var(--kart); border: 1px solid var(--cizgi); border-radius: var(--yaricap); box-shadow: var(--golge); }
+/* --- Özet kartları ve ızgaralar (Qonto kompakt finansal metrik kartları) ----- */
+.kartlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: var(--aralik-bolum); }
+.kart { min-width: 0; padding: 16px 18px; background: var(--kart); border: 1px solid var(--cizgi); border-radius: var(--yaricap); box-shadow: var(--golge); }
 .kart.vurgu { border-top: 3px solid var(--altin); }
 .kart.vurgu .kart-deger { color: var(--altin-koyu); }
-.kart > .renkli-simge { margin-bottom: 14px; }
-.kart-etiket { font-size: 12px; color: var(--soluk); }
-.kart-deger { margin: 8px 0; font-size: clamp(24px, 2.2vw, 30px); font-weight: 650; line-height: 1.25; letter-spacing: -.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.kart-alt { font-size: 12px; line-height: 1.6; color: var(--soluk); }
+.kart > .renkli-simge { margin-bottom: 10px; }
+.kart-etiket { font-size: 12px; font-weight: 550; color: var(--soluk); }
+.kart-deger { margin: 6px 0 4px; font-size: clamp(22px, 2vw, 28px); font-weight: 700; line-height: 1.2; letter-spacing: -.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.kart-alt { font-size: 12px; line-height: 1.45; color: var(--soluk); }
 .iki-kolon { display: grid; grid-template-columns: 1.15fr 1fr; gap: var(--aralik-bolum); align-items: start; }
-.form-ara-baslik { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin: 8px 0 -4px; color: var(--soluk); font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+.form-ara-baslik { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin: 8px 0 -4px; padding-top: 8px; border-top: 1px solid var(--cizgi); color: var(--soluk); font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
 
 /* --- Düğme sıraları, panel başlığı ve satır listesi ---------------------------- */
 .dugmeler { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-form > button.birincil, form > .dugmeler { margin-top: 6px; }
-.panel-baslik { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
-.panel-baslik h2, .panel-baslik h3 { margin: 0; }
-.liste-satir { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; font-size: 13px; }
-.liste-satir strong { font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-
+form > button.birincil, form > .dugmeler { margin-top: 8px; }
+.panel-baslik { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--cizgi); }
+.panel-baslik h2, .panel-baslik h3 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -0.015em; }
+.liste-satir { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--cizgi); font-size: 13px; }
+.liste-satir:last-child { border-bottom: 0; }
+.liste-satir strong { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* --- Filtre / araç şeridi (AracSeridi) ve sayfalama (Kutulu görünüm azaltıldı) */
+.liste-arac-cubugu { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 14px; margin: 0 0 16px; padding: 14px 16px; background: var(--kart); border: 1px solid var(--cizgi); border-radius: var(--yaricap); box-shadow: var(--golge); }
+.liste-arac-cubugu > label { display: flex; flex-direction: column; gap: 6px; color: var(--yazi); font-size: 12px; font-weight: 600; }
+.liste-arac-cubugu input:not([type='checkbox']):not([type='radio']) { width: 172px; }
+.liste-arac-cubugu input[inputmode='numeric'] { width: 120px; }
+.arac-kisa-yollar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.liste-sayfalama { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 16px; color: var(--soluk); font-size: 12px; }
+.liste-sayfalama > span { margin-right: auto; }
+/* Bölüm rehberi artık devasa bir kutu değil, kompakt tek satırlık bilgi şeridi */
+.bolum-rehberi { display: flex; align-items: center; gap: 10px; margin: -6px 0 16px; padding: 10px 14px; background: var(--gumus); border: 1px solid var(--cizgi); border-radius: var(--yaricap-alan); }
+.bolum-rehberi > .renkli-simge { width: 28px; height: 28px; flex: 0 0 28px; background: var(--kart); }
+.bolum-rehberi > .renkli-simge .simge-svg { width: 16px; height: 16px; }
+.bolum-rehberi > div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.bolum-rehberi strong { font-size: 13px; font-weight: 650; color: var(--yazi); }
+.bolum-rehberi p { margin: 0; color: var(--soluk); font-size: 12.5px; line-height: 1.45; }
 /* Açılır ek bölümler (Kategorileri düzenle, Sabit gider planları …) */
 .panel details:not(.ek-islem):not(.kalem-fiyat) { margin-top: 18px; }
 .panel details:not(.ek-islem):not(.kalem-fiyat) > summary { display: flex; align-items: center; gap: 10px; padding: 14px 0; list-style: none; color: var(--yazi); font-size: 13.5px; font-weight: 600; cursor: pointer; }
@@ -65,18 +80,6 @@ details.ek-islem[open] > summary { margin-bottom: 14px; }
 .rozet.alacak { color: var(--yesil); }
 .rozet.borc { color: var(--kirmizi); }
 
-/* --- Filtre / araç şeridi (AracSeridi) ve sayfalama --------------------------- */
-.liste-arac-cubugu { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 0 0 var(--aralik-bolum); padding: 16px 20px; background: var(--kart); border: 1px solid var(--cizgi); border-radius: var(--yaricap); }
-.liste-arac-cubugu > label { display: grid; gap: 6px; color: var(--soluk); font-size: 12px; }
-.liste-arac-cubugu input:not([type='checkbox']):not([type='radio']) { width: 172px; }
-.liste-arac-cubugu input[inputmode='numeric'] { width: 120px; }
-.arac-kisa-yollar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
-.liste-sayfalama { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 16px; color: var(--soluk); font-size: 12px; }
-.liste-sayfalama > span { margin-right: auto; }
-.bolum-rehberi { display: flex; align-items: center; gap: 16px; margin: 0 0 var(--aralik-bolum); padding: 16px 20px; background: var(--kart); border: 1px solid var(--cizgi); border-radius: var(--yaricap); }
-.bolum-rehberi > div { flex: 1; min-width: 0; }
-.bolum-rehberi strong { font-size: 14px; }
-.bolum-rehberi p { margin: 4px 0 0; color: var(--soluk); font-size: 13px; line-height: 1.6; }
 
 /* --- Kutusuz simge işlemi (SimgeIslem) --------------------------------------- */
 .simge-islem { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--mavi); }

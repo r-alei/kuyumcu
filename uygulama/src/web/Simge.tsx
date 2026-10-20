@@ -34,6 +34,8 @@ const yollar: Record<string, ReactNode> = {
   belge: <path d="M6 3h9l4 4v14H6V3Zm9 0v4h4M9 12h7M9 16h7" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   kapat: <path d="m6 6 12 12M18 6 6 18" />,
+  gunes: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2m-7.07-14.93 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></>,
+  ay: <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />,
 };
 
 export function Simge({ ad, className = '' }: { ad: string; className?: string }) {

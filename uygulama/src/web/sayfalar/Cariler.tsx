@@ -253,7 +253,10 @@ function CariDetay({ id, onDegisti, onDuzenle }: { id: string; onDegisti: () => 
           ))}
           {!ekstre.hata && !Object.keys(bakiye).length && <span className="rozet notr">Net bakiye yok</span>}
         </div>
-        <CariOdemeOzeti veri={mutabakat.veri} odeme={odemeOzeti.veri} hata={mutabakat.hata} odemeHata={odemeOzeti.hata} yenile={() => { mutabakat.yenile(); odemeOzeti.yenile(); }} />
+        <details className="cari-detayli-ozet">
+          <summary>Peşin satış, sonradan yapılan ödemeler ve kalan borç dökümü</summary>
+          <CariOdemeOzeti veri={mutabakat.veri} odeme={odemeOzeti.veri} hata={mutabakat.hata} odemeHata={odemeOzeti.hata} yenile={() => { mutabakat.yenile(); odemeOzeti.yenile(); }} />
+        </details>
       </Yuzey>
       <Sekmeler etiket="Cari işlemleri" panelId="cari-islem-paneli" secenekler={BOLUMLER} deger={bolum} onChange={setBolum} />
       <div id="cari-islem-paneli" role="tabpanel" aria-labelledby={`cari-islem-paneli-sekme-${bolum}`}>

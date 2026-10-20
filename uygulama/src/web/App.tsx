@@ -33,25 +33,24 @@ const DonemKapanisi = ertelenenSayfa<object>(() => import('./sayfalar/Muhasebe')
 const TelefonOkuyucu = ertelenenSayfa<object>(() => import('./sayfalar/TelefonOkuyucu').then(m => ({ default: m.TelefonOkuyucu })));
 
 const SAYFALAR = [
-  { id: 'tezgah', ad: 'Tezgâh', simge: 'tezgah', bilesen: Tezgah },
-  { id: 'urunekle', ad: 'Ürün ekle', simge: 'arti', bilesen: Urunler },
-  { id: 'urunler', ad: 'Ürün listesi', simge: 'urunler', bilesen: Urunler },
-  { id: 'etiketler', ad: 'Barkod ve etiket', simge: 'barkod', bilesen: Urunler },
-  { id: 'kurlar', ad: 'Kurlar', simge: 'kurlar', bilesen: Kurlar },
-  { id: 'sayim', ad: 'Stok sayımı', simge: 'sayim', bilesen: Sayim },
-  { id: 'malalisi', ad: 'Mal alışı', simge: 'malalisi', bilesen: MalAlisi },
-  { id: 'muhasebe', ad: 'Genel görünüm', simge: 'genel', bilesen: Muhasebe },
-  { id: 'cariler', ad: 'Cariler (defter)', simge: 'cariler', bilesen: Cariler },
-  { id: 'kasa', ad: 'Kasa ve gün sonu', simge: 'kasa', bilesen: Kasa },
-  { id: 'hesaplar', ad: 'Kasa ve banka hesapları', simge: 'banka', bilesen: ParaHesaplari },
-  { id: 'pos', ad: 'Kart tahsilatları (POS)', simge: 'kart', bilesen: PosIslemleri },
-  { id: 'giderler', ad: 'İşletme gelir / giderleri', simge: 'giderler', bilesen: Giderler },
-  { id: 'kapanis', ad: 'Dönem kapanışı', simge: 'kilit', bilesen: DonemKapanisi },
-  { id: 'raporlar', ad: 'Raporlar', simge: 'raporlar', bilesen: Raporlar },
-  { id: 'fisler', ad: 'Fişler', simge: 'fisler', bilesen: Fisler },
-  { id: 'ayarlar', ad: 'Ayarlar', simge: 'ayarlar', bilesen: Ayarlar },
+  { id: 'tezgah', ad: 'Tezgâh', aciklama: 'Hızlı barkodlu satış ve ödeme', simge: 'tezgah', bilesen: Tezgah },
+  { id: 'urunekle', ad: 'Ürün ekle', aciklama: 'Yeni tekil ürün ve barkod kaydı', simge: 'arti', bilesen: Urunler },
+  { id: 'urunler', ad: 'Ürün listesi', aciklama: 'Stoktaki ürünler ve partiler', simge: 'urunler', bilesen: Urunler },
+  { id: 'etiketler', ad: 'Barkod ve etiket', aciklama: 'Etiket kuyruğu ve yazdırma', simge: 'barkod', bilesen: Urunler },
+  { id: 'kurlar', ad: 'Kurlar', aciklama: 'Canlı altın ve döviz piyasası', simge: 'kurlar', bilesen: Kurlar },
+  { id: 'sayim', ad: 'Stok sayımı', aciklama: 'Barkodla fiziksel stok kontrolü', simge: 'sayim', bilesen: Sayim },
+  { id: 'malalisi', ad: 'Mal alışı', aciklama: 'Toptancı alış ve maliyet kaydı', simge: 'malalisi', bilesen: MalAlisi },
+  { id: 'muhasebe', ad: 'Genel görünüm', aciklama: 'Günlük kasa, alacak ve satış özeti', simge: 'genel', bilesen: Muhasebe },
+  { id: 'cariler', ad: 'Cariler (defter)', aciklama: 'Müşteri ve toptancı hesapları', simge: 'cariler', bilesen: Cariler },
+  { id: 'kasa', ad: 'Kasa ve gün sonu', aciklama: 'Nakit hareketleri ve kasa sayımı', simge: 'kasa', bilesen: Kasa },
+  { id: 'hesaplar', ad: 'Kasa ve banka hesapları', aciklama: 'Para hesapları ve transferler', simge: 'banka', bilesen: ParaHesaplari },
+  { id: 'pos', ad: 'Kart tahsilatları (POS)', aciklama: 'Taksitler, komisyon ve banka yatışı', simge: 'kart', bilesen: PosIslemleri },
+  { id: 'giderler', ad: 'İşletme gelir / giderleri', aciklama: 'Masraflar, gelirler ve sabit planlar', simge: 'giderler', bilesen: Giderler },
+  { id: 'kapanis', ad: 'Dönem kapanışı', aciklama: 'Tarihli defter ve dönem kilidi', simge: 'kilit', bilesen: DonemKapanisi },
+  { id: 'raporlar', ad: 'Raporlar', aciklama: 'Has varlığı, pozisyon ve kâr dökümü', simge: 'raporlar', bilesen: Raporlar },
+  { id: 'fisler', ad: 'Fişler', aciklama: 'Tüm işlem geçmişi, iade ve iptal', simge: 'fisler', bilesen: Fisler },
+  { id: 'ayarlar', ad: 'Ayarlar', aciklama: 'Dükkân, milyem, kullanıcı ve yedek', simge: 'ayarlar', bilesen: Ayarlar },
 ] as const;
-
 type SayfaId = (typeof SAYFALAR)[number]['id'];
 
 function hashSayfa(): SayfaId {
@@ -73,6 +72,18 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
   const [, setTik] = useState(0);
   // ≤960 px: sol menü üst çubuktaki düğmeyle açılan çekmeceye dönüşür.
   const [menuAcik, setMenuAcik] = useState(false);
+  const [koyuTema, setKoyuTema] = useState(() => {
+    try { return document.documentElement.dataset.tema === 'koyu' || localStorage.getItem('kuyumcu_tema') === 'koyu'; } catch { return false; }
+  });
+
+  useEffect(() => {
+    if (koyuTema) document.documentElement.dataset.tema = 'koyu';
+    else delete document.documentElement.dataset.tema;
+    try {
+      if (koyuTema) localStorage.setItem('kuyumcu_tema', 'koyu');
+      else localStorage.removeItem('kuyumcu_tema');
+    } catch { /* test / gizli sekme */ }
+  }, [koyuTema]);
 
   const yenile = useCallback(async () => {
     try {
@@ -146,6 +157,7 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
             <img className="marka-isaret" src={markaIsaret} alt="" />
             <span className="ust-sayfa">{etkinAd}</span>
             <span className={`nokta ${baglanti ? 'yesil' : 'kirmizi'}`} role="img" aria-label={baglanti ? 'Mağazaya bağlı' : 'Bağlantı kesildi'} />
+            <button type="button" className="tema-dugmesi" aria-label={koyuTema ? 'Açık temaya geç' : 'Koyu temaya geç'} title={koyuTema ? 'Açık tema (Qonto)' : 'Koyu tema (Linear)'} onClick={() => setKoyuTema(t => !t)}><Simge ad={koyuTema ? 'gunes' : 'ay'} /></button>
             <button type="button" className="menu-dugmesi" aria-controls="ana-menu" aria-expanded={menuAcik} aria-label={menuAcik ? 'Menüyü kapat' : 'Menüyü aç'} onClick={() => setMenuAcik(a => !a)}><Simge ad={menuAcik ? 'kapat' : 'menu'} /></button>
           </header>
           <div className="menu-perdesi" aria-hidden="true" onClick={() => setMenuAcik(false)} />
@@ -155,21 +167,27 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
               <div>
                 <strong>{durum?.ayarlar.dukkanAdi ?? 'Kuyumcu'}</strong>
               </div>
+              <button type="button" className="tema-dugmesi yan-tema-dugmesi" aria-label={koyuTema ? 'Açık temaya geç' : 'Koyu temaya geç'} title={koyuTema ? 'Açık tema (Qonto)' : 'Koyu tema (Linear)'} onClick={() => setKoyuTema(t => !t)}><Simge ad={koyuTema ? 'gunes' : 'ay'} /></button>
             </div>
             {muhasebeYetkisi && <div className="calisma-secimi" role="navigation" aria-label="Çalışma alanı">
               <a href="#/tezgah" className={!muhasebe ? 'secili' : ''} aria-current={!muhasebe ? 'true' : undefined}>Mağaza</a>
               <a href="#/muhasebe" className={muhasebe ? 'secili' : ''} aria-current={muhasebe ? 'true' : undefined}>Muhasebe</a>
             </div>}
-            {menu.map((s) => (
-              <div className="menu-ogesi" key={s.id}>
-              <a href={`#/${s.id}`} className={s.id === etkinSayfa ? 'aktif' : ''} aria-current={s.id === etkinSayfa ? 'page' : undefined}>
-                <Simge ad={s.simge} />
-                {s.ad}
-              </a>
-              </div>
-            ))}
-            {gorunen.some(s => s.id === 'ayarlar') && <div className="menu-ogesi menu-ayarlar"><a href="#/ayarlar" className={etkinSayfa === 'ayarlar' ? 'aktif' : ''} aria-current={etkinSayfa === 'ayarlar' ? 'page' : undefined}><Simge ad="ayarlar" />Ayarlar</a></div>}
-            <div className="yan-alt"><span className={`nokta ${baglanti ? 'yesil' : 'kirmizi'}`} />{baglanti ? 'Mağazaya bağlı' : 'Bağlantı kesildi'}<small>{kullanici ? `${kullanici.ad} · ${ROLLER[kullanici.rol]}` : 'Yerel çalışma alanı'}</small>{kullanici && <button disabled={satisTaslagi.isleniyor||!!satisTaslagi.taslak.bekleyenSatis} title={satisTaslagi.taslak.bekleyenSatis?'Önce Tezgâh ekranında satış sonucunu kontrol edin.':undefined} onClick={()=>void cikis()}>Oturumu kapat</button>}</div>
+            <div className="menu-listesi">
+              {menu.map((s) => (
+                <div className="menu-ogesi" key={s.id}>
+                  <a href={`#/${s.id}`} className={s.id === etkinSayfa ? 'aktif' : ''} aria-current={s.id === etkinSayfa ? 'page' : undefined}>
+                    <span className="menu-simge-kutu"><Simge ad={s.simge} /></span>
+                    <span className="menu-metin">
+                      <span className="menu-ad">{s.ad}</span>
+                      <small className="menu-aciklama">{s.aciklama}</small>
+                    </span>
+                  </a>
+                </div>
+              ))}
+            </div>
+            {gorunen.some(s => s.id === 'ayarlar') && <div className="menu-ogesi menu-ayarlar"><a href="#/ayarlar" className={etkinSayfa === 'ayarlar' ? 'aktif' : ''} aria-current={etkinSayfa === 'ayarlar' ? 'page' : undefined}><span className="menu-simge-kutu"><Simge ad="ayarlar" /></span><span className="menu-metin"><span className="menu-ad">Ayarlar</span><small className="menu-aciklama">Dükkân, milyem ve cihazlar</small></span></a></div>}
+            <div className="yan-alt"><div className="yan-durum-satiri"><span className={`nokta ${baglanti ? 'yesil' : 'kirmizi'}`} />{baglanti ? 'Mağazaya bağlı' : 'Bağlantı kesildi'}</div><small>{kullanici ? `${kullanici.ad} · ${ROLLER[kullanici.rol]}` : 'Yerel çalışma alanı'}</small>{kullanici && <button disabled={satisTaslagi.isleniyor||!!satisTaslagi.taslak.bekleyenSatis} title={satisTaslagi.taslak.bekleyenSatis?'Önce Tezgâh ekranında satış sonucunu kontrol edin.':undefined} onClick={()=>void cikis()}>Oturumu kapat</button>}</div>
           </nav>
           <div className="icerik">
             <KurSeridi baglanti={baglanti} />
