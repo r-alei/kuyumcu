@@ -1,8 +1,8 @@
 ---
 baslik: Uygulama Donusum Yol Haritasi
 kategori: Yol-Haritasi
-durum: Kod ve Test Tamamlandı
-guncelleme: 2026-10-17
+durum: Kod, Test ve Paketleme (.exe + .apk) Tamamlandı
+guncelleme: 2026-10-20
 etiketler:
   - yol-haritasi
   - masauestu
@@ -37,15 +37,15 @@ flowchart TB
 - **Nasıl Çalışır?**
   - `MasaustuMotoru` yerel SQLite veritabanını ve sunucuyu yalnızca `127.0.0.1:0` (rastgele loopback portu) üzerinde ve oturuma özel 32 bayt kriptografik anahtarla başlatır.
   - `hariciUrlIzniVarMi` ve sıkı `Content-Security-Policy` ile masaüstü penceresinin dış web sitelerine gitmesi engellenir.
-  - `npm run masaustu:baslat` komutuyla Electron kabuğunda başlatılır.
-- **Test Kanıtı:** `tests/masaustu-ve-guncelleme.test.ts`
+  - `npm run masaustu:paket` komutuyla `teslimler/masaustu/Kuyumcu-Yonetim-Setup-0.2.0.exe` ve `Kuyumcu-Yonetim-Portable-0.2.0.exe` üretilir.
+- **Test Kanıtı:** `tests/masaustu-ve-guncelleme.test.ts` ve canlı Electron `.exe` duman testi.
 
 ## ✅ Aşama 3: Tam Kapsamlı Mobil Uygulama (`iOS & Android`)
 - **Kod Yeri:** `src/shared/istemciBaglanti.ts`, `src/web/api.ts`, `src/web/App.tsx`, `capacitor.config.ts`
 - **Nasıl Çalışır?**
   - Native mobil uygulama (`com.kuyumcu.yonetim` — `Kuyumcu Yönetim`) artık varsayılan `'magaza'` modunda **tüm 17 ekranı + kamera barkod/QR okuyucuyu** açar; istenirse Ayarlar'dan `'okuyucu'` (yalnızca el terminali) moduna geçirilebilir.
   - `istemciBaglantiKaydet` ile uzak HTTPS sunucu adresi, uygulama anahtarı ve lisans anahtarı kaydedilir; güvensiz dış `http://` bağlantıları reddedilir.
-- **Test Kanıtı:** `tests/istemci-baglanti-ve-panel.test.ts`, `tests/mobil-arayuz.test.ts`
+- **Test Kanıtı:** `tests/istemci-baglanti-ve-panel.test.ts`, `tests/mobil-arayuz.test.ts` ve `npm run mobil:apk` ile üretilen `teslimler/mobil/Kuyumcu-Yonetim-0.2.0.apk`.
 
 ## ✅ Aşama 4: Çoklu Mağaza ve Abonelik / Lisans Sistemi
 - **Kod Yeri:** `src/shared/lisans.ts`, `src/server/lisans.ts`, `src/server/postgresSema.ts`, `src/web/UygulamaVeLisansPaneli.tsx`

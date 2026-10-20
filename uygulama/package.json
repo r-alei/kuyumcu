@@ -1,8 +1,11 @@
 {
   "name": "kuyumcu-yonetim",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "description": "Kuyumcu Yönetim — Mağaza ve Ön Muhasebe Uygulaması",
+  "author": "Kuyumcu Yönetim",
   "private": true,
   "type": "module",
+  "main": "electron/main.bundle.mjs",
   "scripts": {
     "dev": "concurrently -n sunucu,arayuz -c yellow,cyan \"npm:dev:sunucu\" \"npm:dev:arayuz\"",
     "dev:sunucu": "tsx watch src/server/index.ts",
@@ -22,7 +25,43 @@
     "mobil:ios": "cap open ios",
     "mobil:android": "cap open android",
     "masaustu:baslat": "tsx src/desktop/baslat.ts",
-    "masaustu:electron": "electron electron/main.mjs"
+    "masaustu:electron": "npm run masaustu:bundle && electron electron/main.bundle.mjs",
+    "masaustu:bundle": "esbuild electron/main.mjs --bundle --platform=node --format=esm --external:electron --external:node:* --outfile=electron/main.bundle.mjs --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\"",
+    "masaustu:paket": "npm run build && npm run masaustu:bundle && electron-builder --win nsis portable",
+    "mobil:apk": "npm run mobil:sync && cd android && gradlew.bat assembleDebug && node -e \"const fs=require('node:fs');fs.mkdirSync('../../teslimler/mobil',{recursive:true});fs.copyFileSync('app/build/outputs/apk/debug/app-debug.apk','../../teslimler/mobil/Kuyumcu-Yonetim-0.2.0.apk');\""
+  },
+  "build": {
+    "appId": "com.kuyumcu.yonetim",
+    "productName": "Kuyumcu Yönetim",
+    "asar": false,
+    "directories": {
+      "output": "../teslimler/masaustu"
+    },
+    "files": [
+      "electron/main.bundle.mjs",
+      "electron/preload.mjs",
+      "dist/**/*",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "artifactName": "Kuyumcu-Yonetim-${version}-${target}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Kuyumcu Yönetim",
+      "artifactName": "Kuyumcu-Yonetim-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Kuyumcu-Yonetim-Portable-${version}.${ext}"
+    }
   },
   "dependencies": {
     "@capacitor/android": "8.5.3",
@@ -62,6 +101,9 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",
     "concurrently": "^10.0.5",
+    "electron": "^44.9.1",
+    "electron-builder": "^26.15.3",
+    "esbuild": "^0.28.2",
     "happy-dom": "^20.14.5",
     "reflect-metadata": "0.2.2",
     "tsx": "^4.23.15",

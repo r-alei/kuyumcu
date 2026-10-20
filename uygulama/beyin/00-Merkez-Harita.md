@@ -1,7 +1,7 @@
 ---
 baslik: Kuyumcu Yönetim — Merkez Beyin Haritası
-durum: Sadeleştirme sürüyor — 74 dosya / 509 test (18 Ekim 2026)
-guncelleme: 2026-10-18
+durum: Üretim paketleri (.exe + .apk) ve klasör temizliği tamam — 78 dosya / 527 test (20 Ekim 2026)
+guncelleme: 2026-10-20
 etiketler:
   - merkez
   - mimari
@@ -12,13 +12,12 @@ etiketler:
 
 Bu Obsidian kasası (`uygulama/beyin/`), projenin **nasıl çalıştığını**, **bir şeyi değiştirdiğinde nerenin etkileneceğini**, **güvenlik/sorun giderme noktalarını**, **farklı şehirlere farklı kur yansıtma mimarisini** ve **cihazlara kurulum adımlarını** tek bakışta görebilmen için yaşayan ikinci beynindir.
 
-> [!success] Güncel Durum Özeti (18 Ekim 2026)
-> - **Yön değişikliği:** Kullanıcı projeyi dağınık buldu; Claude şef olarak **esnaf odaklı sadeleştirmeyi** yürütüyor → [[08-Arayuz-Kiti-ve-Sadelestirme]], plan `belgeler/58`.
-> - **Kur:** Hafta sonu satış kilidi çözüldü — piyasa kapalı modu (Cmt/Pazar kapanışı 72 saat), her modda elle düzeltme, tek kaynak Bingöl Sarrafiye → [[06-Kur-Sistemi-ve-Piyasa-Kapali-Modu]]. Şehir bazlı kur kaldırıldı.
-> - **Arayüz:** Ortak bileşen kiti, tek temel CSS, 600/960/1280 kırılımları, telefon üst çubuğu + çekmece, varsayılan açılış Tezgâh. Sayfa grupları kite taşınıyor (3. dalga).
-> - **Kanıt:** 18 Ekim 2026, Node v24.18.1 — **74 test dosyası / 509 test**, typecheck ve `npm run build` başarılı. Telefon çerçevesi geçici veriyle uygulama içi tarayıcıda (375 px) görüldü.
-> - **Dürüst durum:** Otomatik güncelleme yardımcıları üretimde bağlı değil ([[04-Otomatik-Guncelleme-ve-Surum-Mimarisi]]); APK/IPA derlenmedi; gerçek telefon, yazıcı, okuyucu ve saha kontrolü açık. 17 Ekim'deki "%100 güvenle" ifadesi geri alındı: testler hesap/veri katmanını korur, görünüm ayrıca gözle doğrulanmalıdır.
-
+> [!success] Güncel Durum Özeti (20 Ekim 2026)
+> - **Üretim Temizliği & Paketleme (`.exe` + `.apk`):** Klasördeki eski prototip (`prototip/`), geçici üretim (`output/`, `.claude/`) ve 58 tarihsel belge temizlendi; yalnız yaşayan belgeler (`28`, `58`, `api-yol-haritasi.json`) ve Obsidian Beyin (`uygulama/beyin/`) korundu.
+> - **Masaüstü (`.exe`):** `electron` (Node 24.22 + `node:sqlite`), `esbuild` ve `electron-builder` bağlandı (`npm run masaustu:paket`). `teslimler/masaustu/Kuyumcu-Yonetim-Setup-0.2.0.exe` (kurulum sihirbazı) ve `Kuyumcu-Yonetim-Portable-0.2.0.exe` (taşınabilir tek dosya) üretildi ve canlı başlatılıp doğrulandı.
+> - **Mobil (`.apk`):** Android SDK 36 + Build-Tools 35.0.0 + Gradle 8.14.3 ile `npm run mobil:apk` üzerinden `teslimler/mobil/Kuyumcu-Yonetim-0.2.0.apk` üretildi ve `apksigner` v2 imzası doğrulandı.
+> - **Kur & Arayüz:** Hafta sonu piyasa kapalı modu (Cmt/Pazar kapanışı 72 saat), her modda elle düzeltme, tek kaynak Bingöl Sarrafiye → [[06-Kur-Sistemi-ve-Piyasa-Kapali-Modu]]. Ortak bileşen kiti ve telefon çerçevesi → [[08-Arayuz-Kiti-ve-Sadelestirme]].
+> - **Kanıt:** 20 Ekim 2026, Node v24.18.1 — **78 test dosyası / 527 test**, typecheck, web/mobil build, `.exe` ve `.apk` paketleme başarılı. Gerçek telefon, fiziksel yazıcı/okuyucu ve saha denemesi kullanıcı tarafından yapılacak.
 ---
 
 ## Temel Düğümler

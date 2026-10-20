@@ -1,7 +1,7 @@
 ---
 baslik: Telefona ve Bilgisayara Kurulum Rehberi
 kategori: Kurulum
-guncelleme: 2026-10-17
+guncelleme: 2026-10-20
 etiketler:
   - kurulum
   - mobil
@@ -20,15 +20,15 @@ Uygulamayı kendi cihazlarına veya abone olan bir kuyumcunun cihazlarına kurma
 
 ## 1. Bilgisayara (Windows) Kurulum ve Çalıştırma
 
-### A. Kendi Bilgisayarında Çalıştırma
-- Proje klasörünün en üstünde bulunan **`Kuyumcu-Masaustu.cmd`** dosyasına çift tıklaman yeterlidir.
-- Uygulama tarayıcı sekmesi açmadan, kendi bağımsız uygulama penceresinde (`Kuyumcu Yönetim`) açılır ve yerel veritabanına (`uygulama/veri/kuyumcu.db`) bağlanır.
+### A. Hazır Kurulum Paketi (`.exe`) ile Kurulum
+- Proje klasöründeki **`teslimler/masaustu/`** altında iki hazır Windows uygulaması bulunur:
+  1. **`Kuyumcu-Yonetim-Setup-0.2.0.exe`**: Bilgisayara kurulum yapar, Masaüstü ve Başlat Menüsü kısayolu oluşturur.
+  2. **`Kuyumcu-Yonetim-Portable-0.2.0.exe`**: Kurulum gerektirmeden çift tıklamayla doğrudan çalışır.
+- Ayrıca hızlı yerel başlatıcı olarak kökteki **`Kuyumcu-Masaustu.cmd`** de kullanılabilir.
+- Uygulama kendi bağımsız penceresinde (`Kuyumcu Yönetim`) açılır, yerel SQLite veritabanını ve otomatik yedeklemeyi (`Belgeler/Kuyumcu Yedekleri`) yönetir.
 
-### B. Müşterinin Bilgisayarına Kurulum
-1. Müşterinin bilgisayarına uygulama paketini kurup açarsın.
-2. **Ayarlar → Uygulama, Bağlantı ve Lisans Yönetimi** ekranına girersin.
-3. Kendi yönetim ekranından o müşteri için ürettiğin **Lisans Anahtarını (`KYM1...`)** yapıştırıp **"Lisansı Etkinleştir"** tuşuna basarsın.
-
+### B. Yeniden `.exe` Paketi Üretmek İstersen
+- `uygulama/` klasöründe `npm run masaustu:paket` komutunu çalıştırman yeterlidir.
 ---
 
 ## 2. Telefona Kurulum (Adım Adım ve Basitçe)
@@ -37,10 +37,9 @@ Telefonlarda iki farklı işletim sistemi olduğu için kurulum yöntemi şöyle
 
 ### Seçenek A: Android Telefonlara Kurulum (En Kolay — `.apk` Dosyası)
 Android telefonlar dışarıdan doğrudan uygulama paketi (`.apk`) kurulmasına izin verir:
-1. Projede `npm run mobil:sync` komutuyla mobil paket (`uygulama/mobil/android`) hazırlanır ve `.apk` dosyası üretilir.
-2. Bu `KuyumcuYonetim.apk` dosyasını WhatsApp, kablo veya link ile telefona gönderirsin.
+1. Hazır paket **`teslimler/mobil/Kuyumcu-Yonetim-0.2.0.apk`** dosyasındadır (yeniden üretmek için `uygulama/` içinde `npm run mobil:apk` çalıştırılır).
+2. Bu `Kuyumcu-Yonetim-0.2.0.apk` dosyasını WhatsApp, Telegram, Google Drive veya USB kablo ile Android telefona gönderirsin.
 3. Telefondan dosyaya dokunup **"Yükle"** dersin; ana ekrana **Kuyumcu Yönetim** uygulaması iner.
-
 ### Seçenek B: iPhone (iOS) Telefonlara Kurulum
 Apple güvenlik kuralları gereği iPhone'lara dışarıdan `.apk` gibi dosya gönderilip kurulamaz. iPhone için **2 yol** vardır:
 
