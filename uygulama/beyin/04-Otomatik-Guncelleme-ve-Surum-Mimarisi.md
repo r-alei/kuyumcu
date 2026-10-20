@@ -1,8 +1,8 @@
 ---
 baslik: Otomatik Guncelleme ve Surum Mimarisi
 kategori: Guncelleme
-durum: Yardımcılar yazıldı — üretimde bağlı değil
-guncelleme: 2026-10-18
+durum: Üretimde bağlı — electron-updater + GitHub Releases + GuncellemeCubugu
+guncelleme: 2026-10-20
 etiketler:
   - guncelleme
   - surum
@@ -14,8 +14,12 @@ etiketler:
 
 Merkez: [[00-Merkez-Harita]] | İlgili: [[03-Uygulama-Donusum-Yol-Haritasi]], [[01-Mimari-ve-Uc-Kutu-Kurali]]
 
-> [!warning] 18 Ekim 2026 kod denetimi
-> `GuncellemeYoneticisi` üretim kodunda **hiçbir yerden çağrılmıyor**; yalnız testler kullanıyor. Electron tarafında yalnız sabit bir güncelleme durumu yanıtı var (`electron/main.mjs`), `electron` paketi `package.json`'da yok. `package.json` sürümü `0.1.0`, `UYGULAMA_SURUMU` `0.2.0`. Yani aşağıdaki doğrulama/yedek yardımcıları hazır ama **otomatik güncelleme akışı çalışmıyor**. Bağlamak ayrı ve açık bir iştir (dağıtım kanalı, imzalı manifest sunucusu, paketleme kararı gerekir); sadeleştirme planında donduruldu.
+> [!success] 20 Ekim 2026 — Otomatik Güncelleme Bağlandı (`electron-updater` + `GuncellemeCubugu`)
+> Kullanıcının talebiyle WhatsApp/Chrome tarzı tek tıkla otomatik güncelleme akışı uçtan uca bağlandı:
+> 1. `electron/main.mjs` açılışta GitHub Releases (`r-alei/kuyumcu`) üzerinden yeni sürümü kontrol eder (`autoUpdater.checkForUpdates()`).
+> 2. Yeni sürüm bulunduğunda üstte **`GuncellemeCubugu.tsx`** ("Yeni güncelleme var, indirilsin mi?") görünür.
+> 3. Kullanıcı **"Evet, İndir"** dediğinde önce `guncellemeYoneticisi.guncellemeOncesiYedekAl(...)` ile canlı SQLite veritabanının tam yedeği alınır, ardından yeni sürüm indirilir.
+> 4. İndirme bitince **"Şimdi Yeniden Başlat ve Kur"** tuşuyla mağaza motoru güvenli kapatılır ve `autoUpdater.quitAndInstall(false, true)` ile yeni sürüm kurulup otomatik yeniden başlatılır.
 
 Uygulamaya yeni özellikler (feature) ve hata düzeltmeleri (bugfix) eklendiğinde müşterilerdeki uygulamaların **hiçbir veriyi bozmadan** güncellenmesi için `src/desktop/guncellemeYoneticisi.ts` ve `src/shared/uygulamaKapisi.ts` devreye alınmıştır.
 
@@ -45,3 +49,9 @@ flowchart LR
 - **Dosya:** `uygulama/src/shared/uygulamaKapisi.ts` & `uygulama/src/server/app.ts`
 - Güncel uygulama sürümü `UYGULAMA_SURUMU = '0.2.0'`, en düşük uyumlu sürüm `MIN_UYUMLU_SURUM = '0.1.0'` olarak tanımlıdır.
 - `X-Kuyumcu-Istemci-Surumu` başlığı `MIN_UYUMLU_SURUM` altında kalan eski istemciler `426 Upgrade Required` yanıtı alarak uyumsuz işlem yapmaktan korunur.
+
+## 4. Yeni Sürüm Yayınlama Adımları (Senin İçin)
+1. `uygulama/package.json` ve `uygulama/src/shared/uygulamaKapisi.ts` içindeki sürümü artır (ör. `0.3.0`).
+2. `cd uygulama && npm run masaustu:paket` komutunu çalıştır.
+3. `teslimler/masaustu/` içinde oluşan `Kuyumcu-Yonetim-Setup-0.3.0.exe`, `Kuyumcu-Yonetim-Setup-0.3.0.exe.blockmap` ve `latest.yml` dosyalarını GitHub deponun (`r-alei/kuyumcu`) **Releases** bölümüne `v0.3.0` etiketiyle yükle.
+4. Müşteriler programı açtığında otomatik olarak **"Yeni güncelleme var (v0.3.0), indirilsin mi?"** uyarısını görür ve tek tuşla günceller.

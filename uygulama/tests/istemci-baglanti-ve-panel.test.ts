@@ -12,6 +12,7 @@ import { IsHatasi } from '../src/shared/sayi';
 import { api } from '../src/web/api';
 import { BildirimSaglayici } from '../src/web/ortak';
 import { UygulamaVeLisansPaneli } from '../src/web/UygulamaVeLisansPaneli';
+import { GuncellemeCubugu, type MasaustuGuncellemeDurumu } from '../src/web/GuncellemeCubugu';
 
 describe('sunucuAdresiniTemizle ve istemciBaglanti', () => {
   beforeEach(() => {
@@ -277,5 +278,74 @@ describe('UygulamaVeLisansPaneli arayüzü', () => {
       lisansAnahtari: 'KYM1.eyJtYWdhemFLb2R1IjoiYWx0aW5iYXNfbWVya2V6In0.imza123',
       mobilMod: 'okuyucu',
     });
+  });
+
+  it('GuncellemeCubugu yeni sürüm algılandığında bildirim gösterir, indirir ve yeniden başlatır', async () => {
+    let dinleyici: ((durum: MasaustuGuncellemeDurumu) => void) | null = null;
+    const guncellemeIndir = vi.fn(async (): Promise<MasaustuGuncellemeDurumu> => ({
+      mevcutSurum: '0.2.0',
+      otomatikYedekAktif: true,
+      durum: 'indiriliyor',
+      yeniSurum: '0.3.0',
+      indirilenYuzde: 45,
+      sonYedekDosyasi: 'C:/yedek/elle-test.db',
+      hata: null,
+    }));
+    const guncellemeUygula = vi.fn(async () => ({ baslatildi: true }));
+
+    window.kuyumcuMasaustu = {
+      masaustuMu: true,
+      platform: 'win32',
+      oturumBilgisiAl: async () => ({ adres: 'http://127.0.0.1:8787', port: 8787, surum: '0.2.0' }),
+      guncellemeDurumuAl: async () => ({
+        mevcutSurum: '0.2.0',
+        otomatikYedekAktif: true,
+        durum: 'yeni-surum-var',
+        yeniSurum: '0.3.0',
+        indirilenYuzde: 0,
+        sonYedekDosyasi: null,
+        hata: null,
+      }),
+      guncellemeIndir,
+      guncellemeUygula,
+      guncellemeDinle: (cb) => {
+        dinleyici = cb;
+        return () => {
+          dinleyici = null;
+        };
+      },
+    };
+
+    try {
+      await act(async () => {
+        root.render(createElement(GuncellemeCubugu));
+      });
+
+      await vi.waitFor(() => {
+        expect(host.textContent).toContain('Yeni güncelleme var (v0.3.0), indirilsin mi?');
+      });
+
+      await tikla('Evet, İndir');
+      expect(guncellemeIndir).toHaveBeenCalledTimes(1);
+      expect(host.textContent).toContain('Yeni sürüm indiriliyor... %45');
+
+      await act(async () => {
+        dinleyici?.({
+          mevcutSurum: '0.2.0',
+          otomatikYedekAktif: true,
+          durum: 'indirildi',
+          yeniSurum: '0.3.0',
+          indirilenYuzde: 100,
+          sonYedekDosyasi: 'C:/yedek/elle-test.db',
+          hata: null,
+        });
+      });
+
+      expect(host.textContent).toContain('Yeni sürüm (v0.3.0) hazır!');
+      await tikla('Şimdi Yeniden Başlat ve Kur');
+      expect(guncellemeUygula).toHaveBeenCalledTimes(1);
+    } finally {
+      delete window.kuyumcuMasaustu;
+    }
   });
 });

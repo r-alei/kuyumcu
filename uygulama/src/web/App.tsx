@@ -13,6 +13,7 @@ import { MUHASEBE_MENU } from './muhasebeMenu';
 import { ertelenenSayfa } from './SayfaYukleyici';
 import { mobilUygulama } from './mobilOkuyucu';
 import { istemciBaglantiOku } from '../shared/istemciBaglanti';
+import { GuncellemeCubugu } from './GuncellemeCubugu';
 
 const Ayarlar = ertelenenSayfa<object>(() => import('./sayfalar/Ayarlar').then(m => ({ default: m.Ayarlar })));
 const Cariler = ertelenenSayfa<object>(() => import('./sayfalar/Cariler').then(m => ({ default: m.Cariler })));
@@ -169,6 +170,7 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
           </nav>
           <div className="icerik">
             <KurSeridi baglanti={baglanti} />
+            <GuncellemeCubugu />
             <main className={`sayfa sayfa-${etkinSayfa}`}>
               <SayfaGorselBaglam.Provider value={etkinSayfa}>
               {urunSayfasi ? <Urunler gorunum={urunGorunumu} /> : <Aktif />}

@@ -27,7 +27,7 @@
     "masaustu:baslat": "tsx src/desktop/baslat.ts",
     "masaustu:electron": "npm run masaustu:bundle && electron electron/main.bundle.mjs",
     "masaustu:bundle": "esbuild electron/main.mjs --bundle --platform=node --format=esm --external:electron --external:node:* --outfile=electron/main.bundle.mjs --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\"",
-    "masaustu:paket": "npm run build && npm run masaustu:bundle && electron-builder --win nsis portable",
+    "masaustu:paket": "npm run build && npm run masaustu:bundle && electron-builder --win nsis portable --publish never",
     "mobil:apk": "npm run mobil:sync && cd android && gradlew.bat assembleDebug && node -e \"const fs=require('node:fs');fs.mkdirSync('../../teslimler/mobil',{recursive:true});fs.copyFileSync('app/build/outputs/apk/debug/app-debug.apk','../../teslimler/mobil/Kuyumcu-Yonetim-0.2.0.apk');\""
   },
   "build": {
@@ -43,6 +43,13 @@
       "dist/**/*",
       "package.json",
       "!node_modules/**/*"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "r-alei",
+        "repo": "kuyumcu"
+      }
     ],
     "win": {
       "target": [
@@ -103,6 +110,7 @@
     "concurrently": "^10.0.5",
     "electron": "^44.9.1",
     "electron-builder": "^26.15.3",
+    "electron-updater": "^6.8.9",
     "esbuild": "^0.28.2",
     "happy-dom": "^20.14.5",
     "reflect-metadata": "0.2.2",

@@ -173,4 +173,27 @@ export class GuncellemeYoneticisi {
       dogrulananSurum: dogrulanmis.surum,
     };
   }
+
+  guncellemeOncesiYedekAl(
+    magaza: Magaza,
+    yedekler: Yedekler,
+    hedefSurum: string,
+  ): { yedekDosyasi: string; hedefSurum: string } {
+    if (typeof hedefSurum !== 'string' || !hedefSurum.trim()) {
+      throw new IsHatasi('Hedef güncelleme sürümü geçersiz.');
+    }
+    const temizSurum = hedefSurum.trim();
+    surumParcala(temizSurum);
+
+    const semaSatiri = magaza.db.prepare('SELECT surum FROM sema').get() as
+      | { surum?: number }
+      | undefined;
+    if (!semaSatiri || typeof semaSatiri.surum !== 'number') {
+      throw new IsHatasi('Güncelleme öncesi mağaza veritabanı bütünlüğü doğrulanamadı.');
+    }
+
+    const yedekKaydi = yedekler.olustur('elle');
+    const yedekDosyasi = yedekler.dosyaYolu(yedekKaydi.ad);
+    return { yedekDosyasi, hedefSurum: temizSurum };
+  }
 }

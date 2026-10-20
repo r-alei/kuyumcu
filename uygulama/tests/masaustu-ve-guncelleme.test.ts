@@ -229,6 +229,37 @@ describe('GuncellemeYoneticisi', () => {
       magaza.kapat();
     }
   });
+
+  it('guncellemeOncesiYedekAl electron-updater indirmesi öncesi tam SQLite yedeği alır', () => {
+    const kok = geciciKlasorOlustur();
+    const canliDizin = join(kok, 'canli-oto');
+    mkdirSync(canliDizin, { recursive: true });
+    const magaza = new Magaza(join(canliDizin, 'kuyumcu.db'));
+    const yedekler = new Yedekler(magaza);
+    const yonetici = new GuncellemeYoneticisi();
+
+    try {
+      magaza.kasaIslem({
+        tur: 'acilis',
+        hesap: 'KASA',
+        birim: 'TRY',
+        miktar: '42000.00',
+        aciklama: 'Oto güncelleme testi',
+      });
+
+      expect(() => yonetici.guncellemeOncesiYedekAl(magaza, yedekler, 'bozuk-surum')).toThrow(
+        'Geçersiz sürüm biçimi.',
+      );
+
+      const sonuc = yonetici.guncellemeOncesiYedekAl(magaza, yedekler, '0.3.0');
+      expect(sonuc.hedefSurum).toBe('0.3.0');
+      expect(existsSync(sonuc.yedekDosyasi)).toBe(true);
+      const dogrulama = yedekDogrula(sonuc.yedekDosyasi);
+      expect(dogrulama.ozet.hesapBakiyeleri['KASA:TRY']).toBe('42000');
+    } finally {
+      magaza.kapat();
+    }
+  });
 });
 
 describe('Electron kabuk güvenlik yapılandırması', () => {
@@ -244,5 +275,10 @@ describe('Electron kabuk güvenlik yapılandırması', () => {
     expect(mainIcerik).toContain('will-navigate');
     expect(mainIcerik).toContain('setWindowOpenHandler');
     expect(preloadIcerik).toContain('contextBridge.exposeInMainWorld');
+    expect(mainIcerik).toContain('autoUpdater');
+    expect(mainIcerik).toContain('kuyumcu:guncelleme-indir');
+    expect(mainIcerik).toContain('kuyumcu:guncelleme-uygula');
+    expect(preloadIcerik).toContain('guncellemeIndir');
+    expect(preloadIcerik).toContain('guncellemeUygula');
   });
 });

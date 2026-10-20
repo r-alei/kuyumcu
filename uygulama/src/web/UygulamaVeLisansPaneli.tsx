@@ -8,6 +8,7 @@ import {
   istemciBaglantiOku,
   istemciBaglantiSifirla,
 } from '../shared/istemciBaglanti';
+import { masaustuKoprusuAl, type MasaustuGuncellemeDurumu } from './GuncellemeCubugu';
 
 export type LisansPaketi = 'standart' | 'profesyonel' | 'kurumsal';
 
@@ -96,6 +97,7 @@ export function UygulamaVeLisansPaneli() {
   const [bilgi, setBilgi] = useState<UygulamaBilgisi>(VARSAYILAN_UYGULAMA_BILGISI);
   const [lisans, setLisans] = useState<LisansDurumuOzeti>(VARSAYILAN_LISANS_DURUMU);
   const [mesgul, setMesgul] = useState(false);
+  const [guncelleme, setGuncelleme] = useState<MasaustuGuncellemeDurumu | null>(null);
 
   // Lisans etkinleştirme
   const [girilenLisansAnahtari, setGirilenLisansAnahtari] = useState(() => istemciBaglantiOku().lisansAnahtari);
@@ -136,6 +138,10 @@ export function UygulamaVeLisansPaneli() {
 
   useEffect(() => {
     void durumlariYukle();
+    const kopru = masaustuKoprusuAl();
+    if (!kopru) return;
+    void kopru.guncellemeDurumuAl().then(setGuncelleme).catch(() => {});
+    return kopru.guncellemeDinle?.(setGuncelleme);
   }, []);
 
   async function lisansEtkinlestir() {
@@ -223,6 +229,25 @@ export function UygulamaVeLisansPaneli() {
     bildir('Uygulama bağlantı ayarları sıfırlandı.');
   }
 
+  async function guncellemeDenetle() {
+    const kopru = masaustuKoprusuAl();
+    if (!kopru?.guncellemeDenetle) return;
+    setMesgul(true);
+    try {
+      const yeni = await kopru.guncellemeDenetle();
+      setGuncelleme(yeni);
+      if (yeni.durum === 'yeni-surum-var') {
+        bildir(`Yeni sürüm bulundu: v${yeni.yeniSurum ?? ''}`);
+      } else if (yeni.durum === 'guncel') {
+        bildir('Uygulama güncel.');
+      } else if (yeni.hata) {
+        bildir(yeni.hata, 'hata');
+      }
+    } finally {
+      setMesgul(false);
+    }
+  }
+
   return (
     <Yuzey
       baslik={<span className="gorselli-alt-baslik"><NesneGorseli ad="durum-kilit" />Uygulama kapısı, abonelik lisansı ve cihaz bağlantısı</span>}
@@ -262,6 +287,18 @@ export function UygulamaVeLisansPaneli() {
           <p className={lisans.suresiDoldu ? 'kirmizi-yazi' : ''}>{lisans.mesaj}</p>
         )}
       </div>
+
+      {guncelleme && (
+        <Kume baslik="Masaüstü Otomatik Güncelleme" className="ayar-alt-form">
+          <p>
+            Güncelleme durumu: <strong>{guncelleme.durum === 'yeni-surum-var' ? `Yeni sürüm var (v${guncelleme.yeniSurum})` : guncelleme.durum === 'indiriliyor' ? `İndiriliyor (%${guncelleme.indirilenYuzde})` : guncelleme.durum === 'indirildi' ? 'İndirildi, kuruluma hazır' : guncelleme.durum === 'denetleniyor' ? 'Kontrol ediliyor...' : 'Güncel'}</strong>
+            {guncelleme.sonYedekDosyasi ? ` · Son yedek: ${guncelleme.sonYedekDosyasi}` : ''}
+          </p>
+          <DugmeGrubu>
+            <Dugme disabled={mesgul} onClick={() => void guncellemeDenetle()}>Güncellemeleri kontrol et</Dugme>
+          </DugmeGrubu>
+        </Kume>
+      )}
 
       <Kume baslik="Lisans anahtarı" className="ayar-alt-form">
         {/* Lisans süresi dolunca sunucu bütün yazma isteklerini reddeder (lisans.ts); tek mağazada risktir. */}
