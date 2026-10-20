@@ -234,13 +234,13 @@ export function Kasa() {
         </div>
         {hareketAcik && (
           <Yuzey className="kasa-hareket-formu" onSubmit={kaydet} baslik="Kasa hareketi" sag={<span className="rozet notr">Bugün · {bugun()}</span>}>
-            <p className="aciklama">
-              Açılış ve gerekçeli düzeltme kaydedin. İşletme gelir ve giderleri <a href="#/giderler">Gelir ve giderler</a> ekranındadır.
-            </p>
             <Kume pasif={mesgul || !hesaplar.veri || !!hesaplar.hata}>
-              <FormIzgarasi sutun={1}>
+              <FormIzgarasi sutun={2}>
                 <Alan etiket="Tür">
                   <Secim secenekler={turSecenekleri} value={f.tur} onChange={e => setF({ ...f, tur: e.target.value as KasaGirdisi['tur'] })} />
+                </Alan>
+                <Alan etiket="Birim">
+                  <Secim secenekler={birimSecenekleri} value={f.birim} onChange={e => setF({ ...f, birim: e.target.value as BirimKod })} />
                 </Alan>
                 <Alan etiket="Hesap">
                   <Secim
@@ -250,22 +250,19 @@ export function Kasa() {
                     value={f.hesap}
                     onChange={e => {
                       const h = hesaplar.veri?.find(h => h.id === e.target.value);
-                      setF({ ...f, hesap: e.target.value, birim: h?.birimler.includes(f.birim as any) ? f.birim : h?.birimler[0] ?? 'TRY', miktar: '' });
+                      setF({ ...f, hesap: e.target.value, birim: h?.birimler.some(b => b === f.birim) ? f.birim : h?.birimler[0] ?? 'TRY', miktar: '' });
                     }}
                   />
-                </Alan>
-                <Alan etiket="Birim">
-                  <Secim secenekler={birimSecenekleri} value={f.birim} onChange={e => setF({ ...f, birim: e.target.value as BirimKod })} />
                 </Alan>
                 <Alan etiket="Miktar" ipucu={f.tur === 'duzeltme' ? 'Eksiltmek için başına − yazın' : undefined}>
                   <Girdi sayisal="ondalik" required value={f.miktar} onChange={e => setF({ ...f, miktar: e.target.value })} />
                 </Alan>
-                <Alan etiket="Açıklama">
+                <Alan etiket="Açıklama" genis>
                   <Girdi required maxLength={500} value={f.aciklama} onChange={e => setF({ ...f, aciklama: e.target.value })} placeholder="Örn. ilk açılış, sayım farkı gerekçesi" />
                 </Alan>
               </FormIzgarasi>
               <DugmeGrubu hiza="yay">
-                <span className="aciklama">Yeni hareket bugünün defterine yazılır.</span>
+                <span className="aciklama">Açılış ve düzeltme bugüne yazılır · <a href="#/giderler">Gelir / giderler</a></span>
                 <Dugme type="submit" tur="birincil">{mesgul ? 'Kaydediliyor…' : 'Hareketi kaydet'}</Dugme>
               </DugmeGrubu>
             </Kume>

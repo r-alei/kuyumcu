@@ -33,10 +33,12 @@ export function Muhasebe() {
       <a href="#/kasa" className="muhasebe-ozet-karti"><RenkliSimge ad="kasa" ton="yesil" /><span>Bugünün nakit bakiyesi</span><strong>{gunOzeti ? tlYaz(gunOzeti.tarihSonuKasa.TRY ?? '0') : '—'}</strong><small>Banka {gunOzeti ? tlYaz(gunOzeti.tarihSonuBanka.TRY ?? '0') : '—'}</small></a>
       <a href="#/fisler" className="muhasebe-ozet-karti"><RenkliSimge ad="fisler" ton="mor" /><span>Bugünün net satışı</span><strong>{gunOzeti ? tlYaz(gunOzeti.satisToplam) : '—'}</strong><small>{gunOzeti ? `${gunOzeti.fisAdedi} işlem fişi` : 'Özet yükleniyor…'}</small></a>
     </div>
-    <div className="muhasebe-hizli-islemler">{oncelik.map(id => { const s = MUHASEBE_MENU.find(s => s.id === id)!; return <a key={s.id} href={`#/${s.id}`}><SayfaGorseli sayfa={s.id} className="muhasebe-bolum-gorseli" /><div><strong>{s.ad}</strong><p>{s.id === 'cariler' ? 'Kişiyi seçin, tahsilatı borcuna dağıtın ve kalanını görün.' : s.id === 'kasa' ? 'Hesap hareketlerini inceleyin, ana kasayı sayın.' : 'Kaydedilmiş satışları ve diğer işlemleri bulun.'}</p></div><Simge ad="ok" /></a>; })}</div>
-    <div className="muhasebe-liste muhasebe-moduller">{MUHASEBE_MENU.filter(s => !oncelik.includes(s.id)).map(s => <a key={s.id} href={`#/${s.id}`}>
-      <SayfaGorseli sayfa={s.id} className="muhasebe-bolum-gorseli" /><div><strong>{s.ad}</strong><p>{s.aciklama}</p></div><Simge ad="ok" />
-    </a>)}</div>
+    <div className="muhasebe-modul-grubu">
+      <div className="muhasebe-hizli-islemler">{oncelik.map(id => { const s = MUHASEBE_MENU.find(s => s.id === id)!; return <a key={s.id} href={`#/${s.id}`}><SayfaGorseli sayfa={s.id} className="muhasebe-bolum-gorseli" /><div><strong>{s.ad}</strong><p>{s.id === 'cariler' ? 'Kişiyi seçin, tahsilatı borcuna dağıtın ve kalanını görün.' : s.id === 'kasa' ? 'Hesap hareketlerini inceleyin, ana kasayı sayın.' : 'Kaydedilmiş satışları ve diğer işlemleri bulun.'}</p></div><Simge ad="ok" /></a>; })}</div>
+      <div className="muhasebe-liste muhasebe-moduller">{MUHASEBE_MENU.filter(s => !oncelik.includes(s.id)).map(s => <a key={s.id} href={`#/${s.id}`}>
+        <SayfaGorseli sayfa={s.id} className="muhasebe-bolum-gorseli" /><div><strong>{s.ad}</strong><p>{s.aciklama}</p></div><Simge ad="ok" />
+      </a>)}</div>
+    </div>
   </div>;
 }
 

@@ -71,26 +71,28 @@
 }
 /* Telefon: işlem kurları tablosu yana kaymaz; her kalem bir kart, alış/satış yan yana. */
 @media (max-width: 600px) {
-  .kur-durum-bandi { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .kur-piyasa-tablosu { min-width: 0; table-layout: auto; }
+  .kur-durum-bandi { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 12px 14px; }
+  .kur-saglik-ozeti { grid-column: 1 / -1; padding-top: 8px; border-top: 1px solid var(--cizgi); }
+  .kur-piyasa-tablosu { min-width: 0; table-layout: auto; font-variant-numeric: tabular-nums; }
   .kur-piyasa-tablosu > thead { position: static; display: block; width: auto; height: auto; clip-path: none; white-space: normal; }
-  .kur-piyasa-tablosu > thead > tr { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 12px; background: var(--gumus); }
+  .kur-piyasa-tablosu > thead > tr { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 14px; background: var(--gumus); }
   .kur-piyasa-tablosu > thead th { height: auto; padding: 0; background: none; }
   .kur-piyasa-tablosu > thead th:nth-child(n+4) { display: none; }
-  .kur-piyasa-tablosu > thead th button { min-height: 40px; }
-  .kur-piyasa-tablosu > tbody > tr { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px; border-bottom: 0; }
+  .kur-piyasa-tablosu > thead th button { min-height: 36px; font-weight: 600; }
+  .kur-piyasa-tablosu > tbody > tr { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px 14px; border-bottom: 0; }
   .kur-piyasa-tablosu > tbody > tr + tr { border-top: 1px solid var(--cizgi); }
   .kur-piyasa-tablosu > tbody > tr + tr > td { border-top: 0; }
-  .kur-piyasa-tablosu > tbody > tr > td, .kur-piyasa-tablosu > tbody .kur-sayisal { height: auto; padding: 0; text-align: left; }
+  .kur-piyasa-tablosu > tbody > tr > td, .kur-piyasa-tablosu > tbody .kur-sayisal { height: auto; padding: 0; text-align: left; font-variant-numeric: tabular-nums; }
   .kur-piyasa-tablosu > tbody > tr > td:first-child, .kur-piyasa-tablosu .kur-degisim, .kur-piyasa-tablosu .kur-kaynak-hucre { grid-column: 1 / -1; }
-  .kur-piyasa-tablosu .kur-satis { background: none; }
+  .kur-piyasa-tablosu .kur-fiyat { font-size: 16px; font-weight: 650; }
+  .kur-piyasa-tablosu .kur-satis { background: none; color: var(--altin-koyu); }
   .kur-piyasa-tablosu > tbody > tr.kur-satir-uyari { box-shadow: inset 3px 0 var(--kirmizi); }
   .kur-piyasa-tablosu .kur-satir-uyari > td:first-child { box-shadow: none; }
-  .kur-piyasa-tablosu > tbody > tr > td[data-etiket]::before { margin-bottom: 4px; font-size: 11px; letter-spacing: 0; }
-  .kur-piyasa-tablosu > tbody > tr > td.kur-degisim { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
-  .kur-piyasa-tablosu > tbody > tr > td.kur-degisim[data-etiket]::before { margin: 0; }
+  .kur-piyasa-tablosu > tbody > tr > td[data-etiket]::before { margin-bottom: 3px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+  .kur-piyasa-tablosu > tbody > tr > td.kur-degisim { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 12px; font-weight: 600; }
+  .kur-piyasa-tablosu > tbody > tr > td.kur-degisim[data-etiket]::before { margin: 0; font-weight: 500; text-transform: none; }
   .kur-piyasa-tablosu .kur-degisim small { margin-top: 0; }
-  .kur-piyasa-tablosu input { width: 100%; min-height: 44px; font-size: 16px; }
+  .kur-piyasa-tablosu input { width: 100%; min-height: 42px; font-size: 15px; font-variant-numeric: tabular-nums; }
   .kur-kalem, .kur-kaynak-hucre { min-width: 0; }
   .kur-piyasa-tablosu tbody td.kur-kaynak-hucre { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   .kur-kaynak-hucre .kur-durum-etiketi { margin-bottom: 0; }

@@ -1,5 +1,5 @@
 /* Kurlar sayfasındaki Bingöl canlı tablosu. Üst kur bandı cerceve.css içindedir. */
-.sayfa-kurlar:has(.bingol-piyasasi) { max-width: none; padding: 20px 28px 36px; }
+.sayfa-kurlar:has(.bingol-piyasasi) { max-width: none; padding: 16px 24px 32px; }
 .bingol-piyasasi { container-type: inline-size; }
 /* Kur ekranına özel doygun piyasa renkleri; genel başarı/hata paleti değişmez. */
 .bingol-araclar { margin-bottom: 12px; }
@@ -33,15 +33,17 @@
 .bingol-duyuru { margin-top: 18px; color: var(--soluk); font-size: 12px; }
 .bingol-duyuru p { white-space: pre-line; }
 .bingol-duyuru summary { cursor: pointer; font-size: 11px; }
-@media (prefers-reduced-motion: reduce) { .canli-fiyat.fiyat-artis, .canli-fiyat.fiyat-azalis, .bingol-tek-tablo td strong.fiyat-artis, .bingol-tek-tablo td strong.fiyat-azalis { animation: none; } }
-@media (max-height: 740px) and (min-width: 961px) { .sayfa-kurlar:has(.bingol-piyasasi) { padding-block: 12px; } .bingol-tek-tablo .bingol-grup-basliklari th:not(.bingol-aralik) { padding-block: 10px; } }
-@media (max-width: 960px) { .sayfa-kurlar:has(.bingol-piyasasi) { padding: 20px 16px 40px; } }
+@media (max-width: 960px) {
+  .sayfa-kurlar:has(.bingol-piyasasi) { padding: 14px 12px 28px; }
+  .bingol-tek-tablo { padding: 8px 12px 12px; border-radius: 12px; }
+}
 /* Telefon: tek blok (kalem · alış · satış) ve ekrana sığan yazı; sayfa yana taşmaz. */
 @media (max-width: 600px) {
-  .bingol-tek-tablo { padding: 4px 6px 8px; }
-  .bingol-tek-tablo .bingol-kalem { padding-left: 6px; padding-right: 4px; }
-  .bingol-tek-tablo th, .bingol-tek-tablo td { padding-block: 10px; }
-  .bingol-tek-tablo tbody th { font-size: 15px; overflow-wrap: anywhere; }
-  .bingol-tek-tablo td strong { font-size: 16px; }
+  .sayfa-kurlar:has(.bingol-piyasasi) { padding: 8px 10px 24px; }
+  .bingol-tek-tablo { padding: 4px 8px 8px; border-radius: 12px; }
+  .bingol-tek-tablo .bingol-kalem { padding-left: 8px; padding-right: 6px; }
+  .bingol-tek-tablo th, .bingol-tek-tablo td { padding: 10px 6px; font-variant-numeric: tabular-nums; }
+  .bingol-tek-tablo tbody th { height: 44px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+  .bingol-tek-tablo td strong { font-size: 15.5px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
   .bingol-araclar > button { flex: 1 1 auto; }
 }

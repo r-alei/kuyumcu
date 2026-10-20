@@ -93,7 +93,7 @@
 .urun-ozet-olculeri dd { margin: 5px 0 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .urun-ozet-barkod { grid-column: 1 / -1; }
 .urun-ozet-barkod dd { font-size: 12px; font-weight: 400; }
-.urun-ozet-fiyati { padding: 16px; border-radius: 8px; background: var(--kart); }
+.urun-ozet-fiyati { padding: 16px; border-radius: 8px; background: var(--gumus); }
 .urun-ozet-fiyati > strong { display: block; margin: 8px 0; font-size: 24px; letter-spacing: -.5px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .urun-ozet-fiyati small { display: block; color: var(--soluk); font-size: 11px; line-height: 1.6; }
 .urun-ozet-fiyati small.kirmizi-yazi { color: var(--kirmizi); }
@@ -130,11 +130,11 @@
 }
 @media (max-width: 600px) {
   /* Arama her zaman görünür; filtreler "Filtreler" düğmesiyle açılır ve tek sütuna iner. */
-  .urun-listesi.panel { padding: 14px; }
+  .urun-listesi.panel { padding: 12px; }
   .urun-arama-satiri { flex: none; }
   .urun-filtre-dugmesi { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; min-height: var(--alan-yukseklik); padding-inline: 12px; }
   .urun-filtreleri { display: none; }
-  .urun-filtreleri.acik { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .urun-filtreleri.acik { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .urun-filtreleri > .alan { min-width: 0; }
   .urun-filtreleri > button { justify-self: start; min-height: 40px; }
   .urun-listesi .sekmeler .kit-sekme-listesi > button { flex: 1 1 auto; min-height: 40px; }
@@ -150,9 +150,8 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
       "secim kimlik islem"
-      "secim olcu olcu"
-      "secim fiyat fiyat";
-    align-items: center; gap: 6px 10px;
+      "secim olcu fiyat";
+    align-items: center; gap: 6px 10px; padding: 12px 4px;
   }
   .urun-listesi-etiket .tablo > tbody > tr {
     grid-template-areas:
@@ -160,25 +159,34 @@
       "secim olcu olcu";
   }
   .urun-listesi .tablo > tbody > tr > td { height: auto; padding: 0; }
-  .urun-listesi .urun-secim { grid-area: secim; align-self: start; padding-top: 11px; }
+  .urun-listesi .urun-secim { grid-area: secim; align-self: start; padding-top: 8px; }
   .urun-listesi .tablo input[type='checkbox'] { width: 22px; height: 22px; }
   .urun-listesi .urun-kimlik-hucresi { grid-area: kimlik; min-width: 0; }
   .urun-kimlik-metin > strong { white-space: normal; overflow-wrap: anywhere; }
-  .urun-listesi .urun-olcu { grid-area: olcu; white-space: normal; }
+  .urun-listesi .urun-olcu { grid-area: olcu; color: var(--soluk); font-size: 12.5px; white-space: normal; }
   .urun-listesi .urun-olcu small { display: inline; margin: 0 0 0 8px; }
-  .urun-listesi .urun-fiyat { grid-area: fiyat; text-align: left; min-width: 0; white-space: normal; }
+  .urun-listesi .urun-fiyat { grid-area: fiyat; text-align: right; font-size: 15px; font-weight: 700; min-width: 0; white-space: normal; }
   .urun-listesi .urun-islemler { grid-area: islem; display: flex; justify-content: flex-end; }
-  .urun-alt-bilgi { flex-wrap: wrap; gap: 0 10px; }
+  .urun-alt-bilgi { flex-wrap: wrap; gap: 2px 10px; }
   .urun-sayfalama > span { flex-basis: 100%; }
   .urun-sayfalama > .dugmeler { width: 100%; }
   .urun-sayfalama > .dugmeler > button { flex: 1 1 0; min-height: var(--alan-yukseklik); }
 
   .urun-aktarim .dugmeler > button { flex: 1 1 auto; }
-  .etiket-hazirlik { padding: 16px; }
+  .etiket-hazirlik { padding: 14px; }
+  .etiket-bos .sayfa-gorseli { width: 112px; height: 112px; }
 
-  .urun-form-alanlari, .urun-form-ozeti { padding: 18px; }
-  .urun-form-ozeti { grid-template-columns: minmax(0, 1fr); }
-  .urun-form-islemleri { padding: 16px 18px; }
+  /* Ürün ekle: kısa alanlar (Ayar + Gram, Grup + Barkod vb.) 2 sütunda yan yana; sonsuz kaydırma önlenir */
+  .urun-form-duzeni { gap: 12px; }
+  .urun-form-alanlari { gap: 12px; padding: 14px; }
+  .urun-form-alanlari .kume-basligi { margin-bottom: 10px; padding-bottom: 6px; font-size: 13px; }
+  .urun-form-alanlari .kit-form-izgarasi { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+  .urun-form-alanlari .kit-form-izgarasi > .alan-genis { grid-column: 1 / -1; }
+  .urun-form-ozeti { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; }
+  .urun-ozet-olculeri { gap: 10px 12px; margin: 4px 0; }
+  .urun-ozet-fiyati { padding: 12px; }
+  .urun-ozet-fiyati > strong { margin: 4px 0; font-size: 20px; }
+  .urun-form-islemleri { margin-top: 12px; padding: 12px 14px; }
   .urun-form-islemleri > .dugmeler { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
   .urun-form-islemleri > .dugmeler button { width: 100%; min-height: var(--alan-yukseklik); }
   .urun-kayit-sonucu { justify-content: space-between; width: 100%; }

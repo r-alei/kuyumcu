@@ -170,13 +170,13 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
               <button type="button" className="tema-dugmesi yan-tema-dugmesi" aria-label={koyuTema ? 'Açık temaya geç' : 'Koyu temaya geç'} title={koyuTema ? 'Açık tema (Qonto)' : 'Koyu tema (Linear)'} onClick={() => setKoyuTema(t => !t)}><Simge ad={koyuTema ? 'gunes' : 'ay'} /></button>
             </div>
             {muhasebeYetkisi && <div className="calisma-secimi" role="navigation" aria-label="Çalışma alanı">
-              <a href="#/tezgah" className={!muhasebe ? 'secili' : ''} aria-current={!muhasebe ? 'true' : undefined}>Mağaza</a>
-              <a href="#/muhasebe" className={muhasebe ? 'secili' : ''} aria-current={muhasebe ? 'true' : undefined}>Muhasebe</a>
+              <a href="#/tezgah" className={!muhasebe ? 'secili' : ''} aria-current={!muhasebe ? 'true' : undefined} onClick={() => setMenuAcik(false)}>Mağaza</a>
+              <a href="#/muhasebe" className={muhasebe ? 'secili' : ''} aria-current={muhasebe ? 'true' : undefined} onClick={() => setMenuAcik(false)}>Muhasebe</a>
             </div>}
             <div className="menu-listesi">
               {menu.map((s) => (
                 <div className="menu-ogesi" key={s.id}>
-                  <a href={`#/${s.id}`} className={s.id === etkinSayfa ? 'aktif' : ''} aria-current={s.id === etkinSayfa ? 'page' : undefined}>
+                  <a href={`#/${s.id}`} className={s.id === etkinSayfa ? 'aktif' : ''} aria-current={s.id === etkinSayfa ? 'page' : undefined} onClick={() => setMenuAcik(false)}>
                     <span className="menu-simge-kutu"><Simge ad={s.simge} /></span>
                     <span className="menu-metin">
                       <span className="menu-ad">{s.ad}</span>
@@ -186,7 +186,7 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
                 </div>
               ))}
             </div>
-            {gorunen.some(s => s.id === 'ayarlar') && <div className="menu-ogesi menu-ayarlar"><a href="#/ayarlar" className={etkinSayfa === 'ayarlar' ? 'aktif' : ''} aria-current={etkinSayfa === 'ayarlar' ? 'page' : undefined}><span className="menu-simge-kutu"><Simge ad="ayarlar" /></span><span className="menu-metin"><span className="menu-ad">Ayarlar</span><small className="menu-aciklama">Dükkân, milyem ve cihazlar</small></span></a></div>}
+            {gorunen.some(s => s.id === 'ayarlar') && <div className="menu-ogesi menu-ayarlar"><a href="#/ayarlar" className={etkinSayfa === 'ayarlar' ? 'aktif' : ''} aria-current={etkinSayfa === 'ayarlar' ? 'page' : undefined} onClick={() => setMenuAcik(false)}><span className="menu-simge-kutu"><Simge ad="ayarlar" /></span><span className="menu-metin"><span className="menu-ad">Ayarlar</span><small className="menu-aciklama">Dükkân, milyem ve cihazlar</small></span></a></div>}
             <div className="yan-alt"><div className="yan-durum-satiri"><span className={`nokta ${baglanti ? 'yesil' : 'kirmizi'}`} />{baglanti ? 'Mağazaya bağlı' : 'Bağlantı kesildi'}</div><small>{kullanici ? `${kullanici.ad} · ${ROLLER[kullanici.rol]}` : 'Yerel çalışma alanı'}</small>{kullanici && <button disabled={satisTaslagi.isleniyor||!!satisTaslagi.taslak.bekleyenSatis} title={satisTaslagi.taslak.bekleyenSatis?'Önce Tezgâh ekranında satış sonucunu kontrol edin.':undefined} onClick={()=>void cikis()}>Oturumu kapat</button>}</div>
           </nav>
           <div className="icerik">
@@ -198,6 +198,32 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
               </SayfaGorselBaglam.Provider>
             </main>
           </div>
+          <nav className="mobil-alt-bar" aria-label="Hızlı gezinme">
+            <a href="#/tezgah" className={`alt-bar-oge${!menuAcik && etkinSayfa === 'tezgah' ? ' aktif' : ''}`} aria-current={etkinSayfa === 'tezgah' ? 'page' : undefined} onClick={() => setMenuAcik(false)}>
+              <Simge ad="tezgah" />
+              <span>Tezgâh</span>
+            </a>
+            {gorunen.some(s => s.id === 'urunler') && (
+              <a href="#/urunler" className={`alt-bar-oge${!menuAcik && urunSayfasi ? ' aktif' : ''}`} aria-current={urunSayfasi ? 'page' : undefined} onClick={() => setMenuAcik(false)}>
+                <Simge ad="urunler" />
+                <span>Ürünler</span>
+              </a>
+            )}
+            <a href="#/kurlar" className={`alt-bar-oge${!menuAcik && etkinSayfa === 'kurlar' ? ' aktif' : ''}`} aria-current={etkinSayfa === 'kurlar' ? 'page' : undefined} onClick={() => setMenuAcik(false)}>
+              <Simge ad="kurlar" />
+              <span>Kurlar</span>
+            </a>
+            {muhasebeYetkisi && (
+              <a href="#/muhasebe" className={`alt-bar-oge${!menuAcik && muhasebe ? ' aktif' : ''}`} aria-current={muhasebe ? 'page' : undefined} onClick={() => setMenuAcik(false)}>
+                <Simge ad="genel" />
+                <span>Muhasebe</span>
+              </a>
+            )}
+            <button type="button" className={`alt-bar-oge${menuAcik ? ' aktif' : ''}`} aria-controls="ana-menu" aria-expanded={menuAcik} onClick={() => setMenuAcik(a => !a)}>
+              <Simge ad={menuAcik ? 'kapat' : 'menu'} />
+              <span>Menü</span>
+            </button>
+          </nav>
         </div>
       </DurumBaglam.Provider>
     </BildirimSaglayici>

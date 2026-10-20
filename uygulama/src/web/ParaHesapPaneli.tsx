@@ -56,10 +56,8 @@ export function ParaHesapPaneli({ surum, onDegisti }: { surum: number; onDegisti
         </div>
       }
     >
-      <p className="aciklama">Nakit kasalarınızı ve banka hesaplarınızı ayrı izleyin. Aynı para biriminde hesaplar arası transfer yapabilirsiniz.</p>
       <details className="hesap-transfer" open={transferAcik} onToggle={e => setTransferAcik((e.currentTarget as HTMLDetailsElement).open)}>
         <summary>Hesaplar arasında transfer</summary>
-        <p className="aciklama">Aynı para birimi kaynaktan düşer, hedefe eklenir. Gelir ve gider değildir; kur dönüşümü yapılmaz.</p>
         <form onSubmit={transferKaydet}>
           <Kume pasif={mesgul}>
             <FormIzgarasi sutun={3}>
@@ -85,43 +83,13 @@ export function ParaHesapPaneli({ surum, onDegisti }: { surum: number; onDegisti
                 <Girdi required maxLength={500} value={t.aciklama} onChange={e => setT({ ...t, aciklama: e.target.value })} />
               </Alan>
             </FormIzgarasi>
-            <DugmeGrubu>
+            <DugmeGrubu hiza="yay">
+              <span className="aciklama">Aynı para birimi kaynaktan düşer, hedefe eklenir.</span>
               <Dugme type="submit" tur="birincil">Transferi kaydet</Dugme>
             </DugmeGrubu>
           </Kume>
         </form>
       </details>
-      {veri.hata
-        ? <Uyari eylem={<Dugme onClick={veri.yenile}>Tekrar dene</Dugme>}>{veri.hata}</Uyari>
-        : veri.veri === null ? <p className="aciklama" role="status">Hesaplar yükleniyor…</p>
-        : !veri.veri.length ? <p className="aciklama">Henüz para hesabı yok.</p> : null}
-      <div className="hesap-kartlari">
-        {(veri.veri ?? []).map(h => (
-          <article key={h.id} className={`hesap-karti${h.aktif ? '' : ' hesap-kapali'}`}>
-            <div className="hesap-karti-ust">
-              <RenkliSimge ad={h.tur === 'kasa' ? 'kasa' : 'banka'} ton={h.tur === 'kasa' ? 'altin' : 'mavi'} />
-              <span className="rozet notr">{h.aktif ? 'Etkin' : 'Kapalı'}</span>
-            </div>
-            <h3>{h.ad}</h3>
-            <p className="aciklama">{h.tur === 'kasa' ? 'Nakit kasası' : 'Banka hesabı'}</p>
-            <div className="hesap-bakiyeleri">
-              {h.birimler.map(b => <div key={b}><span>{b === 'TRY' ? 'TL' : b}</span><strong>{miktarYaz(b, h.bakiye[b] ?? '0')}</strong></div>)}
-            </div>
-            <footer>
-              <small>{h.negatifIzin ? 'Negatif bakiye izinli' : 'Yetersiz bakiyede işlem durdurulur'}</small>
-              {yonetici && (
-                <Dugme
-                  tur="simge"
-                  simge="duzenle"
-                  etiket={`${h.ad} hesabını düzenle`}
-                  onClick={() => setF({ id: h.id, ad: h.ad, tur: h.tur, birimler: h.birimler, negatifIzin: h.negatifIzin, aktif: h.aktif })}
-                />
-              )}
-            </footer>
-          </article>
-        ))}
-      </div>
-
       {f && (
         <form onSubmit={hesapKaydet}>
           <Kume pasif={mesgul} baslik={f.id ? 'Hesap düzenle' : 'Yeni hesap'}>
@@ -173,6 +141,36 @@ export function ParaHesapPaneli({ surum, onDegisti }: { surum: number; onDegisti
           </Kume>
         </form>
       )}
+      {veri.hata
+        ? <Uyari eylem={<Dugme onClick={veri.yenile}>Tekrar dene</Dugme>}>{veri.hata}</Uyari>
+        : veri.veri === null ? <p className="aciklama" role="status">Hesaplar yükleniyor…</p>
+        : !veri.veri.length ? <p className="aciklama">Henüz para hesabı yok.</p> : null}
+      <div className="hesap-kartlari">
+        {(veri.veri ?? []).map(h => (
+          <article key={h.id} className={`hesap-karti${h.aktif ? '' : ' hesap-kapali'}`}>
+            <div className="hesap-karti-ust">
+              <RenkliSimge ad={h.tur === 'kasa' ? 'kasa' : 'banka'} ton={h.tur === 'kasa' ? 'altin' : 'mavi'} />
+              <span className="rozet notr">{h.aktif ? 'Etkin' : 'Kapalı'}</span>
+            </div>
+            <h3>{h.ad}</h3>
+            <p className="aciklama">{h.tur === 'kasa' ? 'Nakit kasası' : 'Banka hesabı'}</p>
+            <div className="hesap-bakiyeleri">
+              {h.birimler.map(b => <div key={b}><span>{b === 'TRY' ? 'TL' : b}</span><strong>{miktarYaz(b, h.bakiye[b] ?? '0')}</strong></div>)}
+            </div>
+            <footer>
+              <small>{h.negatifIzin ? 'Negatif bakiye izinli' : 'Yetersiz bakiyede işlem durdurulur'}</small>
+              {yonetici && (
+                <Dugme
+                  tur="simge"
+                  simge="duzenle"
+                  etiket={`${h.ad} hesabını düzenle`}
+                  onClick={() => setF({ id: h.id, ad: h.ad, tur: h.tur, birimler: h.birimler, negatifIzin: h.negatifIzin, aktif: h.aktif })}
+                />
+              )}
+            </footer>
+          </article>
+        ))}
+      </div>
 
     </Yuzey>
   );

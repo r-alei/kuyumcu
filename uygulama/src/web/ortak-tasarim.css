@@ -46,7 +46,9 @@ form > button.birincil, form > .dugmeler { margin-top: 8px; }
 .liste-satir strong { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* --- Filtre / araç şeridi (AracSeridi) ve sayfalama (Kutulu görünüm azaltıldı) */
 .liste-arac-cubugu { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 14px; margin: 0 0 16px; padding: 14px 16px; background: var(--kart); border: 1px solid var(--cizgi); border-radius: var(--yaricap); box-shadow: var(--golge); }
-.liste-arac-cubugu > label { display: flex; flex-direction: column; gap: 6px; color: var(--yazi); font-size: 12px; font-weight: 600; }
+.liste-arac-cubugu > label, .liste-arac-cubugu > .alan { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
+.liste-arac-cubugu > label { color: var(--soluk); font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; }
+.liste-arac-cubugu > label:focus-within { color: var(--altin-koyu); }
 .liste-arac-cubugu input:not([type='checkbox']):not([type='radio']) { width: 172px; }
 .liste-arac-cubugu input[inputmode='numeric'] { width: 120px; }
 .arac-kisa-yollar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
@@ -60,14 +62,15 @@ form > button.birincil, form > .dugmeler { margin-top: 8px; }
 .bolum-rehberi strong { font-size: 13px; font-weight: 650; color: var(--yazi); }
 .bolum-rehberi p { margin: 0; color: var(--soluk); font-size: 12.5px; line-height: 1.45; }
 /* Açılır ek bölümler (Kategorileri düzenle, Sabit gider planları …) */
-.panel details:not(.ek-islem):not(.kalem-fiyat) { margin-top: 18px; }
-.panel details:not(.ek-islem):not(.kalem-fiyat) > summary { display: flex; align-items: center; gap: 10px; padding: 14px 0; list-style: none; color: var(--yazi); font-size: 13.5px; font-weight: 600; cursor: pointer; }
-.panel details:not(.ek-islem):not(.kalem-fiyat) > summary::-webkit-details-marker { display: none; }
-.panel details:not(.ek-islem):not(.kalem-fiyat) > summary::before { content: ''; width: 7px; height: 7px; margin: 0 3px; border-right: 1.6px solid var(--altin-koyu); border-bottom: 1.6px solid var(--altin-koyu); transform: rotate(-45deg); transition: transform .15s; }
-.panel details:not(.ek-islem):not(.kalem-fiyat)[open] > summary::before { transform: rotate(45deg); }
-.panel details:not(.ek-islem):not(.kalem-fiyat)[open] > summary { padding-bottom: 16px; }
-details.ek-islem { margin: 16px 0 0; padding: 14px 16px; border-radius: 10px; background: var(--gumus); }
-details.ek-islem > summary { color: var(--yazi); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.panel details:not(.kalem-fiyat) { margin-top: 14px; padding: 0; border: 0; background: transparent; }
+.panel details:not(.kalem-fiyat) > summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; list-style: none; background: var(--satir-hover); border: 1px solid var(--cizgi); border-radius: 10px; color: var(--yazi); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.panel details:not(.kalem-fiyat) > summary::-webkit-details-marker { display: none; }
+.panel details:not(.kalem-fiyat) > summary::before { content: ''; width: 7px; height: 7px; margin: 0 3px; border-right: 1.6px solid var(--altin-koyu); border-bottom: 1.6px solid var(--altin-koyu); transform: rotate(-45deg); transition: transform .15s; }
+.panel details:not(.kalem-fiyat)[open] > summary::before { transform: rotate(45deg); }
+.panel details:not(.kalem-fiyat)[open] > summary { margin-bottom: 14px; }
+details.ek-islem { margin: 14px 0 0; padding: 0; border: 0; background: transparent; }
+details.ek-islem > summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; list-style: none; background: var(--satir-hover); border: 1px solid var(--cizgi); border-radius: 10px; color: var(--yazi); font-size: 13px; font-weight: 600; cursor: pointer; }
+details.ek-islem > summary::-webkit-details-marker { display: none; }
 details.ek-islem[open] > summary { margin-bottom: 14px; }
 
 /* --- Sekmeler, arama ve rozetler ---------------------------------------------- */
@@ -154,8 +157,16 @@ details.ek-islem[open] > summary { margin-bottom: 14px; }
   .giris-gorseli { width: 200px; height: 180px; margin: 0 auto; }
 }
 @media (max-width: 600px) {
-  .liste-arac-cubugu { flex-direction: column; align-items: stretch; }
-  .liste-arac-cubugu > label { flex: none; }
+  .sayfa-baslik { min-height: 0; margin-bottom: 10px; gap: 8px; flex-wrap: nowrap; }
+  .sayfa-baslik:not(:has(.baslik-sag)) { margin: 0; height: 0; overflow: hidden; }
+  .sayfa-baslik .baslik-kimligi { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .baslik-sag { width: 100%; justify-content: flex-end; margin-left: auto; }
+  .panel { padding: 14px; border: 1px solid var(--cizgi); }
+  .panel-baslik { flex-wrap: nowrap; }
+  .panel .kume, .panel .liste-arac-cubugu, .liste-arac-cubugu.kit-arac-duz, .panel details { padding: 0; border: 0; background: transparent; box-shadow: none; }
+  .panel details > summary { padding: 12px 14px; background: var(--satir-hover); border: 1px solid var(--cizgi); border-radius: 10px; font-weight: 600; }
+  .liste-arac-cubugu { flex-direction: column; align-items: stretch; padding: 12px 14px; }
+  .liste-arac-cubugu > label, .liste-arac-cubugu > .alan { flex: none; flex-direction: column; align-items: stretch; gap: 5px; }
   .arac-kisa-yollar > * { flex: 1 1 auto; }
   .bildirim { left: 12px; right: 12px; bottom: 12px; max-width: none; }
   .giris-paneli { padding: 28px 20px; }

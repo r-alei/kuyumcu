@@ -53,9 +53,6 @@ export function GiderPaneli({ surum, onDegisti }: { surum: number; onDegisti: ()
 
   return (
     <Yuzey baslik="İşletme gelirleri ve giderleri" sag={yonetici && <Dugme onClick={() => setKategori({ id: '', ad: '', tur: 'gider', aktif: true, yeni: true })}>Kategori ekle</Dugme>}>
-      <p className="aciklama">
-        Kayıt bugüne yazılır. Mal alışı masrafını Mal alışı ekranında girin; satış maliyetine dahil olan masraf burada tekrar gider yapılmaz. POS komisyonu yatışta ayrıca kaydedilir.
-      </p>
       {kategoriler.hata && <Uyari>{kategoriler.hata}</Uyari>}
       {kategori && (
         <form onSubmit={kategoriKaydet}>
@@ -78,7 +75,7 @@ export function GiderPaneli({ surum, onDegisti }: { surum: number; onDegisti: ()
         </form>
       )}
       <form onSubmit={kaydet}>
-        <FormIzgarasi sutun={3}>
+        <FormIzgarasi sutun={3} className="gider-form-izgarasi">
           <Alan etiket="Kategori">
             <Secim
               required
@@ -87,16 +84,6 @@ export function GiderPaneli({ surum, onDegisti }: { surum: number; onDegisti: ()
               value={kategoriler.veri?.some(k => k.aktif && k.id === f.kategoriId) ? f.kategoriId : ''}
               onChange={e => setF({ ...f, kategoriId: e.target.value })}
             />
-          </Alan>
-          <Alan etiket="Ödeme / tahakkuk">
-            <Secim
-              value={f.yontem}
-              onChange={e => setF({ ...f, yontem: e.target.value, hesapId: undefined, cariId: '' })}
-              secenekler={[{ deger: 'kasa', ad: 'Kasa · şimdi' }, { deger: 'banka', ad: 'Banka · şimdi' }, { deger: 'cari', ad: 'Vadeli cari · sonra' }]}
-            />
-          </Alan>
-          <Alan etiket="Birim">
-            <Secim secenekler={BIRIM_SECENEKLERI} value={f.birim} onChange={e => setF({ ...f, birim: e.target.value, hesapId: undefined, tlKuru: '' })} />
           </Alan>
           <Alan etiket="Hesap / cari">
             {f.yontem === 'cari' ? (
@@ -111,8 +98,21 @@ export function GiderPaneli({ surum, onDegisti }: { surum: number; onDegisti: ()
               <HesapSecimi tur={f.yontem === 'banka' ? 'banka' : 'kasa'} birim={f.birim} value={f.hesapId} onChange={hesapId => setF({ ...f, hesapId })} />
             )}
           </Alan>
+          <Alan etiket="Ödeme / tahakkuk">
+            <Secim
+              value={f.yontem}
+              onChange={e => setF({ ...f, yontem: e.target.value, hesapId: undefined, cariId: '' })}
+              secenekler={[{ deger: 'kasa', ad: 'Kasa · şimdi' }, { deger: 'banka', ad: 'Banka · şimdi' }, { deger: 'cari', ad: 'Vadeli cari · sonra' }]}
+            />
+          </Alan>
+          <Alan etiket="Birim">
+            <Secim secenekler={BIRIM_SECENEKLERI} value={f.birim} onChange={e => setF({ ...f, birim: e.target.value, hesapId: undefined, tlKuru: '' })} />
+          </Alan>
           <Alan etiket="Tutar">
             <Girdi sayisal="ondalik" required value={f.miktar} onChange={e => setF({ ...f, miktar: e.target.value })} />
+          </Alan>
+          <Alan etiket="Belge tarihi">
+            <Girdi required type="date" max={bugun()} value={f.belgeTarihi} onChange={e => setF({ ...f, belgeTarihi: e.target.value })} />
           </Alan>
           {f.birim !== 'TRY' && (
             <Alan etiket="Belge TL kuru (boşsa güncel kur)">
@@ -122,17 +122,15 @@ export function GiderPaneli({ surum, onDegisti }: { surum: number; onDegisti: ()
           <Alan etiket="Belge no / referans">
             <Girdi maxLength={100} value={f.belgeNo} onChange={e => setF({ ...f, belgeNo: e.target.value })} />
           </Alan>
-          <Alan etiket="Belge tarihi">
-            <Girdi required type="date" max={bugun()} value={f.belgeTarihi} onChange={e => setF({ ...f, belgeTarihi: e.target.value })} />
-          </Alan>
           <Alan etiket="Açıklama">
             <Girdi required maxLength={500} value={f.aciklama} onChange={e => setF({ ...f, aciklama: e.target.value })} />
           </Alan>
         </FormIzgarasi>
         {f.yontem === 'cari' && (
-          <p className="aciklama">Gider borcu / gelir alacağı bu cariye yazılır. Sonraki Al/Ver ödemesi gideri veya geliri ikinci kez oluşturmaz.</p>
+          <p className="aciklama">Gider borcu / gelir alacağı bu cariye yazılır; sonraki Al/Ver ödemesi ikinci kez gider/gelir oluşturmaz.</p>
         )}
-        <DugmeGrubu>
+        <DugmeGrubu hiza="yay">
+          <span className="aciklama">Kayıt bugüne işlenir; mal alışı masrafı Mal alışı ekranından girilir.</span>
           <Dugme type="submit" tur="birincil" disabled={mesgul}>Kaydı kesinleştir</Dugme>
         </DugmeGrubu>
       </form>

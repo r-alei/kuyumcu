@@ -1,7 +1,7 @@
 ---
 baslik: Arayüz Kiti ve Esnaf Odaklı Sadeleştirme
 kategori: Arayüz
-durum: Tamamlandı — Linear + Qonto Tasarım Dili, Açık/Koyu Tema, Mobil 3'lü Kur Kartı ve Muhasebe Sadeleştirmesi (20 Ekim 2026)
+durum: Tamamlandı — Linear + Qonto Native Mobil Uygulama Mimarisi (Alt Sekme Çubuğu, Bottom Sheet Menü, Sıfır Kaydırma Muhasebe) (20 Ekim 2026)
 guncelleme: 2026-10-20
 etiketler:
   - arayuz
@@ -33,24 +33,23 @@ Kullanıcı 18 Ekim 2026'da projeyi "derli toplu değil, minik yamalarla dolu, T
 | `Pencere` | Yerel `<dialog>`; Escape yalnız kapatır (girdiler korunur), `kilitli`, 600 altında tam ekran |
 | `Kume`, `Uyari` | Sınırsız fieldset, uyarı kutusu |
 
-## CSS ve Tasarım Sistemi (Linear + Qonto)
+## CSS ve Native Mobil Uygulama Mimarisi (Linear + Qonto)
 - **Qonto (Açık Tema, varsayılan):** Ferah `#f4f6f9` çalışma zemini, saf beyaz `#ffffff` kartlar, ince `#e2e8f0` kenarlıklar, net tipografik hiyerarşi ve tabular rakamlar.
 - **Linear (Premium Koyu Tema, `:root[data-tema='koyu']`):** Üst çubuk ve yan menüdeki güneş/ay düğmesiyle anında geçiş (`localStorage: kuyumcu_tema`). Derin `#0b0f17` zemin, `#111827` yüzeyler, ince `#1f2937` kenarlıklar ve sıcak altın (`#fbbf24`) vurgular.
 - **Katman sırası:** `temel → ortak → sayfa` (`arayuz.css`); sayfa CSS'i en son kazanır.
-- **Form Hiyerarşisi (`temel.css` + `kit/Alan.tsx`):** Her etiket (`12.5px`, `font-weight: 600`, koyu metin) girdinin tam üstünde dikey hizalıdır; açıklama/ipucu metni girdinin altında ayrı satırda durur. Etiketler asla input yanında bilgi metni gibi sıkışmaz.
+- **Qonto Mikro-Başlıklı Form Alanları (`temel.css` + `kit/Alan.tsx`):** Her etiket (`11.5px`, `font-weight: 650`, `uppercase`, `letter-spacing: 0.04em`) girdinin tam üstünde net bir mikro-başlık olarak durur; odaklandığında altın vurgusu alır. Etiketler asla bilgi metni (`.aciklama`) gibi görünmez.
 - **Kırılımlar:** Yalnız `max-width: 600 / 960 / 1280`. Renk/ölçü tek kaynağı `degiskenler.css`.
 
-## Telefon Çerçevesi ve Kur Şeridi
-- **Üst Çubuk (`≤960 px`):** `60 px` yükseklik, `44×44 px` kenarlıklı dokunma hedefleri (tema değiştirici + menü çekmecesi düğmesi).
-- **Zengin Mobil Menü Çekmecesi (`App.tsx`, `cerceve.css`):** İki parçalı büyük Mağaza/Muhasebe anahtarı (`44 px`), her menü seçeneğinde `36×36 px` simge kutusu, kalın başlık ve altında ikincil görev açıklaması (`min-height: 54 px` kart görünümü) + görünür **Oturumu kapat** düğmesi.
-- **Ferah 3'lü Mobil Kur Bandı (`≤600 px`, `KurSeridi.tsx`, `cerceve.css`):** Gram Altın, Dolar ve Euro yan yana 3 eşit kartta (`min-height: 68 px`), üstte büyük satış fiyatı, altta alış fiyatı ile sıkışmadan sunulur.
+## Native Mobil Uygulama Kabuğu (`≤960 px` / `≤600 px`)
+- **Sabit Alt Sekme Çubuğu (`nav.mobil-alt-bar`):** iOS/Android native uygulama gibi ekranın altında sabit (`60 px + safe-area`, `backdrop-filter: blur(16px)`), 5 ana sekme: **Tezgâh · Ürünler · Kurlar · Muhasebe · Menü**.
+- **Alttan Açılan 2 Sütunlu Bento Menü (`nav.yan#ana-menu` Bottom Sheet):** Web sitesi tarzı yandan kayan çekmece yerine alttan yukarı kayan (`translateY`), üst tutamaçlı (`::before` grabber pill) ve tüm modülleri 2 sütunlu bento kartlarıyla tek bakışta sunan native bottom sheet. Modal pencereler (`.kit-pencere`) de mobilde alttan açılan bottom sheet olarak çalışır.
+- **Mükerrer Sayfa Başlıklarının Kaldırılması (`ortak-tasarim.css`):** Mobilde üst çubuk zaten ekran adını (`.ust-sayfa`) gösterdiği için sayfa içindeki 48px illüstrasyon ve mükerrer `<h1>` görsel olarak gizlenir (DOM/test erişilebilirliği korunur), yalnızca sağdaki birincil aksiyon düğmesi (`.baslik-sag`) görünür.
+- **Kompakt 3'lü Kur Bandı (`≤600 px`, `KurSeridi.tsx`, `cerceve.css`):** Gram Altın, Dolar ve Euro yan yana 3 kompakt finans kartında (`min-height: 46 px`) alış ve satış fiyatlarıyla sunulur.
 
-## Muhasebe Ekranlarında Kutu Kirliliğinin Kaldırılması ve Aksiyon Önceliği
-- **Gereksiz kutular kaldırıldı:** Gelir/Gider, POS ve Fişler ekranlarının tepesindeki tekrarlayan `.bolum-rehberi` açıklama kutuları kaldırıldı; filtre şeritleri (`AracSeridi duz`) kutusuzlaştırıldı.
-- **Birincil aksiyonlar ekranın üstüne taşındı (kaydırma zorunluluğu bitti):**
-  - **Kasa ve Gün Sonu (`Kasa.tsx`):** "Ana kasa sayımı" formu hesap hareketleri tablosunun üstüne (ilk ekrana) alındı; tarih seçici + Bugün + Yenile mobilde tek satırda toplandı.
-  - **Cariler (`Cariler.tsx`):** Seçili kişide uzun ödeme/borç geçmişi tabloları açılır `<details className="cari-detayli-ozet">` içine alındı; **Tahsilat / ödeme** formu kaydırmadan doğrudan görünür hale getirildi.
-  - **Kasa ve Banka Hesapları (`ParaHesapPaneli.tsx`):** **Hesaplar arası transfer** eylemi panel başlığına birincil düğme ve üst açılır form olarak taşındı.
+## Muhasebe Ekranlarında Sıfır Kaydırma (Above-the-Fold Action)
+- **Gereksiz kutular ve uzun açıklamalar kaldırıldı:** Form üstündeki çok satırlı açıklama paragrafları kaldırıldı veya alt işlem satırına tek satır olarak indi; filtre şeritleri (`AracSeridi duz`) kutusuzlaştırıldı.
+- **Muhasebe Genel Görünümü (`Muhasebe.tsx`):** Üstte 2×2 Qonto metrik kartları, altında 9 dev kart yerine tek bir **Linear native liste grubu** (`min-height: 60 px` ince ayırıcılı satırlar).
+- **Kasa (`Kasa.tsx`), Cariler (`Cariler.tsx`), Gelir/Gider (`GiderPaneli.tsx`), Hesaplar (`ParaHesapPaneli.tsx`):** Kısa form alanları mobilde 2 sütunlu (`grid-template-columns: repeat(2, 1fr)`) eşleştirildi; Cariler'de **Tahsilatı kaydet**, Kasa'da **Sayım farkını işle** ve Gelir/Gider'de **Kaydı kesinleştir** butonları **hiç kaydırma yapmadan ilk ekranda** tam görünür hale getirildi.
 
 ## Doğrulama
-- 20 Ekim 2026: `npm run typecheck`, `npm run build` ve Vitest test paketi başarılı; geçici bellek içi sunucu ve gerçek Chromium mobil görünümünde (`390×844`, Qonto Açık + Linear Koyu tema) görsel olarak doğrulandı.
+- 20 Ekim 2026: 4 paralel alt ajan (`MobilKabukVeNavigasyon`, `KitVeFormMimarisi`, `MuhasebeMobilDeneyimi`, `MagazaMobilDeneyimi`) ile tamamlandı; `npm run build`, Vitest test paketi ve gerçek Chromium mobil görünümünde (`390×844`, Qonto Açık + Linear Koyu tema) doğrulandı.

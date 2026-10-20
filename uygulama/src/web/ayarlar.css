@@ -8,8 +8,10 @@
 .ayar-satiri > .alan { margin-bottom: 0; }
 
 /* Dükkân makası: üç dar sütun, telefonda da sığar. */
-.makas-tablosu td input { width: 100%; min-width: 72px; text-align: right; }
-
+.makas-tablosu { width: 100%; table-layout: fixed; }
+.makas-tablosu th:nth-child(n + 2), .makas-tablosu td:nth-child(n + 2) { width: 140px; text-align: right; }
+.makas-tablosu td:first-child { font-weight: 600; }
+.makas-tablosu td input { width: 100%; min-width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
 /* Panel içi alt formlar, USB okuyucu testi ve kod kutuları. */
 .ayar-alt-form { margin-top: 20px; }
 .ayar-alt-form .kit-uyari { margin: 0 0 12px; }
@@ -22,13 +24,19 @@
 .usb-okuyucu-testi form, .usb-okuyucu-testi label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
 
 @media (max-width: 960px) {
-  .ayar-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+  .ayar-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 10px 12px; }
   .ayar-satiri > .simge-islem { grid-column: 3; grid-row: 1; }
-  .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+  .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 10px 12px; }
+  .makas-tablosu th:nth-child(n + 2), .makas-tablosu td:nth-child(n + 2) { width: 128px; }
 }
 @media (max-width: 600px) {
-  .ayar-satiri, .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ayar-satiri > .simge-islem { grid-column: 1 / -1; grid-row: auto; justify-self: end; }
+  .ayar-satiri, .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 14px 0; }
+  .ayar-satiri > .alan input, .ayar-satiri > .alan select { min-height: 42px; font-variant-numeric: tabular-nums; }
+  .ayar-satiri > .simge-islem { grid-column: 1 / -1; grid-row: auto; justify-self: end; min-width: 40px; min-height: 40px; }
   .ayar-satiri.grup-satiri > .alan:first-child { grid-column: 1 / -1; }
+  .makas-tablosu th, .makas-tablosu td { padding: 8px 6px; }
+  .makas-tablosu th:nth-child(n + 2), .makas-tablosu td:nth-child(n + 2) { width: 108px; }
+  .makas-tablosu td:first-child { font-size: 13px; overflow-wrap: anywhere; }
+  .makas-tablosu td input { min-width: 0; min-height: 40px; padding: 0 8px; font-size: 14px; }
   .ayar-dugme-seridi > button { flex: 1 1 100%; }
 }

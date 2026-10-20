@@ -253,10 +253,6 @@ function CariDetay({ id, onDegisti, onDuzenle }: { id: string; onDegisti: () => 
           ))}
           {!ekstre.hata && !Object.keys(bakiye).length && <span className="rozet notr">Net bakiye yok</span>}
         </div>
-        <details className="cari-detayli-ozet">
-          <summary>Peşin satış, sonradan yapılan ödemeler ve kalan borç dökümü</summary>
-          <CariOdemeOzeti veri={mutabakat.veri} odeme={odemeOzeti.veri} hata={mutabakat.hata} odemeHata={odemeOzeti.hata} yenile={() => { mutabakat.yenile(); odemeOzeti.yenile(); }} />
-        </details>
       </Yuzey>
       <Sekmeler etiket="Cari işlemleri" panelId="cari-islem-paneli" secenekler={BOLUMLER} deger={bolum} onChange={setBolum} />
       <div id="cari-islem-paneli" role="tabpanel" aria-labelledby={`cari-islem-paneli-sekme-${bolum}`}>
@@ -310,6 +306,12 @@ function CariDetay({ id, onDegisti, onDuzenle }: { id: string; onDegisti: () => 
                 <Girdi maxLength={500} value={f.aciklama} onChange={(e) => setF({ ...f, aciklama: e.target.value })} placeholder="Örn. havale açıklaması, borç ödemesi" />
               </Alan>
             </FormIzgarasi>
+            <DugmeGrubu hiza="yay" className="cari-form-alt">
+              <span>Ödeme ve seçilen borç tahsisleri tek fişle kaydedilir.</span>
+              <Dugme tur="birincil" type="submit" yukleniyor={gonder} disabled={!!ekstre.hata || !!onizleme.hata || !onizleme.miktar || !!mutabakat.hata || !mutabakat.veri}>
+                {gonder ? 'Kaydediliyor…' : f.yon === 'al' ? 'Tahsilatı kaydet' : 'Ödemeyi kaydet'}
+              </Dugme>
+            </DugmeGrubu>
             <section className="cari-tahsis" aria-label="Borç tahsisi">
               <div className="cari-tahsis-baslik">
                 <h3>{f.yon === 'al' ? 'Hangi alacak kapanacak?' : 'Hangi borcumuz kapanacak?'} <span className="rozet notr">{BIRIMLER[tahsisBirim].ad}</span></h3>
@@ -318,7 +320,6 @@ function CariDetay({ id, onDegisti, onDuzenle }: { id: string; onDegisti: () => 
                   <Dugme tur="metin" onClick={() => { mutabakat.yenile(); ekstre.yenile(); }}>Borçları yenile</Dugme>
                 </DugmeGrubu>
               </div>
-              <p className="aciklama">Borç seçimi isteğe bağlıdır. Seçmediğiniz miktar eşleşmemiş ödeme / avans olarak kalır. Birimler birbirine otomatik çevrilmez.</p>
               {mutabakat.hata ? <Uyari eylem={<Dugme onClick={mutabakat.yenile}>Açık kalemleri yeniden yükle</Dugme>}>{mutabakat.hata}</Uyari>
                 : !mutabakat.veri ? <p className="aciklama">Açık kalemler yükleniyor…</p>
                 : !adaylar.length ? <p className="cari-tahsis-bos">Bu yönde ve birimde kapatılacak açık borç yok.</p>
@@ -332,16 +333,14 @@ function CariDetay({ id, onDegisti, onDuzenle }: { id: string; onDegisti: () => 
               {onizleme.hata && <Uyari>{onizleme.hata}</Uyari>}
               {onizleme.miktar && <div className="cari-odeme-onizleme" aria-label="Ödeme önizlemesi"><span>İşlem miktarı<strong>{miktarYaz(tahsisBirim, onizleme.miktar.toString())}</strong></span><span>Borçlara dağıtılan<strong>{miktarYaz(tahsisBirim, onizleme.tahsis.toString())}</strong></span><span>Eşleşmemiş ödeme / avans<strong>{miktarYaz(tahsisBirim, onizleme.kalan!.toString())}</strong></span></div>}
             </section>
-            <DugmeGrubu hiza="yay" className="cari-form-alt">
-              <span>Ödeme ve seçilen borç tahsisleri tek fişle kaydedilir.</span>
-              <Dugme tur="birincil" type="submit" yukleniyor={gonder} disabled={!!ekstre.hata || !!onizleme.hata || !onizleme.miktar || !!mutabakat.hata || !mutabakat.veri}>
-                {gonder ? 'Kaydediliyor…' : f.yon === 'al' ? 'Tahsilatı kaydet' : 'Ödemeyi kaydet'}
-              </Dugme>
-            </DugmeGrubu>
           </Kume>
         </Yuzey>}
         {bolum === 'ekstre' && <CariEkstrePaneli id={id} surum={ekstre.veri.ozetKimligi} />}
       </div>
+      <details className="cari-detayli-ozet">
+        <summary>Peşin satış, sonradan yapılan ödemeler ve kalan borç dökümü</summary>
+        <CariOdemeOzeti veri={mutabakat.veri} odeme={odemeOzeti.veri} hata={mutabakat.hata} odemeHata={odemeOzeti.hata} yenile={() => { mutabakat.yenile(); odemeOzeti.yenile(); }} />
+      </details>
     </>
   );
 }
@@ -359,14 +358,16 @@ function CariAcilisForm({ id, onDegisti }: { id: string; onDegisti: () => void }
     finally { setMesgul(false); }
   }
   return <Yuzey baslik="Önceki dönemden cari açılış bakiyesi" etiket="Cari açılış bakiyesi" onSubmit={kaydet}>
-    <p className="aciklama">Önceden var olan alacak veya borcu devreder. Kasa, banka ve fiziksel stok bakiyesini değiştirmez. Düzeltme, fişi iptal ederek yapılır.</p>
     <FormIzgarasi sutun={2}>
       <Alan etiket="Yön"><Secim value={f.yon} onChange={e => setF({ ...f, yon: e.target.value })} secenekler={[{ deger: 'alacak', ad: 'Bize borçlu (alacak)' }, { deger: 'borc', ad: 'Biz borçluyuz (borç)' }]} /></Alan>
       <Alan etiket="Birim"><Secim value={f.birim} onChange={e => setF({ ...f, birim: e.target.value })} secenekler={BIRIM_KODLARI.map(b => ({ deger: b, ad: BIRIMLER[b].ad }))} /></Alan>
       <Alan etiket="Miktar"><Girdi sayisal="ondalik" required value={f.miktar} onChange={e => setF({ ...f, miktar: e.target.value })} /></Alan>
       <Alan etiket="Devir açıklaması"><Girdi required maxLength={500} value={f.aciklama} onChange={e => setF({ ...f, aciklama: e.target.value })} /></Alan>
     </FormIzgarasi>
-    <DugmeGrubu hiza="son"><Dugme tur="birincil" type="submit" yukleniyor={mesgul}>Açılışı kaydet</Dugme></DugmeGrubu>
+    <DugmeGrubu hiza="yay">
+      <span className="aciklama">Önceki dönem bakiyesini devreder; kasa, banka ve stoku değiştirmez.</span>
+      <Dugme tur="birincil" type="submit" yukleniyor={mesgul}>Açılışı kaydet</Dugme>
+    </DugmeGrubu>
   </Yuzey>;
 }
 

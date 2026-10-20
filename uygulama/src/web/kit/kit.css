@@ -25,10 +25,12 @@
 .dugmeler > .aciklama { flex: 1 1 240px; max-width: none; margin: 0; font-size: 12px; }
 
 /* FormIzgarasi ve AracSeridi: içindeki .alan alt boşluğunu sıfırlar, etiketleri hizalar */
-.kit-form-izgarasi { display: grid; gap: 16px 18px; align-items: start; margin-bottom: 18px; }
+.kit-form-izgarasi { display: grid; gap: 14px 16px; align-items: start; margin-bottom: 16px; }
 .kit-form-izgarasi > .alan, .liste-arac-cubugu .alan { margin-bottom: 0; }
-.liste-arac-cubugu > .alan .alan-etiket { color: var(--yazi); font-size: 12px; font-weight: 600; }
-.liste-arac-cubugu.kit-arac-duz { margin: 0 0 16px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.liste-arac-cubugu > .alan, .liste-arac-cubugu > label { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
+.liste-arac-cubugu > .alan .alan-etiket { color: var(--soluk); font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; }
+.liste-arac-cubugu > .alan:focus-within .alan-etiket { color: var(--altin-koyu); }
+.liste-arac-cubugu.kit-arac-duz { margin: 0 0 14px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .kit-sutun-1 { grid-template-columns: minmax(0, 1fr); }
 .kit-sutun-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .kit-sutun-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -74,6 +76,7 @@
 @media (max-width: 600px) {
   .kit-sutun-2, .kit-sutun-3, .kit-sutun-4 { grid-template-columns: minmax(0, 1fr); }
   .kit-form-izgarasi > .alan-genis { grid-column: auto; }
+  .panel .kume, .panel .liste-arac-cubugu, .liste-arac-cubugu.kit-arac-duz { padding: 0; border: 0; background: transparent; box-shadow: none; }
   /* Telefonda sekmeler tek satırda yatay kayar, iki satıra kırılmaz. */
   .kit-sekme-listesi { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .kit-sekme-listesi::-webkit-scrollbar { display: none; }
@@ -84,15 +87,16 @@
   .tablo-kartli > table > colgroup { display: none; }
   .tablo-kartli > table > caption { display: block; }
   .tablo-kartli > table > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .tablo-kartli > table > tbody > tr:not(.detay-satir) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 12px; padding: 12px 4px; border-bottom: 1px solid var(--cizgi); }
+  .tablo-kartli > table > tbody > tr:not(.detay-satir) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 12px; padding: 12px 10px; border-bottom: 1px solid var(--cizgi); }
   .tablo-kartli > table > tbody > tr:hover > td { background: transparent; }
   .tablo-kartli > table > tbody > tr.urun-secili { background: var(--satis-zemin); }
   .tablo-kartli > table > tbody > tr:not(.detay-satir) > td { display: block; height: auto; min-width: 0; padding: 0; border: 0; background: transparent; text-align: left; overflow-wrap: anywhere; }
-  .tablo-kartli > table > tbody > tr:not(.detay-satir) > td[data-etiket]::before { content: attr(data-etiket); display: block; margin-bottom: 2px; color: var(--soluk); font-size: 12px; font-weight: 500; text-align: left; }
+  .tablo-kartli > table > tbody > tr:not(.detay-satir) > td[data-etiket]::before { content: attr(data-etiket); display: block; margin-bottom: 2px; color: var(--soluk); font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.03em; text-align: left; }
   .tablo-kartli > table > tbody > tr.detay-satir, .tablo-kartli > table > tbody > tr.detay-satir > td { display: block; }
-  .kit-pencere { width: 100%; max-width: none; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
-  .kit-pencere-duzeni { height: 100dvh; max-height: 100dvh; }
-  .kit-pencere-basligi { padding: 12px 8px 12px 16px; }
+  .kit-pencere { width: 100%; max-width: none; height: auto; max-height: 92dvh; margin: auto 0 0 0; border-radius: 20px 20px 0 0; box-shadow: 0 -12px 48px rgba(0, 0, 0, 0.35); }
+  .kit-pencere-duzeni { height: auto; max-height: 92dvh; }
+  .kit-pencere-basligi { position: relative; padding: 20px 16px 12px; }
+  .kit-pencere-basligi::before { content: ''; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 36px; height: 4px; border-radius: 999px; background: var(--alan-cizgi); }
   .kit-pencere-govdesi { padding: 0 16px 16px; }
   .kit-pencere-alti { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
   .kit-pencere-alti > button { flex: 1 1 auto; padding-inline: 12px; }

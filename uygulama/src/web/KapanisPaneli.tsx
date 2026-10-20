@@ -63,9 +63,6 @@ export function KapanisPaneli({ tarih, surum, onDegisti }: { tarih: string; suru
 
   return (
     <Yuzey baslik="Gün / dönem kapanışı" sag={durumRozeti}>
-      <p className="aciklama">
-        Kasa sayımı ve banka ekstresini seçilen tarihin defteriyle karşılaştırın. Kapanış yeni mali işlemi kilitler; geçmiş rapor kopyası korunur. Sayım farkı otomatik para hareketi üretmez. Düzeltme gerekiyorsa kapanıştan önce kayıt girin.
-      </p>
       {(defter.hata || liste.hata || hesaplar.hata) && (
         <Uyari eylem={<Dugme onClick={() => { defter.yenile(); liste.yenile(); hesaplar.yenile(); }}>Kapanış verilerini tekrar yükle</Dugme>}>
           {defter.hata || liste.hata || hesaplar.hata}

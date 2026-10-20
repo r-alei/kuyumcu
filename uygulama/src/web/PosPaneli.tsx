@@ -45,12 +45,11 @@ export function PosPaneli({ surum, onDegisti }: { surum: number; onDegisti: () =
 
   return (
     <Yuzey baslik="POS tahsilatları" sag={yonetici && <Dugme onClick={() => setF(bos())}>Terminal ekle</Dugme>}>
-      <p className="aciklama">Kart çekimi önce bekleyen alacaktır. Banka ekstresindeki gerçek yatışla net tutar ve komisyon kesinleşir.</p>
       {rapor.veri && (
         <div className="pos-ozet">
-          <strong>Bekleyen brüt: {tlYaz(rapor.veri.bekleyenBrutTL)}</strong>
-          <span>Gerçek komisyon: {tlYaz(rapor.veri.gercekKomisyonTL)}</span>
-          <span>Net banka yatışı: {tlYaz(rapor.veri.netYatisTL)}</span>
+          <div><span>Bekleyen brüt</span><strong>{tlYaz(rapor.veri.bekleyenBrutTL)}</strong></div>
+          <div><span>Gerçek komisyon</span><strong>{tlYaz(rapor.veri.gercekKomisyonTL)}</strong></div>
+          <div><span>Net banka yatışı</span><strong>{tlYaz(rapor.veri.netYatisTL)}</strong></div>
         </div>
       )}
       {(terminal.hata || taksit.hata) && <Uyari>{terminal.hata || taksit.hata}</Uyari>}
@@ -77,12 +76,35 @@ export function PosPaneli({ surum, onDegisti }: { surum: number; onDegisti: () =
               </Alan>
             </FormIzgarasi>
             <Onay etiket="Etkin" checked={f.aktif} onChange={e => setF({ ...f, aktif: e.target.checked })} />
-            <p className="aciklama">
-              Sonraki taksitler aylık tahmin edilir. Hafta sonu/tatil kaydırması veya bankanın taksitli komisyon tarifesi otomatik uygulanmaz. Eski tahsilatlar kendi koşul kopyasını korur.
-            </p>
-            <DugmeGrubu>
+            <DugmeGrubu hiza="yay">
+              <span className="aciklama">Eski tahsilatlar kendi koşul kopyasını korur.</span>
               <Dugme type="submit" tur="birincil" disabled={mesgul}>Kaydet</Dugme>
               <Dugme onClick={() => setF(null)}>Vazgeç</Dugme>
+            </DugmeGrubu>
+          </Kume>
+        </form>
+      )}
+      {yat && (
+        <form onSubmit={yatis}>
+          <Kume baslik="Gerçek banka yatışı">
+            <FormIzgarasi sutun={4}>
+              <Alan etiket="Banka hesabı">
+                <HesapSecimi tur="banka" birim="TRY" value={yat.bankaId} onChange={bankaId => setYat({ ...yat, bankaId: bankaId ?? '' })} />
+              </Alan>
+              <Alan etiket="Kapanan brüt TL">
+                <Girdi sayisal="ondalik" required value={yat.brut} onChange={e => setYat({ ...yat, brut: e.target.value })} />
+              </Alan>
+              <Alan etiket="Gerçek kesilen komisyon TL">
+                <Girdi sayisal="ondalik" required value={yat.komisyon} onChange={e => setYat({ ...yat, komisyon: e.target.value })} />
+              </Alan>
+              <Alan etiket="Ekstre referansı / açıklama">
+                <Girdi required maxLength={500} value={yat.aciklama} onChange={e => setYat({ ...yat, aciklama: e.target.value })} />
+              </Alan>
+            </FormIzgarasi>
+            <DugmeGrubu hiza="yay">
+              <span className="aciklama">Bankaya yazılacak net: <strong>{netYatis(yat)}</strong></span>
+              <Dugme type="submit" tur="birincil" disabled={mesgul}>Yatışı kesinleştir</Dugme>
+              <Dugme onClick={() => setYat(null)}>Vazgeç</Dugme>
             </DugmeGrubu>
           </Kume>
         </form>
@@ -131,33 +153,6 @@ export function PosPaneli({ surum, onDegisti }: { surum: number; onDegisti: () =
             </tbody>
           </table>
         </TabloKabi>
-      )}
-      {yat && (
-        <form onSubmit={yatis}>
-          <Kume baslik="Gerçek banka yatışı">
-            <FormIzgarasi sutun={4}>
-              <Alan etiket="Banka hesabı">
-                <HesapSecimi tur="banka" birim="TRY" value={yat.bankaId} onChange={bankaId => setYat({ ...yat, bankaId: bankaId ?? '' })} />
-              </Alan>
-              <Alan etiket="Kapanan brüt TL">
-                <Girdi sayisal="ondalik" required value={yat.brut} onChange={e => setYat({ ...yat, brut: e.target.value })} />
-              </Alan>
-              <Alan etiket="Gerçek kesilen komisyon TL">
-                <Girdi sayisal="ondalik" required value={yat.komisyon} onChange={e => setYat({ ...yat, komisyon: e.target.value })} />
-              </Alan>
-              <Alan etiket="Ekstre referansı / açıklama">
-                <Girdi required maxLength={500} value={yat.aciklama} onChange={e => setYat({ ...yat, aciklama: e.target.value })} />
-              </Alan>
-            </FormIzgarasi>
-            <p className="aciklama">
-              Bankaya yazılacak net: {netYatis(yat)}. Kısmi yatış yapılabilir. Kayıt bugünün tarihiyle yazılır. Kaydetmeden önce ekstreyi kontrol edin.
-            </p>
-            <DugmeGrubu>
-              <Dugme type="submit" tur="birincil" disabled={mesgul}>Yatışı kesinleştir</Dugme>
-              <Dugme onClick={() => setYat(null)}>Vazgeç</Dugme>
-            </DugmeGrubu>
-          </Kume>
-        </form>
       )}
     </Yuzey>
   );
