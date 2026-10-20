@@ -51,11 +51,10 @@ flowchart LR
 - `X-Kuyumcu-Istemci-Surumu` başlığı `MIN_UYUMLU_SURUM` altında kalan eski istemciler `426 Upgrade Required` yanıtı alarak uyumsuz işlem yapmaktan korunur.
 
 ## 4. Yeni Sürüm Yayınlama Adımları (Hem Bilgisayar `.exe` Hem Telefon `.apk`)
-1. `uygulama/package.json`, `uygulama/android/app/build.gradle` ve `uygulama/src/shared/uygulamaKapisi.ts` içindeki sürümü artır (ör. `0.3.0`).
-2. `cd uygulama && npm run masaustu:paket && npm run mobil:apk` komutlarını çalıştır.
-3. GitHub deponun (`r-alei/kuyumcu`) **Releases** bölümüne `v0.3.0` etiketiyle şu dosyaları yükle:
-   - Bilgisayar için: `teslimler/masaustu/Kuyumcu-Yonetim-Setup-0.3.0.exe`, `Kuyumcu-Yonetim-Setup-0.3.0.exe.blockmap`, `latest.yml`
-   - Telefon için: `teslimler/mobil/Kuyumcu-Yonetim-0.3.0.apk`
-4. **Sonuç:**
-   - Bilgisayardaki kullanıcılar programı açtığında **"Yeni güncelleme var (v0.3.0), indirilsin mi?"** çubuğundan otomatik yedek alarak günceller.
-   - Telefondaki kullanıcılar uygulamayı açtığında sunucu (`/api/uygulama/bilgi`) veya GitHub Releases üzerinden yeni sürümü algılar; üstte **"Yeni güncelleme var (v0.3.0), indirilsin mi? → Evet, İndir (.apk)"** çubuğu çıkar ve tek dokunuşla yeni `.apk` indirilir.
+1. `uygulama/package.json`, `uygulama/android/app/build.gradle` ve `uygulama/src/shared/uygulamaKapisi.ts` içindeki sürümü artır (ör. `0.2.3`).
+2. Değişikliği `git push origin master` ile canlı sunucuya gönder.
+3. **Telefondaki Kullanıcılar (Tamamen Uygulama İçi — GitHub/Tarayıcı Açılmaz):**
+   - Telefondaki uygulama açıldığında `/api/uygulama/bilgi` üzerinden yeni sürümü algılar ve üstte **"Yeni güncelleme var, indirilsin mi? → Evet, Güncelle"** çubuğunu gösterir.
+   - Kullanıcı **"Evet, Güncelle"** tuşuna bastığında native `MobilGuncellemePlugin.java` devreye girer; `/api/uygulama/arayuz-paketi` üzerinden yeni dosyaları `SHA-256` doğrulamasıyla uygulama içine (`%5 -> %100`) indirir ve `bridge.setServerBasePath(...)` ile uygulamayı saniyeler içinde yeni sürümle yeniler. Hiçbir tarayıcı veya GitHub sayfası açılmaz.
+4. **Bilgisayardaki Kullanıcılar (`.exe`):**
+   - `npm run masaustu:paket` ile oluşan `.exe` ve `latest.yml` GitHub Releases'a konulduğunda masaüstü uygulaması yedek alarak günceller.
