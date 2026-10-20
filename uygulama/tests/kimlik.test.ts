@@ -68,6 +68,21 @@ describe('kimlik ve sunucu yetkileri',()=>{
       expect((await app.inject({url:'/api/durum',headers:{cookie:c.split(';')[0]}})).statusCode).toBe(401);
     }finally{await app.close();}
   });
+  it('Capacitor mobil kaynağından (https://localhost) CORS preflight ve X-Kuyumcu-Oturum başlığıyla oturum açıp işlem yapabilir',async()=>{
+    const app=uygulamaKur(m,{kimlik:true});try{
+      const preflight=await app.inject({method:'OPTIONS',url:'/api/oturum/giris',headers:{origin:'https://localhost'}});
+      expect(preflight.statusCode).toBe(204);
+      expect(preflight.headers['access-control-allow-origin']).toBe('https://localhost');
+      const r=await app.inject({method:'POST',url:'/api/oturum/giris',headers:{origin:'https://localhost','sec-fetch-site':'cross-site'},payload:{giris:'yonetici',parola}});
+      expect(r.statusCode).toBe(200);
+      const oturumToken=String(r.headers['x-kuyumcu-oturum']);
+      expect(oturumToken).toMatch(/^[a-f0-9]{64}$/);
+      expect((await app.inject({url:'/api/durum',headers:{origin:'https://localhost','x-kuyumcu-oturum':oturumToken}})).statusCode).toBe(200);
+      const cikis=await app.inject({method:'POST',url:'/api/oturum/cikis',payload:{},headers:{origin:'https://localhost','x-kuyumcu-oturum':oturumToken}});
+      expect(cikis.statusCode).toBe(200);
+      expect((await app.inject({url:'/api/durum',headers:{origin:'https://localhost','x-kuyumcu-oturum':oturumToken}})).statusCode).toBe(401);
+    }finally{await app.close();}
+  });
   it('ilk kurulumu yalnız yerel adresten bir kez kabul eder',async()=>{
     const bos=new Magaza(':memory:');const app=uygulamaKur(bos,{kimlik:true});try{
       const payload={ad:'İlk yönetici',giris:'ilkadmin',parola};

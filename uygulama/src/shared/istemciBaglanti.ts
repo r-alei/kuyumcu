@@ -8,6 +8,7 @@ export interface IstemciBaglantiAyarlari {
 }
 
 export const BAGLANTI_DEPO_ANAHTARI = 'kuyumcu-istemci-baglanti';
+export const VARSAYILAN_BULUT_SUNUCU_ADRESI = 'https://kuyumcu-j7t6.onrender.com';
 
 export const VARSAYILAN_ISTEMCI_BAGLANTI: IstemciBaglantiAyarlari = {
   sunucuAdresi: '',

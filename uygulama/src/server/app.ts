@@ -67,8 +67,23 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   app.decorateRequest('kullanici', null);
   const yerelLoopbackMi = (ip: string) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip);
   const istekProtokolu = (i: FastifyRequest) => (i.protocol === 'https' || ((yerelLoopbackMi(i.ip) || (Boolean(secenek.bulutSunucu) && yerelAgIp(i.ip))) && String(i.headers['x-forwarded-proto'] ?? '').split(',')[0].trim() === 'https')) ? 'https' : i.protocol;
-  const token = (i: FastifyRequest) => String(i.headers.cookie ?? '').split(';').map((x: string) => x.trim()).find((x: string) => x.startsWith('kuyumcu-oturum='))?.slice(15);
+  const mobilKaynagiMi = (origin: string | undefined) => origin === 'https://localhost' || origin === 'capacitor://localhost' || origin === 'ionic://localhost';
+  const token = (i: FastifyRequest) => {
+    const cerezToken = String(i.headers.cookie ?? '').split(';').map((x: string) => x.trim()).find((x: string) => x.startsWith('kuyumcu-oturum='))?.slice(15);
+    if (cerezToken) return cerezToken;
+    const baslikToken = typeof i.headers['x-kuyumcu-oturum'] === 'string' ? i.headers['x-kuyumcu-oturum'].trim() : '';
+    return /^[a-f0-9]{64}$/.test(baslikToken) ? baslikToken : undefined;
+  };
   app.addHook('onRequest', async (i, r) => {
+    if (mobilKaynagiMi(i.headers.origin)) {
+      r.header('Access-Control-Allow-Origin', i.headers.origin)
+        .header('Access-Control-Allow-Credentials', 'true')
+        .header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
+        .header('Access-Control-Allow-Headers', 'Content-Type, Idempotency-Key, X-Kuyumcu-Oturum, X-Kuyumcu-Uygulama-Anahtari, X-Kuyumcu-Lisans, X-Kuyumcu-Istemci-Surumu, X-Kuyumcu-Istemci-Turu, Authorization')
+        .header('Access-Control-Expose-Headers', 'X-Kuyumcu-Oturum')
+        .header('Vary', 'Origin');
+      if (i.method === 'OPTIONS') return r.code(204).send();
+    }
     if(!i.url.startsWith('/api/')) return;
     const yol=i.url.split('?')[0];
     const istemciSurumu = typeof i.headers[BASLIK_ISTEMCI_SURUMU] === 'string' ? i.headers[BASLIK_ISTEMCI_SURUMU].trim() : '';
@@ -88,8 +103,9 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
     }
     const k=kimlik.oturum(token(i)); (i as Istek).kullanici=k;
     if(!['GET','HEAD','OPTIONS'].includes(i.method)) {
-      if(i.headers['sec-fetch-site']==='cross-site') return r.code(403).send({hata:'Bu kaynaktan işlem kabul edilmiyor.'});
-      if(i.headers.origin) { try { if(new URL(i.headers.origin).origin !== new URL(istekProtokolu(i)+'://'+i.headers.host).origin) return r.code(403).send({hata:'İstek kaynağı mağaza adresiyle uyuşmuyor.'}); } catch { return r.code(403).send({hata:'İstek kaynağı geçersiz.'}); } }
+      const mobilIzinli = mobilKaynagiMi(i.headers.origin);
+      if(!mobilIzinli && i.headers['sec-fetch-site']==='cross-site') return r.code(403).send({hata:'Bu kaynaktan işlem kabul edilmiyor.'});
+      if(!mobilIzinli && i.headers.origin) { try { if(new URL(i.headers.origin).origin !== new URL(istekProtokolu(i)+'://'+i.headers.host).origin) return r.code(403).send({hata:'İstek kaynağı mağaza adresiyle uyuşmuyor.'}); } catch { return r.code(403).send({hata:'İstek kaynağı geçersiz.'}); } }
     }
     if(['/api/oturum','/api/oturum/giris','/api/oturum/kurulum','/api/oturum/cikis','/api/uygulama/bilgi'].includes(yol)) return;
     // Telefon yalnız kısa ömürlü okuyucu anahtarıyla bu üç uca erişir.
@@ -141,10 +157,10 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
     const hostname=new URL(i.protocol+'://'+i.headers.host).hostname;
     if(!yerelLoopbackMi(i.ip)||i.headers['x-forwarded-proto']||i.headers['x-forwarded-for']||!['localhost','127.0.0.1','[::1]'].includes(hostname)) return r.code(403).send({hata:'İlk yönetici kurulumu bu bilgisayardaki localhost adresinden yapılır.'});
     const oturum=kimlik.kur(i.body as { ad: string; giris: string; parola: string },i.ip);
-    return r.header('Set-Cookie',cookie(i,oturum.token)).send(oturum.kullanici);
+    return r.header('Set-Cookie',cookie(i,oturum.token)).header('X-Kuyumcu-Oturum',oturum.token).send(oturum.kullanici);
   });
-  app.post('/api/oturum/giris', async (i,r) => {if(!secenek.kimlik)throw new IsHatasi('Kimlik doğrulama etkin değil.'); const g=i.body as any;const oturum=kimlik.giris(g.giris,g.parola,i.ip);return r.header('Set-Cookie',cookie(i,oturum.token)).send(oturum.kullanici);});
-  app.post('/api/oturum/cikis', async (i,r) => {kimlik.cikis(token(i),(i as any).kullanici);return r.header('Set-Cookie',cookie(i,'',true)).send({tamam:true});});
+  app.post('/api/oturum/giris', async (i,r) => {if(!secenek.kimlik)throw new IsHatasi('Kimlik doğrulama etkin değil.'); const g=i.body as { giris: string; parola: string };const oturum=kimlik.giris(g.giris,g.parola,i.ip);return r.header('Set-Cookie',cookie(i,oturum.token)).header('X-Kuyumcu-Oturum',oturum.token).send(oturum.kullanici);});
+  app.post('/api/oturum/cikis', async (i,r) => {const istek=i as Istek;kimlik.cikis(token(i),istek.kullanici??null);return r.header('Set-Cookie',cookie(i,'',true)).header('X-Kuyumcu-Oturum','').send({tamam:true});});
   app.get('/api/kullanicilar',async()=>kimlik.liste());
   app.post('/api/kullanicilar',async i=>yaz(i,()=>kimlik.ekle(i.body as any,(i as any).kullanici)));
   app.put('/api/kullanicilar/:id',async i=>kimlik.guncelle((i.params as Govde).id,i.body as any,(i as any).kullanici));

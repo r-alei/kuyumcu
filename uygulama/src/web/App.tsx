@@ -12,7 +12,7 @@ import { ROLLER, type Kullanici } from '../shared/kimlik';
 import { MUHASEBE_MENU } from './muhasebeMenu';
 import { ertelenenSayfa } from './SayfaYukleyici';
 import { mobilUygulama } from './mobilOkuyucu';
-import { istemciBaglantiOku } from '../shared/istemciBaglanti';
+import { istemciBaglantiOku, VARSAYILAN_BULUT_SUNUCU_ADRESI } from '../shared/istemciBaglanti';
 import { GuncellemeCubugu } from './GuncellemeCubugu';
 
 const Ayarlar = ertelenenSayfa<object>(() => import('./sayfalar/Ayarlar').then(m => ({ default: m.Ayarlar })));
@@ -107,6 +107,9 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
   useEffect(() => {
     // Kur kaydı sunucudan anında gelir; 10 saniyelik sorgu yalnız yedektir.
     if (typeof EventSource === 'undefined') return;
+    const baglantiAyar = istemciBaglantiOku();
+    const sunucuKok = baglantiAyar.sunucuAdresi || (mobilUygulama() ? VARSAYILAN_BULUT_SUNUCU_ADRESI : '');
+    if (sunucuKok) return;
     const akis = new EventSource('/api/kurlar');
     akis.onmessage = (event) => {
       try {

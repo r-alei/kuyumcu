@@ -1,7 +1,8 @@
 // Sunucuyla konuşan ince katman.
 import type { Ayarlar, Kurlar } from '../shared/tipler';
 import { sha256 as sha256Js } from '@noble/hashes/sha2.js';
-import { istemciBaglantiOku } from '../shared/istemciBaglanti';
+import { istemciBaglantiOku, VARSAYILAN_BULUT_SUNUCU_ADRESI } from '../shared/istemciBaglanti';
+import { mobilUygulama } from './mobilOkuyucu';
 
 export class ApiHatasi extends Error { constructor(mesaj:string,readonly status?:number){super(mesaj);} }
 const bekleyen = new Map<string, string>();
@@ -49,17 +50,35 @@ export async function api<T = any>(yol: string, secenek: { method?: string; govd
     bekleyen.set(kimlik, anahtar!);
   }
   const baglanti = istemciBaglantiOku();
-  const istekAdresi = baglanti.sunucuAdresi ? `${baglanti.sunucuAdresi}/api${yol}` : `/api${yol}`;
+  const etkinSunucuAdresi = baglanti.sunucuAdresi || (mobilUygulama() ? VARSAYILAN_BULUT_SUNUCU_ADRESI : '');
+  const istekAdresi = etkinSunucuAdresi ? `${etkinSunucuAdresi}/api${yol}` : `/api${yol}`;
+  let oturumAnahtari = '';
+  try {
+    oturumAnahtari = sessionStorage.getItem('kuyumcu-oturum-anahtari') || localStorage.getItem('kuyumcu-oturum-anahtari') || '';
+  } catch { /* depo kapalı */ }
   const r = await fetch(istekAdresi, {
     method,
     headers: {
       ...(secenek.govde !== undefined ? { 'Content-Type': 'application/json' } : {}),
       ...(anahtar ? { 'Idempotency-Key': anahtar } : {}),
+      ...(oturumAnahtari ? { 'X-Kuyumcu-Oturum': oturumAnahtari } : {}),
       ...(baglanti.uygulamaAnahtari ? { 'X-Kuyumcu-Uygulama-Anahtari': baglanti.uygulamaAnahtari } : {}),
       ...(baglanti.lisansAnahtari ? { 'X-Kuyumcu-Lisans': baglanti.lisansAnahtari } : {}),
     },
     body: secenek.govde !== undefined ? JSON.stringify(secenek.govde) : undefined,
   });
+  const yeniOturumAnahtari = r.headers?.get?.('x-kuyumcu-oturum');
+  if (yeniOturumAnahtari !== null && yeniOturumAnahtari !== undefined) {
+    try {
+      if (yeniOturumAnahtari === '') {
+        sessionStorage.removeItem('kuyumcu-oturum-anahtari');
+        localStorage.removeItem('kuyumcu-oturum-anahtari');
+      } else if (/^[a-f0-9]{64}$/.test(yeniOturumAnahtari)) {
+        sessionStorage.setItem('kuyumcu-oturum-anahtari', yeniOturumAnahtari);
+        localStorage.setItem('kuyumcu-oturum-anahtari', yeniOturumAnahtari);
+      }
+    } catch { /* depo kapalı */ }
+  }
   let veri: any = null;let okundu=false;
   try {
     veri = await r.json();okundu=true;
@@ -72,13 +91,16 @@ export async function api<T = any>(yol: string, secenek: { method?: string; govd
     bekleyen.delete(kimlik);bekleyen.delete(eskiKimlik);
     try { const kayitlar = JSON.parse(sessionStorage.getItem(depo) || '{}'); delete kayitlar[kimlik]; sessionStorage.setItem(depo, JSON.stringify(kayitlar)); } catch { /* bellek yedeği */ }
   }
-  if(r.status===401)window.dispatchEvent(new Event('kuyumcu-oturum-bitti'));
+  if(r.status===401){
+    try{sessionStorage.removeItem('kuyumcu-oturum-anahtari');localStorage.removeItem('kuyumcu-oturum-anahtari');}catch{/* depo kapalı */}
+    window.dispatchEvent(new Event('kuyumcu-oturum-bitti'));
+  }
   if(r.ok&&!okundu)throw new ApiHatasi('Sunucu yanıtı okunamadı; aynı işlemi yeniden deneyin.');
   if (!r.ok) throw new ApiHatasi(veri?.hata ?? `Sunucu hatası (${r.status})`,r.status);
   return veri as T;
 }
 
-export function tekrarDeposunuTemizle() { bekleyen.clear();try{sessionStorage.removeItem(depo);}catch{/* depo kapalı */} }
+export function tekrarDeposunuTemizle() { bekleyen.clear();try{sessionStorage.removeItem(depo);sessionStorage.removeItem('kuyumcu-oturum-anahtari');localStorage.removeItem('kuyumcu-oturum-anahtari');}catch{/* depo kapalı */} }
 
 export interface KaynakDurumu {
   duyuru?: string;
