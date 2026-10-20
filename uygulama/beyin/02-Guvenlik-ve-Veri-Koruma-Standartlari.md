@@ -1,7 +1,7 @@
 ---
 baslik: Guvenlik, Denetim ve Sorun Giderme Haritasi
 kategori: Guvenlik
-guncelleme: 2026-10-17
+guncelleme: 2026-10-20
 etiketler:
   - guvenlik
   - veritabani
@@ -30,6 +30,7 @@ Merkez: [[00-Merkez-Harita]] | İlgili: [[01-Mimari-ve-Uc-Kutu-Kurali]], [[03-Uy
 | **7. "Yanlışlıkla veya kötü niyetle geçmiş bir satış fişi silinebilir mi?"** | `uygulama/src/server/sema.ts` & `gecis.ts` | Veritabanının içinde **39 adet `RAISE(ABORT)` tetikleyicisi (trigger)** vardır. Kodda hata olsa bile veritabanı `fis`, `hareket`, `stok_hareket` ve `denetim` tablolarından satır silinmesini reddeder. |
 | **8. "İnternet kesildi veya aynı tuşa 2 kez basıldı; satış iki kere mi yazılır?"** | `uygulama/src/web/api.ts` & `src/server/magaza.ts` (`tekrarGuvenli`) | Her satış/kayıt isteği `Idempotency-Key` ve `SHA-256` gövde özetiyle gider. Sunucu aynı anahtarı ikinci kez görürse işlemi tekrar yapmaz, ilk işlemin sonucunu döndürür. |
 | **9. "Bilgisayar bozulursa veya güncelleme sırasında hata olursa veriler ne olur?"** | `uygulama/src/server/yedek.ts` & `guncellemeYoneticisi.ts` | Sunucu her saat başı ve her güncelleme öncesinde otomatik SQLite yedeği (`VACUUM INTO`) alır ve kullanıcı klasöründeki `Kuyumcu Yedekleri` dizinine ikinci kopyayı çıkarır. |
+| **10. "Telefon uygulaması (`.apk`) her internette güvenli oturum açıp güncelleniyor mu?"** | `uygulama/src/server/app.ts`, `api.ts` & `MobilGuncellemePlugin.java` | Capacitor mobil istemcileri (`https://localhost`) `X-Kuyumcu-Oturum` başlığıyla oturum korur; uygulama içi güncellemelerde indirilen her dosya `SHA-256` ile doğrulanmadan etkinleştirilmez. |
 
 ---
 

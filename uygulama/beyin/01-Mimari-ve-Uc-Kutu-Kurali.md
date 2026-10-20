@@ -1,7 +1,7 @@
 ---
 baslik: Mimari ve 3 Kutu Kurali
 kategori: Mimari
-guncelleme: 2026-10-17
+guncelleme: 2026-10-20
 etiketler:
   - mimari
   - etki-analizi
@@ -47,11 +47,11 @@ flowchart LR
 ## Kutu 4: Masaüstü ve Otomatik Güncelleme (`uygulama/src/desktop/` & `electron/`)
 - **Ne yapar?**
   - `masaustuMotoru.ts`: Bilgisayarda dış ağa kapalı (`127.0.0.1:0`), rastgele 32 bayt uygulama anahtarlı yerel sunucuyu ve sıkı CSP kilitlerini başlatır.
-  - `guncellemeYoneticisi.ts`: Yeni sürüm paketini `SHA-256` ile doğrular ve güncelleme öncesi otomatik SQLite yedeği alır ([[04-Otomatik-Guncelleme-ve-Surum-Mimarisi]]).
+  - `guncellemeYoneticisi.ts` & `MobilGuncellemePlugin.java`: Masaüstünde (`electron-updater`) güncelleme öncesi otomatik SQLite yedeği alır; mobilde (`/api/uygulama/arayuz-paketi`) her dosyanın `SHA-256` özetini doğrulayarak dış tarayıcı açmadan uygulama içinde günceller ([[04-Otomatik-Guncelleme-ve-Surum-Mimarisi]]).
 
 ---
 
 ## Değişiklik Yaptığımızda Bizi Koruyan Emniyet Kemeri: `npm test`
 
-Projede **72 test dosyasında 491 otomatik kontrol senaryosu** vardır.
-Herhangi bir özellik veya bugfix eklendiğinde `npm test` komutu 491 senaryonun tamamını çalıştırarak hiçbir özelliğin bozulmadığını kanıtlar.
+Projede **78 test dosyasında 532 otomatik kontrol senaryosu** vardır.
+Herhangi bir özellik veya bugfix eklendiğinde `npm test` komutu 532 senaryonun tamamını çalıştırarak hiçbir özelliğin bozulmadığını kanıtlar.
