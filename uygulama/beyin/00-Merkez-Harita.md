@@ -1,6 +1,6 @@
 ---
 baslik: Kuyumcu Yönetim — Merkez Beyin Haritası
-durum: Linear + Qonto Arayüz Tasarımı (Açık/Koyu Tema, Mobil 3'lü Kur Kartı, Muhasebe Aksiyon Önceliği) ve Üretim Paketleri tamam — 78 dosya / 530 test (20 Ekim 2026)
+durum: Üretim paketleri (.exe + .apk + iOS PWA /ios) ve uygulama içi OTA güncelleme tamam — 78 dosya / 532 test (20 Ekim 2026)
 guncelleme: 2026-10-20
 etiketler:
   - merkez
@@ -15,7 +15,7 @@ Bu Obsidian kasası (`uygulama/beyin/`), projenin **nasıl çalıştığını**,
 > [!success] Güncel Durum Özeti (20 Ekim 2026)
 > - **Üretim Temizliği & Paketleme (`.exe` + `.apk`):** Klasördeki eski prototip (`prototip/`), geçici üretim (`output/`, `.claude/`) ve 58 tarihsel belge temizlendi; yalnız yaşayan belgeler (`28`, `58`, `api-yol-haritasi.json`) ve Obsidian Beyin (`uygulama/beyin/`) korundu.
 > - **Masaüstü (`.exe`) & Otomatik Güncelleme:** `electron` (Node 24.22 + `node:sqlite`), `electron-updater`, `esbuild` ve `electron-builder` bağlandı (`npm run masaustu:paket`). Açılışta GitHub Releases (`r-alei/kuyumcu`) kontrolü yapan, indirme öncesi otomatik SQLite yedeği alan ve üstte **"Yeni güncelleme var, indirilsin mi?"** (`GuncellemeCubugu.tsx`) çubuğu çıkaran akış devreye alındı → [[04-Otomatik-Guncelleme-ve-Surum-Mimarisi]].
-> - **Mobil (`.apk`) & Uygulama İçi Güncelleme (`MobilGuncellemePlugin.java`):** `teslimler/mobil/Kuyumcu-Yonetim-0.2.2.apk` üretildi. Mobil uygulama yeni sürüm algıladığında GitHub/tarayıcı açmadan doğrudan uygulama içinde `/api/uygulama/arayuz-paketi` üzerinden `SHA-256` doğrulamalı güncelleme yapar (`%5 -> %100`) ve kendi içinde yeniden başlar.
+>   - **Mobil (`.apk` & iPhone `/ios`):** Android SDK 36 + Gradle 8.14.3 ile `teslimler/mobil/Kuyumcu-Yonetim-0.2.3.apk` üretildi; iPhone (iOS) için özel `https://kuyumcu-j7t6.onrender.com/ios` tam ekran (`standalone`) uygulama kapısı açıldı (ana adres `/` yine `403` ile kapalı). Her `git push` sonrasında `paketOzeti` (`SHA-256`) parmak iziyle hem Android hem iPhone uygulaması uygulama içinden tek tuşla güncellenir (`v0.2.3`, **78 test dosyası / 532 test** başarılı).
 > - **Kur & Arayüz (Linear + Qonto Tasarım Dili):** Hafta sonu piyasa kapalı modu (Cmt/Pazar kapanışı 72 saat), her modda elle düzeltme, tek kaynak Bingöl Sarrafiye → [[06-Kur-Sistemi-ve-Piyasa-Kapali-Modu]]. Qonto ferah açık tema + Linear premium koyu tema (`data-tema="koyu"`), mobilde 3'lü ferah kur kartları (Gram Altın, Dolar, Euro), açıklamalı/geniş dokunma hedefli mobil menü çekmecesi ve Muhasebe ekranlarında kutu kirliliğinin kaldırılıp birincil aksiyonların (Ana kasa sayımı, Cari tahsilat/ödeme, Hesaplar arası transfer) kaydırmadan ilk ekrana taşınması → [[08-Arayuz-Kiti-ve-Sadelestirme]].
 > - **Kanıt:** 20 Ekim 2026, Node v24.18.1 — **78 test dosyası / 530 test**, typecheck, web/mobil build ve Chromium mobil (390×844 açık/koyu tema) görsel doğrulaması başarılı. Gerçek telefon, fiziksel yazıcı/okuyucu ve saha denemesi kullanıcı tarafından yapılacak.
 ---

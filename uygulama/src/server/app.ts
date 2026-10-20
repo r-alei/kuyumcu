@@ -493,7 +493,7 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   if (secenek.webDizini && existsSync(secenek.webDizini)) {
     app.register(fastifyStatic, { root: secenek.webDizini, index: secenek.sadeceApi ? false : 'index.html' });
     app.get('/ios', async (_i, r) => r.sendFile('index.html'));
-    app.get('/ios/*', async (_i, r) => r.sendFile('index.html'));
+    app.get('/ios/', async (_i, r) => r.redirect('/ios'));
   }
   if (secenek.sadeceApi) {
     app.setNotFoundHandler((istek, yanit) => {
