@@ -50,8 +50,11 @@ export interface MobilGuncellemeBilgisi {
   guncellemeVar: boolean;
   mevcutSurum: string;
   yeniSurum: string;
+  paketOzeti?: string;
   apkIndirmeAdresi: string;
 }
+
+const MOBIL_PAKET_DEPO_ANAHTARI = 'kuyumcu-mobil-paket-ozeti';
 
 export function apkIndirmeAdresiUret(surum: string): string {
   const temiz = surum.trim().replace(/^v/i, '');
@@ -60,14 +63,43 @@ export function apkIndirmeAdresiUret(surum: string): string {
 
 export async function mobilGuncellemeDenetle(): Promise<MobilGuncellemeBilgisi> {
   try {
-    const bilgi = await api<{ surum?: string }>('/uygulama/bilgi');
-    const sunucuSurumu = typeof bilgi?.surum === 'string' ? bilgi.surum.trim() : '';
-    if (sunucuSurumu && surumKarsilastir(sunucuSurumu, UYGULAMA_SURUMU) > 0) {
+    const [bilgi, paket] = await Promise.all([
+      api<{ surum?: string }>('/uygulama/bilgi').catch(() => null),
+      api<{ surum?: string; paketOzeti?: string }>('/uygulama/arayuz-paketi').catch(() => null),
+    ]);
+    const sunucuSurumu =
+      typeof paket?.surum === 'string' && paket.surum.trim()
+        ? paket.surum.trim()
+        : typeof bilgi?.surum === 'string'
+          ? bilgi.surum.trim()
+          : '';
+    const paketOzeti = typeof paket?.paketOzeti === 'string' ? paket.paketOzeti.trim() : '';
+    let yerelPaketOzeti = '';
+    try {
+      yerelPaketOzeti = localStorage.getItem(MOBIL_PAKET_DEPO_ANAHTARI) ?? '';
+    } catch {
+      /* depo kapalı */
+    }
+
+    const surumFarkli = Boolean(sunucuSurumu && surumKarsilastir(sunucuSurumu, UYGULAMA_SURUMU) > 0);
+    const paketFarkli = Boolean(paketOzeti && yerelPaketOzeti && paketOzeti !== yerelPaketOzeti);
+
+    if (!surumFarkli && paketOzeti && !yerelPaketOzeti) {
+      try {
+        localStorage.setItem(MOBIL_PAKET_DEPO_ANAHTARI, paketOzeti);
+      } catch {
+        /* depo kapalı */
+      }
+    }
+
+    if (surumFarkli || paketFarkli) {
+      const gorunenSurum = sunucuSurumu || UYGULAMA_SURUMU;
       return {
         guncellemeVar: true,
         mevcutSurum: UYGULAMA_SURUMU,
-        yeniSurum: sunucuSurumu,
-        apkIndirmeAdresi: apkIndirmeAdresiUret(sunucuSurumu),
+        yeniSurum: paketFarkli && !surumFarkli ? `${gorunenSurum} · ${paketOzeti.slice(0, 6)}` : gorunenSurum,
+        ...(paketOzeti ? { paketOzeti } : {}),
+        apkIndirmeAdresi: apkIndirmeAdresiUret(gorunenSurum),
       };
     }
   } catch {
@@ -119,6 +151,7 @@ export async function mobilGuncellemeDenetle(): Promise<MobilGuncellemeBilgisi> 
 
 export async function mobilOtomatikGuncelle(
   ilerlemeGeriCagir?: (yuzde: number) => void,
+  hedefPaketOzeti?: string,
 ): Promise<void> {
   const baglanti = istemciBaglantiOku();
   const sunucuAdresi = baglanti.sunucuAdresi || VARSAYILAN_BULUT_SUNUCU_ADRESI;
@@ -130,6 +163,13 @@ export async function mobilOtomatikGuncelle(
           ilerlemeGeriCagir(bilgi.yuzde);
         }
       });
+    }
+    if (hedefPaketOzeti) {
+      try {
+        localStorage.setItem(MOBIL_PAKET_DEPO_ANAHTARI, hedefPaketOzeti);
+      } catch {
+        /* depo kapalı */
+      }
     }
     await MobilGuncelleme.guncelleVeYenidenBaslat({
       sunucuAdresi,
@@ -195,7 +235,7 @@ export function GuncellemeCubugu() {
     setMobilHata(null);
     setMobilYuzde(5);
     try {
-      await mobilOtomatikGuncelle((yuzde) => setMobilYuzde(yuzde));
+      await mobilOtomatikGuncelle((yuzde) => setMobilYuzde(yuzde), mobilDurum?.paketOzeti);
     } catch (e) {
       setMobilIndiriliyor(false);
       setMobilHata((e as Error).message || 'Güncelleme sırasında hata oluştu.');

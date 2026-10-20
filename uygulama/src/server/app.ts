@@ -296,8 +296,12 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
     if (!secenek.webDizini || !existsSync(secenek.webDizini)) {
       return r.code(404).send({ hata: 'Arayüz paketi bulunamadı.' });
     }
-    const dosyalar = arayuzListele(resolve(secenek.webDizini));
-    return { surum: UYGULAMA_SURUMU, dosyalar };
+    const dosyalar = arayuzListele(resolve(secenek.webDizini)).sort((a, b) => a.yol.localeCompare(b.yol));
+    const paketOzeti = createHash('sha256')
+      .update(dosyalar.map((d) => `${d.yol}:${d.sha256}`).join('\n'))
+      .digest('hex')
+      .slice(0, 12);
+    return { surum: UYGULAMA_SURUMU, paketOzeti, dosyalar };
   });
   app.get('/api/uygulama/arayuz/*', async (i, r) => {
     if (!secenek.webDizini || !existsSync(secenek.webDizini)) {

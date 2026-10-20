@@ -383,7 +383,7 @@ describe('UygulamaVeLisansPaneli arayüzü', () => {
     const sonuc = await mobilGuncellemeDenetle();
     expect(sonuc).toEqual({
       guncellemeVar: true,
-      mevcutSurum: '0.2.2',
+      mevcutSurum: '0.2.3',
       yeniSurum: '0.3.0',
       apkIndirmeAdresi: 'https://github.com/r-alei/kuyumcu/releases/download/v0.3.0/Kuyumcu-Yonetim-0.3.0.apk',
     });

@@ -67,7 +67,7 @@ const VARSAYILAN_LISANS_DURUMU: LisansDurumuOzeti = {
 };
 
 const VARSAYILAN_UYGULAMA_BILGISI: UygulamaBilgisi = {
-  surum: '0.2.2',
+  surum: '0.2.3',
   minUyumluSurum: '0.1.0',
   semaSurumu: 15,
   sadeceApi: false,
