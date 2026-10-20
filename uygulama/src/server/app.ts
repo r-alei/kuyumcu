@@ -2,11 +2,11 @@ import { BelgeEkleri } from './belgeEkleri';
 // HTTP API. Bütün iş kuralları Magaza'da; burası yalnız istekleri yönlendirir.
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
-import { existsSync } from 'node:fs';
+import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
 import { createHash, X509Certificate } from 'node:crypto';
 import { Kimlik, yetkili } from './kimlik';
 import type { Kullanici } from '../shared/kimlik';
-import { createReadStream } from 'node:fs';
 import { IsHatasi } from '../shared/sayi';
 import type { Ayarlar } from '../shared/tipler';
 import { elleKurKaydet, kaynakDurumu, kaynakOku, otomatikKurlariCek } from './kurKaynagi';
@@ -56,9 +56,8 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   }
   app.addHook('onRoute', route => {
     const body = istekSemalari[`${route.method} ${route.url}`] ?? (route.method === 'POST' ? istekSemalari[route.url] : undefined);
-    if (body) route.schema = { ...route.schema, body };
-    if (route.method === 'GET' && route.url.startsWith('/api/')) route.schema = { ...route.schema, querystring: sorguSemalari[route.url] ?? { type: 'object', additionalProperties: false } };
-    const alanlar = [...route.url.matchAll(/:([a-zA-Z]+)/g)].map(x => x[1]);
+    if (route.method === 'GET' && route.url.startsWith('/api/') && !route.url.startsWith('/api/uygulama/arayuz/')) route.schema = { ...route.schema, querystring: sorguSemalari[route.url] ?? { type: 'object', additionalProperties: false } };
+    const alanlar = route.url.startsWith('/api/uygulama/arayuz/') ? [] : [...route.url.matchAll(/:([a-zA-Z]+)/g)].map(x => x[1]);
     if (alanlar.length) route.schema = { ...route.schema, params: { type: 'object', additionalProperties: false, required: alanlar, properties: Object.fromEntries(alanlar.map(a => [a, { type: 'string', minLength: 1, maxLength: a === 'kod' ? 32 : 100 }])) } };
   });
 
@@ -107,7 +106,7 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
       if(!mobilIzinli && i.headers['sec-fetch-site']==='cross-site') return r.code(403).send({hata:'Bu kaynaktan işlem kabul edilmiyor.'});
       if(!mobilIzinli && i.headers.origin) { try { if(new URL(i.headers.origin).origin !== new URL(istekProtokolu(i)+'://'+i.headers.host).origin) return r.code(403).send({hata:'İstek kaynağı mağaza adresiyle uyuşmuyor.'}); } catch { return r.code(403).send({hata:'İstek kaynağı geçersiz.'}); } }
     }
-    if(['/api/oturum','/api/oturum/giris','/api/oturum/kurulum','/api/oturum/cikis','/api/uygulama/bilgi'].includes(yol)) return;
+    if(['/api/oturum','/api/oturum/giris','/api/oturum/kurulum','/api/oturum/cikis','/api/uygulama/bilgi','/api/uygulama/arayuz-paketi'].includes(yol) || yol.startsWith('/api/uygulama/arayuz/')) return;
     // Telefon yalnız kısa ömürlü okuyucu anahtarıyla bu üç uca erişir.
     // Kaynak denetimi yukarıda, hedef/anahtar/yetki denetimi aşağıda korunur.
     if(['/api/telefon/baglan','/api/telefon/oku','/api/telefon/durum'].includes(yol)) return;
@@ -271,6 +270,66 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
 
   // --- Uygulama kapısı, sürüm ve abonelik/lisans yönetimi ------------------
   app.get('/api/uygulama/bilgi', async () => ({ surum: UYGULAMA_SURUMU, minUyumluSurum: MIN_UYUMLU_SURUM, semaSurumu: GUNCEL_SEMA_SURUMU, sadeceApi: Boolean(secenek.sadeceApi), anahtarKorumali: Boolean(secenek.uygulamaAnahtari), lisans: lisans.durum() }));
+  const arayuzListele = (kokDizin: string, altDizin = ''): Array<{ yol: string; boyut: number; sha256: string }> => {
+    const tamDizin = altDizin ? join(kokDizin, altDizin) : kokDizin;
+    if (!existsSync(tamDizin)) return [];
+    const sonuc: Array<{ yol: string; boyut: number; sha256: string }> = [];
+    for (const ad of readdirSync(tamDizin)) {
+      if (ad.startsWith('.')) continue;
+      const tamYol = join(tamDizin, ad);
+      const goreli = altDizin ? `${altDizin}/${ad}` : ad;
+      const st = statSync(tamYol);
+      if (st.isDirectory()) {
+        sonuc.push(...arayuzListele(kokDizin, goreli));
+      } else if (st.isFile()) {
+        const icerik = readFileSync(tamYol);
+        sonuc.push({
+          yol: goreli,
+          boyut: st.size,
+          sha256: createHash('sha256').update(icerik).digest('hex'),
+        });
+      }
+    }
+    return sonuc;
+  };
+  app.get('/api/uygulama/arayuz-paketi', async (_i, r) => {
+    if (!secenek.webDizini || !existsSync(secenek.webDizini)) {
+      return r.code(404).send({ hata: 'Arayüz paketi bulunamadı.' });
+    }
+    const dosyalar = arayuzListele(resolve(secenek.webDizini));
+    return { surum: UYGULAMA_SURUMU, dosyalar };
+  });
+  app.get('/api/uygulama/arayuz/*', async (i, r) => {
+    if (!secenek.webDizini || !existsSync(secenek.webDizini)) {
+      return r.code(404).send({ hata: 'Arayüz paketi bulunamadı.' });
+    }
+    const parametrik = (i.params as Record<string, string>)['*'] ?? '';
+    const temizYol = parametrik.replace(/^\/+/, '');
+    if (!temizYol || temizYol.includes('..') || temizYol.startsWith('.')) {
+      return r.code(400).send({ hata: 'Geçersiz dosya yolu.' });
+    }
+    const kokDizin = resolve(secenek.webDizini);
+    const hedefYol = resolve(kokDizin, temizYol);
+    const goreli = relative(kokDizin, hedefYol);
+    if (goreli.startsWith('..') || goreli.includes(`..${sep}`) || !existsSync(hedefYol) || !statSync(hedefYol).isFile()) {
+      return r.code(404).send({ hata: 'Dosya bulunamadı.' });
+    }
+    const uzanti = temizYol.split('.').pop()?.toLowerCase() ?? '';
+    const mimeTurleri: Record<string, string> = {
+      html: 'text/html; charset=utf-8',
+      js: 'application/javascript; charset=utf-8',
+      css: 'text/css; charset=utf-8',
+      svg: 'image/svg+xml',
+      webp: 'image/webp',
+      woff2: 'font/woff2',
+      json: 'application/json; charset=utf-8',
+    };
+    return r
+      .type(mimeTurleri[uzanti] ?? 'application/octet-stream')
+      .header('Cache-Control', 'no-store')
+      .header('X-Content-Type-Options', 'nosniff')
+      .send(readFileSync(hedefYol));
+  });
   app.get('/api/lisans/durum', async () => lisans.durum());
   app.put<{ Body: { anahtar: string } }>('/api/lisans/anahtar', async i => denetimli(i, () => lisans.anahtarKaydet(i.body.anahtar)));
   app.post<{ Body: { magazaKodu: string; magazaAdi: string; paket: LisansPaketi; bitisTarihi: string; cihazSiniri?: number } }>('/api/lisans/uret', async i => denetimli(i, () => lisansAnahtariUret(i.body, secenek.lisansSirri)));

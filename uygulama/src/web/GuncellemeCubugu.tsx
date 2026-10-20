@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { istemciBaglantiOku, VARSAYILAN_BULUT_SUNUCU_ADRESI } from '../shared/istemciBaglanti';
 import { surumKarsilastir, UYGULAMA_SURUMU } from '../shared/uygulamaKapisi';
 import { api } from './api';
 import { Dugme, DugmeGrubu } from './kit';
-import { mobilUygulama } from './mobilOkuyucu';
+import { MobilGuncelleme, mobilUygulama } from './mobilOkuyucu';
 export type MasaustuGuncellemeEvresi =
   | 'beklemede'
   | 'denetleniyor'
@@ -116,9 +117,35 @@ export async function mobilGuncellemeDenetle(): Promise<MobilGuncellemeBilgisi> 
   };
 }
 
+export async function mobilOtomatikGuncelle(
+  ilerlemeGeriCagir?: (yuzde: number) => void,
+): Promise<void> {
+  const baglanti = istemciBaglantiOku();
+  const sunucuAdresi = baglanti.sunucuAdresi || VARSAYILAN_BULUT_SUNUCU_ADRESI;
+  let abonelik: { remove: () => Promise<void> } | null = null;
+  try {
+    if (ilerlemeGeriCagir && typeof MobilGuncelleme.addListener === 'function') {
+      abonelik = await MobilGuncelleme.addListener('ilerleme', (bilgi) => {
+        if (typeof bilgi?.yuzde === 'number') {
+          ilerlemeGeriCagir(bilgi.yuzde);
+        }
+      });
+    }
+    await MobilGuncelleme.guncelleVeYenidenBaslat({
+      sunucuAdresi,
+      uygulamaAnahtari: baglanti.uygulamaAnahtari,
+    });
+  } finally {
+    await abonelik?.remove?.();
+  }
+}
+
 export function GuncellemeCubugu() {
   const [durum, setDurum] = useState<MasaustuGuncellemeDurumu | null>(null);
   const [mobilDurum, setMobilDurum] = useState<MobilGuncellemeBilgisi | null>(null);
+  const [mobilIndiriliyor, setMobilIndiriliyor] = useState(false);
+  const [mobilYuzde, setMobilYuzde] = useState(0);
+  const [mobilHata, setMobilHata] = useState<string | null>(null);
   const [gizlendi, setGizlendi] = useState(false);
   const [isleniyor, setIsleniyor] = useState(false);
 
@@ -163,26 +190,44 @@ export function GuncellemeCubugu() {
 
   if (gizlendi) return null;
 
+  async function mobilGuncelleBaslat() {
+    setMobilIndiriliyor(true);
+    setMobilHata(null);
+    setMobilYuzde(5);
+    try {
+      await mobilOtomatikGuncelle((yuzde) => setMobilYuzde(yuzde));
+    } catch (e) {
+      setMobilIndiriliyor(false);
+      setMobilHata((e as Error).message || 'Güncelleme sırasında hata oluştu.');
+    }
+  }
+
   if (mobilDurum?.guncellemeVar) {
     return (
       <div className="guncelleme-cubugu" role="region" aria-label="Mobil uygulama güncelleme bildirimi">
         <div className="guncelleme-metin">
-          <strong>Yeni güncelleme var (v{mobilDurum.yeniSurum}), indirilsin mi?</strong>
-          <span>Ayarlarınız ve mağaza kayıtlarınız silinmeden yeni telefon sürümü kurulur.</span>
+          {mobilIndiriliyor ? (
+            <>
+              <strong>Yeni sürüm (v{mobilDurum.yeniSurum}) yükleniyor... %{mobilYuzde}</strong>
+              <span>Lütfen bekleyin, güncelleme tamamlanınca uygulama kendiliğinden yenilenecek.</span>
+            </>
+          ) : (
+            <>
+              <strong>Yeni güncelleme var (v{mobilDurum.yeniSurum}), indirilsin mi?</strong>
+              <span>{mobilHata || 'Ayarlarınız ve mağaza kayıtlarınız silinmeden uygulama içinde anında güncellenir.'}</span>
+            </>
+          )}
         </div>
-        <DugmeGrubu>
-          <a
-            className="kit-dugme kit-dugme--birincil"
-            href={mobilDurum.apkIndirmeAdresi}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Evet, İndir (.apk)
-          </a>
-          <Dugme tur="ikincil" onClick={() => setGizlendi(true)}>
-            Sonra
-          </Dugme>
-        </DugmeGrubu>
+        {!mobilIndiriliyor && (
+          <DugmeGrubu>
+            <Dugme tur="birincil" onClick={() => void mobilGuncelleBaslat()}>
+              Evet, Güncelle
+            </Dugme>
+            <Dugme tur="ikincil" onClick={() => setGizlendi(true)}>
+              Sonra
+            </Dugme>
+          </DugmeGrubu>
+        )}
       </div>
     );
   }

@@ -11,6 +11,7 @@ import {
 import {
   masaustuKoprusuAl,
   mobilGuncellemeDenetle,
+  mobilOtomatikGuncelle,
   type MasaustuGuncellemeDurumu,
   type MobilGuncellemeBilgisi,
 } from './GuncellemeCubugu';
@@ -66,7 +67,7 @@ const VARSAYILAN_LISANS_DURUMU: LisansDurumuOzeti = {
 };
 
 const VARSAYILAN_UYGULAMA_BILGISI: UygulamaBilgisi = {
-  surum: '0.2.1',
+  surum: '0.2.2',
   minUyumluSurum: '0.1.0',
   semaSurumu: 15,
   sadeceApi: false,
@@ -326,14 +327,18 @@ export function UygulamaVeLisansPaneli() {
         <DugmeGrubu>
           <Dugme disabled={mesgul} onClick={() => void guncellemeDenetle()}>Güncellemeleri kontrol et</Dugme>
           {mobilGuncelleme?.guncellemeVar && (
-            <a
-              className="kit-dugme kit-dugme--birincil"
-              href={mobilGuncelleme.apkIndirmeAdresi}
-              target="_blank"
-              rel="noopener noreferrer"
+            <Dugme
+              tur="birincil"
+              disabled={mesgul}
+              onClick={() => {
+                setMesgul(true);
+                void mobilOtomatikGuncelle()
+                  .catch((e: Error) => bildir(e.message, 'hata'))
+                  .finally(() => setMesgul(false));
+              }}
             >
-              {`Yeni Telefon Sürümünü İndir (v${mobilGuncelleme.yeniSurum} .apk)`}
-            </a>
+              {`Evet, Şimdi Güncelle (v${mobilGuncelleme.yeniSurum})`}
+            </Dugme>
           )}
         </DugmeGrubu>
       </Kume>

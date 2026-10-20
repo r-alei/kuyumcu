@@ -23,7 +23,7 @@ import {
 
 describe('uygulamaKapisi: sürüm karşılaştırma ve uygulama anahtarı doğrulama', () => {
   it('sabit başlıkları ve sürümleri dışa aktarır', () => {
-    expect(UYGULAMA_SURUMU).toBe('0.2.1');
+    expect(UYGULAMA_SURUMU).toBe('0.2.2');
     expect(MIN_UYUMLU_SURUM).toBe('0.1.0');
     expect(BASLIK_UYGULAMA_ANAHTARI).toBe('x-kuyumcu-uygulama-anahtari');
     expect(BASLIK_ISTEMCI_SURUMU).toBe('x-kuyumcu-istemci-surumu');

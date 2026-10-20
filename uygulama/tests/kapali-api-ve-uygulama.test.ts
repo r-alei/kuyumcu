@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Magaza } from '../src/server/magaza';
 import { uygulamaKur } from '../src/server/app';
@@ -209,6 +212,35 @@ describe('Kapalı API (Headless), Uygulama Anahtarı, Sürüm ve Abonelik Kapıs
     } finally {
       await app.close();
       magaza.kapat();
+    }
+  });
+
+  it('sadeceApi modunda mobil uygulama içi güncelleme için arayüz manifestini ve dosyalarını SHA-256 ile sunar, dizin dışına çıkışı engeller', async () => {
+    const geciciWeb = mkdtempSync(join(tmpdir(), 'kuyumcu-ota-test-'));
+    mkdirSync(join(geciciWeb, 'assets'), { recursive: true });
+    writeFileSync(join(geciciWeb, 'index.html'), '<!doctype html><title>Kuyumcu</title>');
+    writeFileSync(join(geciciWeb, 'assets', 'app.js'), 'console.log("ota");');
+
+    const magaza = new Magaza(':memory:');
+    const app = uygulamaKur(magaza, { sadeceApi: true, webDizini: geciciWeb });
+    try {
+      const paket = await app.inject({ method: 'GET', url: '/api/uygulama/arayuz-paketi' });
+      expect(paket.statusCode).toBe(200);
+      const govde = paket.json() as { surum: string; dosyalar: Array<{ yol: string; sha256: string }> };
+      expect(govde.surum).toBe(UYGULAMA_SURUMU);
+      expect(govde.dosyalar.map((d) => d.yol).sort()).toEqual(['assets/app.js', 'index.html']);
+      expect(govde.dosyalar[0].sha256).toMatch(/^[a-f0-9]{64}$/);
+
+      const htmlYanit = await app.inject({ method: 'GET', url: '/api/uygulama/arayuz/index.html' });
+      expect(htmlYanit.statusCode).toBe(200);
+      expect(htmlYanit.body).toContain('<title>Kuyumcu</title>');
+
+      const saldiri = await app.inject({ method: 'GET', url: '/api/uygulama/arayuz/../gizli.txt' });
+      expect([400, 404]).toContain(saldiri.statusCode);
+    } finally {
+      await app.close();
+      magaza.kapat();
+      rmSync(geciciWeb, { recursive: true, force: true });
     }
   });
 });
