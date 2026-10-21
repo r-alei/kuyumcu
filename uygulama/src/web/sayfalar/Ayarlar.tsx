@@ -82,12 +82,36 @@ export function Ayarlar() {
 function GenelAyarlar({ a, guncelle }: { a: AyarlarT; guncelle: Guncelle }) {
   const k = a.kurKaynagi;
   const ayriDoviz = k.doviz === 'tcmb' || k.doviz === 'truncgil';
+  const [koyuTema, setKoyuTema] = useState(() => {
+    try { return document.documentElement.dataset.tema === 'koyu' || localStorage.getItem('kuyumcu_tema') === 'koyu'; } catch { return false; }
+  });
+  function temaDegistir(yeniKoyu: boolean) {
+    setKoyuTema(yeniKoyu);
+    if (yeniKoyu) document.documentElement.dataset.tema = 'koyu';
+    else delete document.documentElement.dataset.tema;
+    try {
+      if (yeniKoyu) localStorage.setItem('kuyumcu_tema', 'koyu');
+      else localStorage.removeItem('kuyumcu_tema');
+    } catch { /* test / gizli sekme */ }
+    window.dispatchEvent(new Event('kuyumcu-tema-degisti'));
+  }
   return (
     <>
       <Yuzey baslik="Dükkân">
         <FormIzgarasi sutun={2}>
           <Alan etiket="Dükkân adı">
             <Girdi value={a.dukkanAdi} onChange={(e) => guncelle((x) => (x.dukkanAdi = e.target.value))} />
+          </Alan>
+          <Alan etiket="Görünüm teması">
+            <Secim
+              aria-label="Görünüm teması"
+              value={koyuTema ? 'koyu' : 'acik'}
+              onChange={e => temaDegistir(e.target.value === 'koyu')}
+              secenekler={[
+                { deger: 'acik', ad: 'Açık tema (Qonto)' },
+                { deger: 'koyu', ad: 'Koyu tema (Linear)' },
+              ]}
+            />
           </Alan>
         </FormIzgarasi>
       </Yuzey>

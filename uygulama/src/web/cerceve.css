@@ -1,11 +1,11 @@
 /* Uygulama çerçevesi: sol menü (masaüstü), üst çubuk + menü çekmecesi (≤960 px),
    üst kur bandı ve sayfa ana alanı. App.tsx ve KurSeridi.tsx bu dosyayı kullanır. */
 
-.duzen { display: flex; min-height: 100vh; }
+.uygulama-kabugu { display: flex; flex-direction: column; min-height: 100vh; }
+.duzen { display: flex; flex: 1; min-height: 0; }
 .icerik { flex: 1; min-width: 0; background: var(--zemin); }
 main.sayfa { width: 100%; max-width: 1560px; margin: 0 auto; padding: 24px 32px 48px; }
 .ust-cubuk, .menu-perdesi, .mobil-alt-bar { display: none; }
-
 /* --- Tema düğmesi (Qonto Light / Linear Dark) -------------------------------- */
 .tema-dugmesi {
   display: inline-grid; place-items: center; width: 34px; height: 34px; min-height: 34px; padding: 0;
@@ -17,8 +17,8 @@ main.sayfa { width: 100%; max-width: 1560px; margin: 0 auto; padding: 24px 32px 
 
 /* --- Sol menü: Qonto sıcak taş kenar çubuğu ---------------------------------- */
 .yan {
-  position: sticky; top: 0; display: flex; flex-direction: column; flex-shrink: 0;
-  width: 244px; height: 100vh; padding: 16px 12px 14px; overflow-y: auto;
+  position: sticky; top: 38px; display: flex; flex-direction: column; flex-shrink: 0;
+  width: 244px; height: calc(100vh - 38px); padding: 16px 12px 14px; overflow-y: auto;
   background: var(--yan-zemin); color: var(--yan-yazi);
   border-right: 1px solid var(--yan-cizgi);
 }
@@ -152,23 +152,14 @@ main.sayfa { width: 100%; max-width: 1560px; margin: 0 auto; padding: 24px 32px 
   100% { transform: translate3d(-35%, 0, 0); }
 }
 .kur-seridi, .kur-seridi.bingol-seridi {
-  position: sticky; top: 0; z-index: 5;
-  display: flex; align-items: center; gap: 14px;
-  height: 40px; min-height: 40px; padding: 0 20px;
+  position: sticky; top: 0; z-index: 35;
+  display: flex; align-items: center; gap: 0;
+  width: 100%; height: 38px; min-height: 38px; padding: 0 20px;
   overflow: hidden;
   background: #16171b; color: #f4f4f0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
-.kur-seridi::before {
-  content: 'CANLI PİYASA';
-  position: relative; z-index: 2;
-  display: inline-flex; align-items: center; flex-shrink: 0;
-  padding: 4px 10px; border-radius: 5px;
-  background: #282318; color: #fbbf24;
-  border: 1px solid rgba(251, 191, 36, 0.28);
-  box-shadow: 10px 0 14px 4px #16171b;
-  font-size: 11px; font-weight: 700; letter-spacing: 0.05em;
-}
+.kur-seridi::before { display: none; }
 .piyasa-meta { display: none; }
 .piyasa-meta > span:first-child { font-weight: 550; letter-spacing: 0; }
 .piyasa-meta a { color: #fbbf24; font-weight: 600; text-decoration: none; }
@@ -327,7 +318,7 @@ main.sayfa { width: 100%; max-width: 1560px; margin: 0 auto; padding: 24px 32px 
   .yan-alt small { margin: 0; }
   .yan-alt button { min-height: 42px; margin-top: 4px; font-size: 14px; border-radius: 10px; }
 
-  .kur-seridi, .kur-seridi.bingol-seridi { position: static; height: 38px; min-height: 38px; padding: 0 14px; }
+  .kur-seridi, .kur-seridi.bingol-seridi { position: sticky; top: 0; height: 36px; min-height: 36px; padding: 0 14px; }
   main.sayfa { padding: 18px 16px calc(84px + env(safe-area-inset-bottom)); }
   .guncelleme-cubugu { flex-direction: column; align-items: stretch; padding: 12px 16px; }
 }
@@ -347,8 +338,7 @@ main.sayfa { width: 100%; max-width: 1560px; margin: 0 auto; padding: 24px 32px 
   }
   .ust-cubuk .tema-dugmesi .simge-svg, .ust-cubuk .menu-dugmesi .simge-svg { width: 18px; height: 18px; }
 
-  .kur-seridi, .kur-seridi.bingol-seridi { height: 36px; min-height: 36px; padding: 0 10px; gap: 10px; box-shadow: none; }
-  .kur-seridi::before { padding: 2px 6px; font-size: 10px; }
+  .kur-seridi, .kur-seridi.bingol-seridi { height: 34px; min-height: 34px; padding: 0 10px; gap: 0; box-shadow: none; }
   .piyasa-fiyatlar, .bingol-seridi .piyasa-fiyatlar { gap: 18px; }
   .serit-kur, .bingol-seridi .serit-kur, .serit-ek-kalem { padding-right: 14px; gap: 6px; }
   .serit-kur strong, .bingol-seridi .serit-kur strong, .serit-ek-fiyat b { font-size: 13.5px; }

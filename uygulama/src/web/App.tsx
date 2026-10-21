@@ -89,6 +89,14 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
   }, [koyuTema]);
 
   useEffect(() => {
+    const temaDinle = () => {
+      try { setKoyuTema(localStorage.getItem('kuyumcu_tema') === 'koyu'); } catch { /* ignore */ }
+    };
+    window.addEventListener('kuyumcu-tema-degisti', temaDinle);
+    return () => window.removeEventListener('kuyumcu-tema-degisti', temaDinle);
+  }, []);
+
+  useEffect(() => {
     const tus = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -174,23 +182,24 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
   return (
     <BildirimSaglayici>
       <DurumBaglam.Provider value={{ durum, yenile }}>
-        <div className={`duzen${menuAcik ? ' menu-acik' : ''}`}>
-          <header className="ust-cubuk">
-            <img className="marka-isaret" src={markaIsaret} alt="" />
-            <span className="ust-sayfa">{etkinAd}</span>
-            <span className={`nokta ${baglanti ? 'yesil' : 'kirmizi'}`} role="img" aria-label={baglanti ? 'Mağazaya bağlı' : 'Bağlantı kesildi'} />
-            <button type="button" className="tema-dugmesi" aria-label={koyuTema ? 'Açık temaya geç' : 'Koyu temaya geç'} title={koyuTema ? 'Açık tema (Qonto)' : 'Koyu tema (Linear)'} onClick={() => setKoyuTema(t => !t)}><Simge ad={koyuTema ? 'gunes' : 'ay'} /></button>
-            <button type="button" className="menu-dugmesi" aria-controls="ana-menu" aria-expanded={menuAcik} aria-label={menuAcik ? 'Menüyü kapat' : 'Menüyü aç'} onClick={() => setMenuAcik(a => !a)}><Simge ad={menuAcik ? 'kapat' : 'menu'} /></button>
-          </header>
-          <div className="menu-perdesi" aria-hidden="true" onClick={() => setMenuAcik(false)} />
-          <nav className="yan" id="ana-menu" aria-label="Ana menü">
-            <div className="marka">
+        <div className="uygulama-kabugu">
+          <KurSeridi baglanti={baglanti} />
+          <GuncellemeCubugu />
+          <div className={`duzen${menuAcik ? ' menu-acik' : ''}`}>
+            <header className="ust-cubuk">
               <img className="marka-isaret" src={markaIsaret} alt="" />
-              <div>
-                <strong>{durum?.ayarlar.dukkanAdi ?? 'Kuyumcu'}</strong>
+              <span className="ust-sayfa">{etkinAd}</span>
+              <span className={`nokta ${baglanti ? 'yesil' : 'kirmizi'}`} role="img" aria-label={baglanti ? 'Mağazaya bağlı' : 'Bağlantı kesildi'} />
+              <button type="button" className="menu-dugmesi" aria-controls="ana-menu" aria-expanded={menuAcik} aria-label={menuAcik ? 'Menüyü kapat' : 'Menüyü aç'} onClick={() => setMenuAcik(a => !a)}><Simge ad={menuAcik ? 'kapat' : 'menu'} /></button>
+            </header>
+            <div className="menu-perdesi" aria-hidden="true" onClick={() => setMenuAcik(false)} />
+            <nav className="yan" id="ana-menu" aria-label="Ana menü">
+              <div className="marka">
+                <img className="marka-isaret" src={markaIsaret} alt="" />
+                <div>
+                  <strong>{durum?.ayarlar.dukkanAdi ?? 'Kuyumcu'}</strong>
+                </div>
               </div>
-              <button type="button" className="tema-dugmesi yan-tema-dugmesi" aria-label={koyuTema ? 'Açık temaya geç' : 'Koyu temaya geç'} title={koyuTema ? 'Açık tema (Qonto)' : 'Koyu tema (Linear)'} onClick={() => setKoyuTema(t => !t)}><Simge ad={koyuTema ? 'gunes' : 'ay'} /></button>
-            </div>
             <button type="button" className="yan-komut-dugmesi" aria-label="Hızlı geçiş ve komut paleti (Ctrl+K)" onClick={() => { setKomutArama(''); setKomutSecili(0); setKomutAcik(true); }}>
               <Simge ad="ara" />
               <span>Hızlı geçiş</span>
@@ -216,15 +225,13 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
             {gorunen.some(s => s.id === 'ayarlar') && <div className="menu-ogesi menu-ayarlar"><a href="#/ayarlar" className={etkinSayfa === 'ayarlar' ? 'aktif' : ''} aria-current={etkinSayfa === 'ayarlar' ? 'page' : undefined} onClick={() => setMenuAcik(false)}><span className="menu-simge-kutu"><Simge ad="ayarlar" /></span><span className="menu-metin"><span className="menu-ad">Ayarlar</span><small className="menu-aciklama">Dükkân, milyem ve cihazlar</small></span></a></div>}
             <div className="yan-alt"><div className="yan-durum-satiri"><span className={`nokta ${baglanti ? 'yesil' : 'kirmizi'}`} />{baglanti ? 'Mağazaya bağlı' : 'Bağlantı kesildi'}</div><small>{kullanici ? `${kullanici.ad} · ${ROLLER[kullanici.rol]}` : 'Yerel çalışma alanı'}</small>{kullanici && <button disabled={satisTaslagi.isleniyor||!!satisTaslagi.taslak.bekleyenSatis} title={satisTaslagi.taslak.bekleyenSatis?'Önce Tezgâh ekranında satış sonucunu kontrol edin.':undefined} onClick={()=>void cikis()}>Oturumu kapat</button>}</div>
           </nav>
-          <div className="icerik">
-            <KurSeridi baglanti={baglanti} />
-            <GuncellemeCubugu />
-            <main className={`sayfa sayfa-${etkinSayfa}`}>
-              <SayfaGorselBaglam.Provider value={etkinSayfa}>
-              {urunSayfasi ? <Urunler gorunum={urunGorunumu} /> : <Aktif />}
-              </SayfaGorselBaglam.Provider>
-            </main>
-          </div>
+            <div className="icerik">
+              <main className={`sayfa sayfa-${etkinSayfa}`}>
+                <SayfaGorselBaglam.Provider value={etkinSayfa}>
+                {urunSayfasi ? <Urunler gorunum={urunGorunumu} /> : <Aktif />}
+                </SayfaGorselBaglam.Provider>
+              </main>
+            </div>
           <nav className="mobil-alt-bar" aria-label="Hızlı gezinme">
             <a href="#/tezgah" className={`alt-bar-oge${!menuAcik && etkinSayfa === 'tezgah' ? ' aktif' : ''}`} aria-current={etkinSayfa === 'tezgah' ? 'page' : undefined} onClick={() => setMenuAcik(false)}>
               <Simge ad="tezgah" />
@@ -283,6 +290,7 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
               </div>
             </div>
           )}
+          </div>
         </div>
       </DurumBaglam.Provider>
     </BildirimSaglayici>
