@@ -33,7 +33,7 @@ export function Raporlar() {
 
   return (
     <div className="muhasebe-sayfasi raporlar-sayfasi">
-      <Baslik baslik="Varlık ve satış raporları" sag={<Dugme onClick={r.yenile}>Yenile</Dugme>} />
+      <Baslik baslik="Varlık ve satış raporları" sag={<div className="dugmeler"><a className="muhasebe-kisa-yol" href="#/muhasebe">Muhasebe özeti</a><Dugme onClick={r.yenile}>Yenile</Dugme></div>} />
 
       <div className="kartlar">
         <Kart

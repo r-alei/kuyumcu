@@ -102,6 +102,7 @@ export function Kasa() {
         baslik="Kasa ve gün sonu"
         sag={
           <div className="dugmeler">
+            <a className="muhasebe-kisa-yol" href="#/muhasebe">Muhasebe özeti</a>
             <a className="muhasebe-kisa-yol" href="#/fisler">Fiş geçmişi</a>
             <a className="muhasebe-kisa-yol" href="#/kapanis">Dönem kapanışı</a>
             <Dugme tur="birincil" aria-expanded={hareketAcik} onClick={() => setHareketAcik(x => !x)}>

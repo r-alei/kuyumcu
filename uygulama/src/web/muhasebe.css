@@ -77,16 +77,16 @@ a.muhasebe-ozet-karti.altin:hover { background: var(--altin-acik); }
 
 /* --- Birincil hızlı işlemler ve iki sütunlu Son Hareketler + Modüller -------- */
 .muhasebe-hizli-islemler {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-  margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--cizgi);
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  margin-bottom: 16px; padding-bottom: 0; border-bottom: 0;
 }
 .muhasebe-hizli-islemler > a {
-  display: inline-flex; align-items: center; gap: 10px; min-width: 0; min-height: 38px; padding: 6px 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; min-height: 46px; padding: 10px 14px;
   background: var(--kart); border: 1px solid var(--cizgi); border-radius: var(--yaricap-alan); box-shadow: none;
   color: var(--yazi); text-decoration: none; transition: border-color 0.15s, background-color 0.15s;
 }
 .muhasebe-hizli-islemler > a:hover { border-color: var(--alan-cizgi-hover); background: var(--satir-hover); }
-.muhasebe-alt-izgara { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.muhasebe-alt-izgara { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 28px; align-items: start; }
 .muhasebe-alt-izgara > .panel,
 .muhasebe-son-hareketler,
 .muhasebe-son-hareketler.panel,
@@ -222,7 +222,7 @@ a.muhasebe-ozet-karti.altin:hover { background: var(--altin-acik); }
   .muhasebe-ozet-karti { min-height: 0; padding: 12px 14px; }
   .muhasebe-ozet-karti > .renkli-simge { display: none; }
   .muhasebe-ozet-karti > strong { font-size: 18px; }
-  .muhasebe-hizli-islemler { gap: 8px; margin-bottom: 18px; padding-bottom: 14px; }
+  .muhasebe-hizli-islemler { grid-template-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 14px; }
   .hesap-kartlari, .raporlar-sayfasi > .kartlar { grid-template-columns: minmax(0, 1fr); }
   .raporlar-sayfasi > .kartlar > .kart { border-right: 0; border-bottom: 1px solid var(--cizgi); }
   .raporlar-sayfasi > .kartlar > .kart:last-child { border-bottom: 0; }

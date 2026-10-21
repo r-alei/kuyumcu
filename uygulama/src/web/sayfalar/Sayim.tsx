@@ -25,7 +25,7 @@ export function Sayim() {
   const gosterilen = secili ?? acik?.id ?? null;
   if (gosterilen) return <SayimAyrinti key={gosterilen} id={gosterilen} onListe={() => { setSecili(null); liste.yenile(); }} onDegisti={liste.yenile} geriDonebilir={!!secili && secili !== acik?.id} />;
   return <>
-    <Baslik baslik="Stok sayımı" />
+    <Baslik baslik="Stok sayımı" sag={<a className="muhasebe-kisa-yol" href="#/muhasebe">Muhasebe özeti</a>} />
     <YeniSayim onAcildi={liste.yenile} />
     <Yuzey baslik="Geçmiş sayımlar">
       {liste.hata && <Uyari>{liste.hata}</Uyari>}

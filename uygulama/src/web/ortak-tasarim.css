@@ -151,10 +151,8 @@ details.ek-islem[open] > summary { margin-bottom: 14px; }
   .giris-gorseli { width: 200px; height: 180px; margin: 0 auto; }
 }
 @media (max-width: 600px) {
-  .sayfa-baslik { min-height: 0; margin-bottom: 10px; gap: 8px; flex-wrap: nowrap; }
-  .sayfa-baslik:not(:has(.baslik-sag)) { margin: 0; height: 0; overflow: hidden; }
-  .sayfa-baslik .baslik-kimligi { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-  .baslik-sag { width: 100%; justify-content: flex-end; margin-left: auto; }
+  .sayfa-baslik { min-height: 0; margin-bottom: 12px; gap: 8px; }
+  .sayfa-baslik h1 { font-size: 21px; }
   .panel { padding: 14px; border: 1px solid var(--cizgi); }
   .panel-baslik { flex-wrap: nowrap; }
   .panel .kume, .panel .liste-arac-cubugu, .liste-arac-cubugu.kit-arac-duz, .panel details { padding: 0; border: 0; background: transparent; box-shadow: none; }

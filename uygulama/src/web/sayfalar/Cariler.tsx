@@ -96,7 +96,7 @@ export function Cariler() {
 
   return (
     <div className={`cari-sayfasi${secili ? ' kisi-secili' : ''}`}>
-      <Baslik baslik="Cariler" sag={<Dugme tur="birincil" simge="arti" onClick={yeniAc}>Yeni cari</Dugme>} />
+      <Baslik baslik="Cariler" sag={<div className="dugmeler"><a className="muhasebe-kisa-yol" href="#/muhasebe">Muhasebe özeti</a><Dugme tur="birincil" simge="arti" onClick={yeniAc}>Yeni cari</Dugme></div>} />
 
       <Pencere acik={formAcik && !!yeni} baslik={yeni?.id ? 'Cariyi düzenle' : 'Yeni cari'} onKapat={() => setFormAcik(false)} kilitli={kayitta} genislik="dar"
         alt={<><Dugme onClick={vazgec} disabled={kayitta}>Vazgeç</Dugme><Dugme tur="birincil" type="submit" form={formId} yukleniyor={kayitta}>Kaydet</Dugme></>}>

@@ -222,7 +222,14 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
 
   return (
     <div className="urun-sayfasi">
-      <Baslik baslik={gorunum === 'ekle' ? 'Ürün ekle' : gorunum === 'etiket' ? 'Barkod ve etiket' : 'Ürün listesi'} />
+      <Baslik
+        baslik={gorunum === 'ekle' ? 'Ürün ekle' : gorunum === 'etiket' ? 'Barkod ve etiket' : 'Ürün listesi'}
+        sag={<div className="dugmeler">
+          {gorunum !== 'liste' && <a className="muhasebe-kisa-yol" href="#/urunler">Ürün listesi</a>}
+          {gorunum !== 'etiket' && <a className="muhasebe-kisa-yol" href="#/etiketler">Barkod ve etiket</a>}
+          {gorunum !== 'ekle' && <a className="muhasebe-kisa-yol" href="#/urunekle">+ Ürün ekle</a>}
+        </div>}
+      />
       {gorunum==='liste'&&(!kullanici||kullanici.rol!=='kasiyer')&&<UrunAktarimPaneli yenile={urunler.yenile} />}
       {depoHatasi && <Uyari tur="dikkat">Etiket seçimi bu oturumda korunuyor; tarayıcı deposu kullanılamadığı için yenilemede kaybolabilir.</Uyari>}
 

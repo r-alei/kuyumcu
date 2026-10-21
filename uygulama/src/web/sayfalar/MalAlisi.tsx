@@ -86,7 +86,7 @@ export function MalAlisi() {
   const kaydetMetni = mesgul ? 'Kaydediliyor…' : 'Mal alışını kaydet';
 
   return <div className="malalisi-sayfasi">
-    <Baslik baslik="Mal alışı" />
+    <Baslik baslik="Mal alışı" sag={<a className="muhasebe-kisa-yol" href="#/muhasebe">Muhasebe özeti</a>} />
 
     {sonuc && <div role="status">
       <Yuzey className="basari-panel alis-sonuc" baslik={`Mal alışı #${sonuc.no} kaydedildi`}

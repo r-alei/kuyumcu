@@ -79,7 +79,7 @@ export function Fisler() {
 
   return (
     <div className="muhasebe-sayfasi fisler-sayfasi">
-      <Baslik baslik="Fişler" sag={<div className="dugmeler">{liste.veri && !liste.hata && <span className="rozet notr">{liste.veri.toplam} fiş</span>}<SimgeIslem ad="yenile" etiket="Yenile" onClick={liste.yenile} /></div>} />
+      <Baslik baslik="Fişler" sag={<div className="dugmeler"><a className="muhasebe-kisa-yol" href="#/muhasebe">Muhasebe özeti</a>{liste.veri && !liste.hata && <span className="rozet notr">{liste.veri.toplam} fiş</span>}<SimgeIslem ad="yenile" etiket="Yenile" onClick={liste.yenile} /></div>} />
       <AracSeridi duz etiket="Fiş filtreleri" sag={filtreVar && <Dugme tur="metin" onClick={() => {setTarih('');setBitis('');setFisNo('');setSayfa(1);}}>Filtreleri temizle</Dugme>}>
         <Alan etiket="Başlangıç"><Girdi aria-label="Fiş başlangıç tarihi" type="date" value={tarih} onChange={(e) => {setTarih(e.target.value);setSayfa(1);}} /></Alan>
         <Alan etiket="Bitiş"><Girdi aria-label="Fiş bitiş tarihi" type="date" value={bitis} onChange={(e) => {setBitis(e.target.value);setSayfa(1);}} /></Alan>

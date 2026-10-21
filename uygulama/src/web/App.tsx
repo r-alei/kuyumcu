@@ -233,30 +233,32 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
               </main>
             </div>
           <nav className="mobil-alt-bar" aria-label="Hızlı gezinme">
-            <a href="#/tezgah" className={`alt-bar-oge${!menuAcik && etkinSayfa === 'tezgah' ? ' aktif' : ''}`} aria-current={etkinSayfa === 'tezgah' ? 'page' : undefined} onClick={() => setMenuAcik(false)}>
+            <a href="#/tezgah" className={`alt-bar-oge${etkinSayfa === 'tezgah' ? ' aktif' : ''}`} aria-current={etkinSayfa === 'tezgah' ? 'page' : undefined}>
               <Simge ad="tezgah" />
               <span>Tezgâh</span>
             </a>
             {gorunen.some(s => s.id === 'urunler') && (
-              <a href="#/urunler" className={`alt-bar-oge${!menuAcik && urunSayfasi ? ' aktif' : ''}`} aria-current={urunSayfasi ? 'page' : undefined} onClick={() => setMenuAcik(false)}>
+              <a href="#/urunler" className={`alt-bar-oge${urunSayfasi ? ' aktif' : ''}`} aria-current={urunSayfasi ? 'page' : undefined}>
                 <Simge ad="urunler" />
                 <span>Ürünler</span>
               </a>
             )}
-            <a href="#/kurlar" className={`alt-bar-oge${!menuAcik && etkinSayfa === 'kurlar' ? ' aktif' : ''}`} aria-current={etkinSayfa === 'kurlar' ? 'page' : undefined} onClick={() => setMenuAcik(false)}>
+            <a href="#/kurlar" className={`alt-bar-oge${etkinSayfa === 'kurlar' ? ' aktif' : ''}`} aria-current={etkinSayfa === 'kurlar' ? 'page' : undefined}>
               <Simge ad="kurlar" />
               <span>Kurlar</span>
             </a>
             {muhasebeYetkisi && (
-              <a href="#/muhasebe" className={`alt-bar-oge${!menuAcik && muhasebe ? ' aktif' : ''}`} aria-current={muhasebe ? 'page' : undefined} onClick={() => setMenuAcik(false)}>
+              <a href="#/muhasebe" className={`alt-bar-oge${muhasebe ? ' aktif' : ''}`} aria-current={muhasebe ? 'page' : undefined}>
                 <Simge ad="genel" />
                 <span>Muhasebe</span>
               </a>
             )}
-            <button type="button" className={`alt-bar-oge${menuAcik ? ' aktif' : ''}`} aria-controls="ana-menu" aria-expanded={menuAcik} onClick={() => setMenuAcik(a => !a)}>
-              <Simge ad={menuAcik ? 'kapat' : 'menu'} />
-              <span>Menü</span>
-            </button>
+            {gorunen.some(s => s.id === 'ayarlar') && (
+              <a href="#/ayarlar" className={`alt-bar-oge${etkinSayfa === 'ayarlar' ? ' aktif' : ''}`} aria-current={etkinSayfa === 'ayarlar' ? 'page' : undefined}>
+                <Simge ad="ayarlar" />
+                <span>Ayarlar</span>
+              </a>
+            )}
           </nav>
           {komutAcik && (
             <div className="komut-perdesi" role="dialog" aria-modal="true" aria-label="Hızlı geçiş ve komut paleti" onClick={() => setKomutAcik(false)}>
