@@ -371,7 +371,7 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
       <Yuzey className={`urun-listesi ${gorunum === 'etiket' ? 'urun-listesi-etiket' : ''}`} etiket="Ürünler">
         <div className="urun-ust-cubuk">
           {gorunum === 'liste' && <Sekmeler etiket="Ürün türü" secenekler={URUN_SEKMELERI} deger={sekme} onChange={setSekme} />}
-          <div className="liste-ozeti"><span>{liste.length} {tekilListe ? `ürün · ${secili.size} ürün kuyrukta` : 'stok kalemi'}</span>{tekilListe && secili.size > 0 && <Dugme tur="metin" disabled={kuyrukKilitli} onClick={kuyruguTemizle}>Seçimi temizle</Dugme>}</div>
+          <div className="liste-ozeti"><span>{liste.length} {tekilListe ? 'ürün' : 'stok kalemi'}</span>{tekilListe && secili.size > 0 && <Dugme tur="metin" disabled={kuyrukKilitli} onClick={kuyruguTemizle}>Seçimi temizle</Dugme>}</div>
         </div>
         <AracSeridi duz etiket="Ürün arama ve filtreleri">
           <div className="urun-arama-satiri">

@@ -26,23 +26,29 @@
 .fis-tur-malAlis, .fis-tur-kasa, .fis-tur-cari, .fis-tur-cariAcilis { color: var(--altin-koyu); }
 .fis-tur-ters, .fis-tur-iade { color: var(--kirmizi); }
 /* --- Satır ayrıntısı (Açılır Linear/Qonto işlem çekmecesi) -------------------- */
-.fis-tablosu .detay-satir > td {
-  padding: 18px 22px; border-bottom: 2px solid var(--cizgi);
-  background: var(--satir-hover); cursor: default;
+.fis-tablosu tr.detay-satir > td {
+  padding: 16px 20px; border-bottom: 1px solid var(--cizgi);
+  background: rgba(17, 18, 21, 0.02); cursor: default;
 }
-.fis-hareketleri { gap: 16px; margin-bottom: 12px; }
+.fis-tablosu .detay-satir .tablo { background: transparent; font-size: 13.5px; }
+.fis-tablosu .detay-satir .tablo th { padding: 8px 10px; background: transparent; }
+.fis-tablosu .detay-satir .tablo td { padding: 10px; background: transparent; }
+.fis-hareketleri { gap: 24px; margin-bottom: 16px; }
 .fis-hareketleri > div {
-  padding: 14px 16px; border: 1px solid var(--cizgi); border-radius: var(--yaricap-alan);
-  background: var(--kart);
+  padding: 0; border: 0; border-radius: 0;
+  background: transparent;
 }
 .fis-hareketleri h3, .belge-ekleri h3 {
   margin: 14px 0 6px; color: var(--soluk); font-size: 11px; font-weight: 650;
   letter-spacing: 0.05em; text-transform: uppercase;
 }
 .fis-hareketleri > div > h3:first-child { margin-top: 0; }
-.belge-ekleri { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--cizgi); border-radius: var(--yaricap-alan); background: var(--kart); }
+.belge-ekleri {
+  margin-top: 16px; padding: 14px 0 0;
+  border: 0; border-top: 1px solid var(--cizgi); border-radius: 0; background: transparent;
+}
 .belge-ekleri > h3:first-child { margin-top: 0; }
-.belge-ekleri .tablo-kaydir { margin-bottom: 16px; }
+.belge-ekleri .tablo-kaydir { margin-bottom: 14px; }
 .belge-eki-tablosu { min-width: 560px; }
 .belge-eki-tablosu .dugmeler { flex-wrap: nowrap; justify-content: flex-end; }
 .belge-eki-tablosu details > summary { cursor: pointer; font-size: 12px; }

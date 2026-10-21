@@ -60,6 +60,12 @@ export function BingolSeridi({ baglanti }: { baglanti: boolean }) {
           {saglik !== 'Güncel' && <span className="kur-kaynak kur-eski">{saglik}</span>}
         </a>;
       })}
+      {durum.kaynak.satirlar.filter(s => s.kod !== 'GRAMALTIN' && s.kod !== 'USD' && s.kod !== 'EUR').map(s => (
+        <a className="serit-ek-kalem" key={s.id ?? s.ad} href="#/kurlar" title={s.ad}>
+          <span className="serit-ek-ad">{s.ad}</span>
+          <span className="serit-ek-fiyat">Alış {piyasaFiyati(s, 'alis')} · Satış <b>{piyasaFiyati(s, 'satis')}</b></span>
+        </a>
+      ))}
     </div>
   </div>;
 }
@@ -98,7 +104,7 @@ export function BingolPiyasasi({ duzenle }: { duzenle?: () => void } = {}) {
         {kapali && <span className="kur-durum-etiketi" role="status">{kapanisEtiketi(durum.kaynak.piyasa?.kapanis)}</span>}
         {elleDuzeltme && <span className="kur-durum-etiketi">İşlemde elle düzeltilmiş kur geçerli</span>}
       </span>
-      {duzenle && <Dugme onClick={duzenle}>Kurları düzenle</Dugme>}
+      {duzenle && <Dugme className="kur-duzenle-gizli" onClick={duzenle}>Kurları düzenle</Dugme>}
     </DugmeGrubu>}
     {durum.kaynak.hata && <Uyari>{durum.kaynak.hata}</Uyari>}
     {!satirlar.length && <Uyari tur="bilgi">Canlı fiyatlar bekleniyor. Önceki kaynak fiyatları burada gösterilmez.</Uyari>}

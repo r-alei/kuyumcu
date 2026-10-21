@@ -6,9 +6,9 @@
 html { scrollbar-gutter: stable; }
 body { margin: 0; background: var(--zemin); line-height: 1.5; }
 a { color: var(--altin-koyu); }
-h1 { margin: 0; font-size: clamp(24px, 2.2vw, 28px); font-weight: 650; line-height: 1.2; letter-spacing: -0.025em; color: var(--yazi); }
-h2 { margin: 0 0 14px; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; color: var(--yazi); }
-h3 { margin: 16px 0 8px; font-size: 14.5px; font-weight: 600; color: var(--yazi); }
+h1 { margin: 0; font-size: clamp(24px, 2.2vw, 28px); font-weight: 700; line-height: 1.2; letter-spacing: -0.03em; color: var(--yazi); }
+h2 { margin: 0 0 14px; font-size: 17.5px; font-weight: 650; letter-spacing: -0.015em; color: var(--yazi); }
+h3 { margin: 16px 0 8px; font-size: 14.5px; font-weight: 650; color: var(--yazi); }
 small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--soluk); }
 .simge-svg { width: 18px; height: 18px; flex-shrink: 0; vertical-align: middle; }
 
@@ -40,7 +40,8 @@ label:has(> input[type='checkbox']), label:has(> input[type='radio']) { display:
 
 /* --- Etiketli alan (Alan bileşeni: Qonto net ve okunaklı etiket hiyerarşisi) --- */
 .alan { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; margin: 0 0 16px; }
-.alan-etiket { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 1px; font-size: 13px; font-weight: 550; text-transform: none; letter-spacing: 0; line-height: 1.35; color: var(--yazi); transition: color .15s; }
+.alan-etiket { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 1px; font-size: 13px; font-weight: 600; text-transform: none; letter-spacing: 0; line-height: 1.35; color: #3f424a; transition: color .15s; }
+:root[data-tema='koyu'] .alan-etiket { color: var(--yazi); }
 .alan:focus-within .alan-etiket { color: var(--yazi); }
 .alan-istege { font-style: normal; font-weight: 450; font-size: 12px; text-transform: none; letter-spacing: 0; color: var(--soluk); }
 .alan-ipucu { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.45; color: var(--soluk); }
@@ -86,8 +87,9 @@ button.sil:hover:not(:disabled) { background: none; color: var(--kirmizi); }
 .basari-panel { background: var(--yesil-acik); border-color: var(--yesil); }
 .tablo-kaydir { overflow-x: auto; }
 .tablo { width: 100%; border-collapse: collapse; font-size: 14.5px; }
-.tablo th { padding: 12px 14px; border-bottom: 1px solid var(--cizgi); background: transparent; color: var(--soluk); font-size: 12.5px; font-weight: 500; letter-spacing: 0; text-transform: none; text-align: left; }
-.tablo td { padding: 15px 14px; border-bottom: 1px solid var(--cizgi); background: transparent; font-size: 14.5px; vertical-align: middle; }
+.tablo th { padding: 11px 14px; border-top: 1px solid var(--cizgi); border-bottom: 1px solid var(--cizgi); background: rgba(17, 18, 21, 0.035); color: #454852; font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; text-align: left; }
+:root[data-tema='koyu'] .tablo th { background: rgba(255, 255, 255, 0.035); color: var(--soluk); }
+.tablo td { padding: 14px; border-bottom: 1px solid var(--cizgi); background: transparent; color: var(--yazi); font-size: 14.5px; vertical-align: middle; }
 .tablo th.sag { text-align: right; }
 .tablo small { font-size: 12.5px; line-height: 1.45; }
 .tablo tbody tr:hover > td { background: var(--satir-hover); }

@@ -13,20 +13,19 @@
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   -webkit-font-smoothing: antialiased;
 
-  /* --- Marka & Qonto Sıcak Taş Kenar Çubuğu (Açık Mod Varsayılan) --- */
-  --yan-zemin: #ebebe6;
-  --yan-hover: #e2e2dc;
-  --yan-yazi: #141519;
-  --yan-ikincil: #63656e;
-  --yan-cizgi: rgba(20, 21, 25, 0.08);
-  --grafit: #141519;
+  /* --- Marka & Sıcak Mimari Taş Kenar Çubuğu (Açık Mod Varsayılan) --- */
+  --yan-zemin: #e6e6e0;
+  --yan-hover: #dcdcd4;
+  --yan-yazi: #111215;
+  --yan-ikincil: #52555e;
+  --yan-cizgi: rgba(17, 18, 21, 0.1);
+  --grafit: #111215;
   --grafit-hover: #22242b;
   --gece-yazi: #f3f4f6;
   --gece-ikincil: #8a909e;
   --altin-parlak: #f59e0b;
   --lacivert: var(--grafit);
   --lacivert-2: var(--grafit-hover);
-
   /* --- Kur Ekranı & Canlı Şerit (Parlak Piyasa Renkleri Korunur) --- */
   --kur-zemin: #0d0f16;
   --kur-cizgi: #1e2230;
@@ -36,17 +35,16 @@
   --kur-artis: #32ff32;
   --kur-azalis: #ff0000;
 
-  /* --- Qonto Ferah Açık Tema Yüzeyleri --- */
-  --zemin: #f5f5f2;
+  /* --- Optik Kontrast & Katmanlı Sıcak Taş Yüzeyler --- */
+  --zemin: #f2f2ee;
   --kart: #ffffff;
-  --gumus: #eeefe9;
-  --gumus-hover: #e4e5de;
-  --cizgi: #e2e3dc;
-  --yazi: #141519;
-  --soluk: #63656e;
+  --gumus: #e8e8e2;
+  --gumus-hover: #deded7;
+  --cizgi: #dcdcd4;
+  --yazi: #111215;
+  --soluk: #52555e;
   --satis-zemin: #faf6eb;
-  --satir-hover: rgba(20, 21, 25, 0.025);
-
+  --satir-hover: rgba(17, 18, 21, 0.035);
   /* --- Vurgular & Durum Renkleri --- */
   --altin: #d97706;
   --altin-koyu: #b45309;
@@ -74,13 +72,13 @@
 
   /* --- Form & Girdi Denetimleri --- */
   --alan-zemin: #ffffff;
-  --alan-cizgi: #d8d9d2;
-  --alan-cizgi-hover: #b8bab2;
-  --alan-odak: #141519;
-  --alan-halka: rgba(20, 21, 25, 0.12);
-  --alan-pasif: #eeefe9;
+  --alan-cizgi: #c6c7be;
+  --alan-cizgi-hover: #9ca0ab;
+  --alan-odak: #111215;
+  --alan-halka: rgba(17, 18, 21, 0.12);
+  --alan-pasif: #e8e8e2;
   --alan-yukseklik: 42px;
-  --alan-yer-tutucu: #8a909e;
+  --alan-yer-tutucu: #767b87;
   --alan-yaricap: var(--yaricap-alan);
 
   --yuzey: var(--kart);

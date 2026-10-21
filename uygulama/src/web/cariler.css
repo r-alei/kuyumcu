@@ -2,8 +2,14 @@
    Ortak görünüm kitten gelir (Yuzey=.panel, AracSeridi, TabloKabi, Sekmeler, FormIzgarasi).
    Geniş ekranda liste ile seçili kişi yan yana; 1280 px altında kişi seçilince liste gizlenir ("← Kişiler"). */
 .cari-sayfasi .sayfa-baslik { margin-bottom: 20px; }
-.cari-sayfasi h2 { font-size: 17px; font-weight: 650; }
+.cari-sayfasi h2 { color: var(--yazi); font-size: 18px; font-weight: 650; }
 .cari-sayfasi h3 { margin: 0; font-size: 14px; font-weight: 650; }
+.cari-sayfasi .panel { padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.cari-sayfasi .panel > .panel-baslik { margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--cizgi); }
+.cari-sayfasi .panel details:not(.kalem-fiyat) > summary {
+  padding: 10px 0; background: transparent; border: 0; border-bottom: 1px solid var(--cizgi);
+  border-radius: 0; color: var(--yazi); font-size: 13.5px; font-weight: 650;
+}
 .cari-sayfasi .aciklama { max-width: none; font-size: 13px; }
 .cari-sayfasi .tablo caption { padding: 0 0 12px; color: var(--yazi); font-size: 13px; font-weight: 650; text-align: left; }
 
@@ -69,15 +75,19 @@
 .bakiye-karti.alacak strong { color: var(--yesil); }
 .bakiye-karti.borc strong { color: var(--kirmizi); }
 .bakiye-karti small { font-size: 12px; color: var(--soluk); }
-.cari-detayli-ozet { margin-top: 12px; padding: 12px 16px; border: 1px solid var(--cizgi); border-radius: var(--yaricap); background: var(--kart); box-shadow: var(--golge); }
-.cari-detayli-ozet > summary { font-size: 13px; font-weight: 600; color: var(--altin-koyu); cursor: pointer; }
+.cari-detayli-ozet {
+  margin-top: 16px; padding: 8px 0;
+  border: 0; border-bottom: 1px solid var(--cizgi); border-radius: 0;
+  background: transparent; box-shadow: none;
+}
+.cari-detayli-ozet > summary { padding: 6px 0; font-size: 13.5px; font-weight: 600; color: var(--altin-koyu); cursor: pointer; }
 .cari-odeme-ozeti { margin-top: 10px; }
 .cari-odeme-ozeti .tablo-kaydir { margin-top: 12px; }
 .cari-odeme-ozeti .tablo { font-size: 13.5px; }
 .cari-odeme-ozeti .aciklama { margin-top: 8px; font-size: 12.5px; }
 .cari-pesin-ozet {
-  display: flex; flex-wrap: wrap; align-items: start; gap: 10px 20px; padding: 12px 14px;
-  border: 1px solid var(--cizgi); border-radius: var(--yaricap-alan); background: var(--satir-hover);
+  display: flex; flex-wrap: wrap; align-items: start; gap: 10px 20px; padding: 12px 16px;
+  border: 1px solid var(--cizgi); border-radius: 10px; background: var(--kart);
 }
 .cari-pesin-ozet > span { color: var(--soluk); font-size: 12px; font-weight: 550; }
 .cari-pesin-ozet strong { display: block; margin: 2px 0; color: var(--yazi); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -109,7 +119,8 @@
 .cari-form-alt { flex-wrap: nowrap; margin-top: 10px; padding-top: 0; border-top: 0; }
 .cari-form-alt > span { display: none; }
 /* --- Ekstre ve mutabakat ------------------------------------------------------- */
-.cari-ekstre > p.aciklama, .cari-mutabakat > p.aciklama:first-of-type { display: none; }
+.cari-ekstre > .panel-baslik, .cari-mutabakat > .panel-baslik, .cari-ekstre > p.aciklama, .cari-mutabakat > p.aciklama:first-of-type { display: none; }
+.cari-ekstre-ozeti { margin-bottom: 24px; }
 .cari-ekstre-araclari { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; margin-bottom: 16px; }
 .cari-ekstre-araclari .alan { flex: 0 1 200px; margin: 0; }
 .cari-ekstre-ciktisi { margin-bottom: 8px; }
@@ -131,7 +142,7 @@
 }
 @media (max-width: 600px) {
   .kisi-secili > .sayfa-baslik { display: none; }
-  .cari-sayfasi:not(.kisi-secili) .liste-arac-cubugu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; padding: 10px 12px; }
+  .cari-sayfasi:not(.kisi-secili) .liste-arac-cubugu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; padding: 0 0 12px; }
   .cari-sayfasi .liste-arac-cubugu > .alan:first-child { grid-column: 1 / -1; }
   .cari-sayfasi .liste-arac-cubugu > .arac-kisa-yollar { grid-column: 1 / -1; justify-content: space-between; }
   .cari-sayfasi .liste-arac-cubugu > .arac-kisa-yollar > * { flex: 0 0 auto; }

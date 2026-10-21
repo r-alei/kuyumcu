@@ -1,49 +1,52 @@
 /* Kurlar sayfasındaki Bingöl canlı tablosu. Üst kur bandı cerceve.css içindedir. */
 .sayfa-kurlar:has(.bingol-piyasasi) { max-width: none; padding: 16px 24px 32px; }
 .bingol-piyasasi { container-type: inline-size; }
-/* Kur ekranına özel doygun piyasa renkleri; genel başarı/hata paleti değişmez. */
-.bingol-araclar { margin-bottom: 12px; padding: 10px 14px; border: 1px solid var(--cizgi); border-radius: var(--yaricap-alan); background: var(--kart); box-shadow: var(--golge); }
+/* Kutusuz, açık finans panosu düzeni. */
+.kur-duzenle-gizli { display: none !important; }
+.bingol-araclar { margin-bottom: 12px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.bingol-araclar:has(> .bingol-durumlar:empty) { display: none; }
 .bingol-durumlar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .bingol-durumlar .kur-durum-etiketi { margin-bottom: 0; }
 .bingol-piyasasi > .kit-uyari { margin: 0 0 12px; }
-.bingol-tek-tablo { padding: 12px 20px 16px; border: 1px solid var(--kur-cizgi); border-radius: var(--yaricap); background: var(--kur-zemin); box-shadow: var(--golge); }
+.bingol-tek-tablo { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .bingol-tek-tablo table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
-.bingol-tek-tablo th, .bingol-tek-tablo td { padding: 8px 6px; text-align: right; vertical-align: middle; font-variant-numeric: tabular-nums; }
-.bingol-tek-tablo .bingol-kalem { text-align: left; padding-left: 10px; padding-right: 10px; }
-.bingol-tek-tablo .bingol-grup-basliklari th:not(.bingol-aralik) { padding: 12px 10px 10px; text-align: left; color: var(--kur-yazi); font-size: 15px; font-weight: 650; letter-spacing: -.015em; }
-.bingol-tek-tablo .bingol-sutun-basliklari th:not(.bingol-aralik) { padding-block: 8px; color: var(--kur-ikincil); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; background: var(--grafit); border-block: 1px solid var(--kur-cizgi); }
-.bingol-tek-tablo tbody th { height: 48px; color: var(--kur-yazi); font-size: clamp(15px, 1.4cqi, 17px); line-height: 1.25; font-weight: 550; letter-spacing: -.01em; overflow-wrap: normal; transition: background-color .14s; }
-.bingol-tek-tablo tbody th small { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 450; letter-spacing: .01em; color: var(--kur-ikincil); }
-.bingol-tek-tablo tbody td:not(.bingol-aralik):not(.bingol-bos), .bingol-tek-tablo tbody th { border-bottom: 1px solid var(--kur-cizgi); }
-.bingol-tek-tablo td strong { color: var(--kur-sari); font-size: clamp(16px, 1.5cqi, 20px); font-weight: 600; letter-spacing: -.025em; line-height: 1.25; white-space: nowrap; }
-.bingol-tek-tablo .bingol-satis { background: var(--grafit); }
-.bingol-tek-tablo .bingol-satis strong { color: var(--kur-sari); font-weight: 700; }
-.bingol-tek-tablo .bingol-yeni-grup { border-top: 8px solid var(--kur-zemin); }
-.bingol-tek-tablo .bingol-aralik { padding: 0; border: 0; background: var(--kur-zemin); }
-.bingol-tek-tablo .bingol-bos { border: 0; }
-.bingol-tek-tablo tbody th:hover { background: var(--grafit-hover); }
+.bingol-tek-tablo th, .bingol-tek-tablo td { padding: 12px 8px; text-align: right; vertical-align: middle; font-variant-numeric: tabular-nums; }
+.bingol-tek-tablo .bingol-kalem { text-align: left; padding-left: 8px; padding-right: 8px; }
+.bingol-grup-basliklari th, .bingol-tek-tablo .bingol-grup-basliklari th:not(.bingol-aralik) { padding: 16px 8px 10px; text-align: left; color: var(--yazi); font-size: 17px; font-weight: 700; letter-spacing: -.015em; border-bottom: 2px solid var(--yazi); }
+.bingol-sutun-basliklari th, .bingol-tek-tablo .bingol-sutun-basliklari th:not(.bingol-aralik) { padding: 8px; color: var(--soluk); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; background: transparent; border-top: 0; border-bottom: 1px solid var(--cizgi); }
+.bingol-tek-tablo tbody th { height: 48px; padding: 12px 8px; color: var(--yazi); font-size: 15px; line-height: 1.25; font-weight: 550; letter-spacing: -.01em; border-bottom: 1px solid var(--cizgi); overflow-wrap: normal; transition: background-color .14s; }
+.bingol-tek-tablo tbody th small { display: block; margin-top: 2px; font-size: 11px; font-weight: 500; letter-spacing: .01em; color: var(--soluk); }
+.bingol-tek-tablo tbody td:not(.bingol-aralik):not(.bingol-bos), .bingol-tek-tablo td { border-bottom: 1px solid var(--cizgi); padding: 12px 8px; }
+.bingol-tek-tablo td strong { color: var(--yazi); font-size: 16.5px; font-weight: 650; letter-spacing: -.025em; line-height: 1.25; white-space: nowrap; }
+.bingol-tek-tablo .bingol-satis { background: transparent; }
+.bingol-tek-tablo .bingol-satis strong { color: var(--yazi); font-weight: 700; }
+.bingol-aralik, .bingol-yeni-grup { background: transparent; border-top-color: transparent; }
+.bingol-tek-tablo .bingol-yeni-grup { border-top: 8px solid transparent; }
+.bingol-tek-tablo .bingol-aralik, .bingol-tek-tablo th.bingol-aralik, .bingol-tek-tablo td.bingol-aralik { padding: 0; border: 0; background: transparent; }
+.bingol-tek-tablo .bingol-bos, .bingol-tek-tablo td.bingol-bos { border: 0; }
+.bingol-tek-tablo tbody th:hover { background: var(--satir-hover); }
 .canli-fiyat { position: relative; display: inline-block; padding-right: .65em; border-radius: 4px; font-variant-numeric: tabular-nums; }
-.canli-fiyat.fiyat-artis, .bingol-tek-tablo td strong.fiyat-artis { color: var(--kur-artis); animation: kur-artis .8s ease-out; }
-.canli-fiyat.fiyat-azalis, .bingol-tek-tablo td strong.fiyat-azalis { color: var(--kur-azalis); animation: kur-azalis .8s ease-out; }
+.fiyat-artis, .canli-fiyat.fiyat-artis, .bingol-tek-tablo td strong.fiyat-artis { color: var(--yesil) !important; animation: kur-artis .8s ease-out; }
+.fiyat-azalis, .canli-fiyat.fiyat-azalis, .bingol-tek-tablo td strong.fiyat-azalis { color: var(--kirmizi) !important; animation: kur-azalis .8s ease-out; }
 .canli-fiyat.fiyat-artis::after { content: ' ↑'; position: absolute; right: 0; top: .35em; font-size: .55em; }
 .canli-fiyat.fiyat-azalis::after { content: ' ↓'; position: absolute; right: 0; top: .35em; font-size: .55em; }
 @keyframes kur-artis { 0%,20% { background-color: color-mix(in srgb, var(--kur-artis) 16%, transparent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--kur-artis) 20%, transparent); } 100% { background-color: transparent; box-shadow: 0 0 0 5px transparent; } }
 @keyframes kur-azalis { 0%,20% { background-color: color-mix(in srgb, var(--kur-azalis) 16%, transparent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--kur-azalis) 20%, transparent); } 100% { background-color: transparent; box-shadow: 0 0 0 5px transparent; } }
-.bingol-duyuru { margin-top: 16px; padding: 10px 14px; border: 1px solid var(--cizgi); border-radius: var(--yaricap-alan); background: var(--kart); color: var(--soluk); font-size: 12px; }
+.bingol-duyuru { margin-top: 16px; padding: 10px 0; border: 0; border-top: 1px solid var(--cizgi); border-radius: 0; background: transparent; color: var(--soluk); font-size: 12px; }
 .bingol-duyuru p { margin: 8px 0 0; white-space: pre-line; line-height: 1.5; }
 .bingol-duyuru summary { cursor: pointer; font-size: 11.5px; font-weight: 600; color: var(--yazi); }
 @media (max-width: 960px) {
   .sayfa-kurlar:has(.bingol-piyasasi) { padding: 14px 12px 28px; }
-  .bingol-tek-tablo { padding: 8px 12px 12px; border-radius: var(--yaricap); }
+  .bingol-tek-tablo { padding: 0; border-radius: 0; }
 }
 /* Telefon: tek blok (kalem · alış · satış) ve ekrana sığan yazı; sayfa yana taşmaz. */
 @media (max-width: 600px) {
   .sayfa-kurlar:has(.bingol-piyasasi) { padding: 8px 10px 24px; }
-  .bingol-araclar { padding: 8px 10px; }
-  .bingol-tek-tablo { padding: 4px 8px 8px; border-radius: var(--yaricap); }
-  .bingol-tek-tablo .bingol-kalem { padding-left: 8px; padding-right: 6px; }
-  .bingol-tek-tablo th, .bingol-tek-tablo td { padding: 9px 6px; font-variant-numeric: tabular-nums; }
-  .bingol-tek-tablo tbody th { height: 42px; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
-  .bingol-tek-tablo td strong { font-size: 15px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .bingol-araclar { padding: 0; }
+  .bingol-tek-tablo { padding: 0; border-radius: 0; }
+  .bingol-tek-tablo .bingol-kalem { padding-left: 4px; padding-right: 6px; }
+  .bingol-tek-tablo th, .bingol-tek-tablo td { padding: 10px 6px; font-variant-numeric: tabular-nums; }
+  .bingol-tek-tablo tbody th { height: 42px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+  .bingol-tek-tablo td strong { font-size: 15.5px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
   .bingol-araclar > button { flex: 1 1 auto; }
 }

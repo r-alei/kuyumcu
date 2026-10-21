@@ -125,7 +125,7 @@ function KayitliKurlar({ acikDuzenle = false, canliyaDon }: { acikDuzenle?: bool
   return <div className="kurlar-sayfasi">
     <Baslik baslik="Altın ve döviz kurları" sag={<DugmeGrubu>
       {yazabilir && (dovizOtomatik || altinOtomatik) && <Dugme onClick={cek} disabled={mesgul || duzenle}>{mesgul ? 'Kontrol ediliyor…' : canliAltin ? 'Kaynakları kontrol et' : 'Kurları yenile'}</Dugme>}
-      {yazabilir && !duzenle && <Dugme onClick={duzenlemeyiAc}>Kurları düzenle</Dugme>}
+      {yazabilir && !duzenle && <Dugme className="kur-duzenle-gizli" onClick={duzenlemeyiAc}>Kurları düzenle</Dugme>}
       {canliyaDon && <Dugme onClick={canliyaDon} disabled={mesgul}>Canlı tabloya dön</Dugme>}
     </DugmeGrubu>} />
     <div className="kur-durum-bandi">

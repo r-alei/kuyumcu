@@ -49,8 +49,7 @@
 .urun-sayfalama { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-top: 14px; color: var(--soluk); font-size: 13px; font-variant-numeric: tabular-nums; }
 
 /* --- Excel / CSV aktarımı (katlanır panel) ---------------------------------- */
-.urun-aktarim.panel { margin-bottom: 14px; padding: 0; background: transparent; border: 0; box-shadow: none; }
-.urun-aktarim[open].panel { padding: 16px 20px; background: var(--kart); border: 1px solid var(--cizgi); border-radius: var(--yaricap); }
+.urun-aktarim, .urun-aktarim.panel, .urun-aktarim[open].panel { display: none !important; margin-bottom: 14px; padding: 0; background: transparent; border: 0; box-shadow: none; }
 .urun-aktarim summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--soluk); font-size: 13.5px; font-weight: 550; }
 .urun-aktarim summary:hover { color: var(--yazi); }
 .urun-aktarim p { color: var(--soluk); font-size: 13px; }
