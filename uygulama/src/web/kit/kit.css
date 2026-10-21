@@ -3,7 +3,7 @@
    yeniden kullanır; burada yalnız onlarda olmayan parçalar vardır. */
 
 /* Onay ve Radyolar: kutu/radyo + etiket, ≥40 px dokunma yüksekliği */
-.onay { display: inline-flex; align-items: center; gap: 9px; color: var(--yazi); font-size: 13px; cursor: pointer; }
+.onay { display: inline-flex; align-items: center; gap: 9px; color: var(--yazi); font-size: 14px; cursor: pointer; }
 .onay > input { flex: 0 0 auto; margin: 0; }
 .onay:has(> input:disabled) { color: var(--soluk); cursor: not-allowed; }
 .kit-radyolar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; min-height: var(--alan-yukseklik); }
@@ -25,12 +25,12 @@
 .dugmeler > .aciklama { flex: 1 1 240px; max-width: none; margin: 0; font-size: 12px; }
 
 /* FormIzgarasi ve AracSeridi: içindeki .alan alt boşluğunu sıfırlar, etiketleri hizalar */
-.kit-form-izgarasi { display: grid; gap: 12px 14px; align-items: start; margin-bottom: 14px; }
+.kit-form-izgarasi { display: grid; gap: 14px 16px; align-items: start; margin-bottom: 16px; }
 .kit-form-izgarasi > .alan, .liste-arac-cubugu .alan { margin-bottom: 0; }
-.liste-arac-cubugu > .alan, .liste-arac-cubugu > label { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
-.liste-arac-cubugu > .alan .alan-etiket { color: var(--soluk); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
-.liste-arac-cubugu > .alan:focus-within .alan-etiket { color: var(--altin-koyu); }
-.liste-arac-cubugu.kit-arac-duz { margin: 0 0 12px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.liste-arac-cubugu > .alan, .liste-arac-cubugu > label { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
+.liste-arac-cubugu > .alan .alan-etiket { color: var(--yazi); font-size: 13px; font-weight: 550; text-transform: none; letter-spacing: 0; }
+.liste-arac-cubugu > .alan:focus-within .alan-etiket { color: var(--yazi); }
+.liste-arac-cubugu.kit-arac-duz { margin: 0 0 16px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .kit-sutun-1 { grid-template-columns: minmax(0, 1fr); }
 .kit-sutun-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .kit-sutun-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -39,12 +39,12 @@
 
 /* Kume: çerçevesiz fieldset */
 .kume { min-width: 0; margin: 0; padding: 0; border: 0; }
-.kume-basligi { display: block; width: 100%; margin-bottom: 12px; padding: 0 0 8px; border-bottom: 1px solid var(--cizgi); color: var(--yazi); font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; }
+.kume-basligi { display: block; width: 100%; margin-bottom: 12px; padding: 0 0 8px; border-bottom: 1px solid var(--cizgi); color: var(--yazi); font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
 .kume > .onay { margin-bottom: 10px; }
 .kume > .dugmeler { margin-top: 12px; }
-/* Sekmeler: Linear tarzı hap (segmented control) sekme çubuğu */
-.kit-sekme-listesi { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 8px; background: var(--gumus); border: 1px solid var(--cizgi); }
-.kit-sekme-listesi > button:not(.ikincil) { min-height: 30px; padding: 4px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--soluk); font-size: 12.5px; font-weight: 550; box-shadow: none; }
+/* Sekmeler: Qonto tarzı hap (segmented control) sekme çubuğu */
+.kit-sekme-listesi { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 4px; border-radius: 9px; background: var(--gumus); border: 1px solid var(--cizgi); }
+.kit-sekme-listesi > button:not(.ikincil) { min-height: 34px; padding: 6px 14px; border: 0; border-radius: 6px; background: transparent; color: var(--soluk); font-size: 13.5px; font-weight: 550; box-shadow: none; }
 .kit-sekme-listesi > button:not(.ikincil):hover:not(.aktif):not(:disabled) { color: var(--yazi); background: var(--satir-hover); }
 .kit-sekme-listesi > button.aktif { background: var(--kart); color: var(--yazi); font-weight: 600; box-shadow: var(--golge); }
 .kit-sekme-sag { display: flex; align-items: center; gap: 8px; margin-left: auto; }
@@ -63,8 +63,8 @@
 .kit-pencere::backdrop { background: var(--perde); backdrop-filter: blur(3px); }
 .kit-pencere-duzeni { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: 88dvh; min-width: 0; }
 .kit-pencere-basligi { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--cizgi); }
-.kit-pencere-basligi h2 { margin: 0; font-size: 16px; font-weight: 600; }
-.kit-pencere-basligi span { display: block; margin-top: 3px; color: var(--soluk); font-size: 12px; }
+.kit-pencere-basligi h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.kit-pencere-basligi span { display: block; margin-top: 3px; color: var(--soluk); font-size: 13px; }
 .kit-pencere-basligi .simge-dugme { min-width: 36px; min-height: 36px; font-size: 22px; }
 .kit-pencere-govdesi { min-height: 0; padding: 18px 24px; overflow-y: auto; overscroll-behavior: contain; }
 .kit-pencere-alti { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--cizgi); background: var(--gumus); }
@@ -90,7 +90,7 @@
   .tablo-kartli > table > tbody > tr:hover > td { background: transparent; }
   .tablo-kartli > table > tbody > tr.urun-secili { background: var(--satis-zemin); }
   .tablo-kartli > table > tbody > tr:not(.detay-satir) > td { display: block; height: auto; min-width: 0; padding: 0; border: 0; background: transparent; text-align: left; overflow-wrap: anywhere; }
-  .tablo-kartli > table > tbody > tr:not(.detay-satir) > td[data-etiket]::before { content: attr(data-etiket); display: block; margin-bottom: 2px; color: var(--soluk); font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.03em; text-align: left; }
+  .tablo-kartli > table > tbody > tr:not(.detay-satir) > td[data-etiket]::before { content: attr(data-etiket); display: block; margin-bottom: 2px; color: var(--soluk); font-size: 12px; font-weight: 550; text-transform: none; letter-spacing: 0; text-align: left; }
   .tablo-kartli > table > tbody > tr.detay-satir, .tablo-kartli > table > tbody > tr.detay-satir > td { display: block; }
   .kit-pencere { width: 100%; max-width: none; height: auto; max-height: 92dvh; margin: auto 0 0 0; border-radius: 20px 20px 0 0; box-shadow: 0 -12px 48px rgba(0, 0, 0, 0.35); }
   .kit-pencere-duzeni { height: auto; max-height: 92dvh; }

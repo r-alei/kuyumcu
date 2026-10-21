@@ -86,7 +86,7 @@ export function Muhasebe() {
             </div>
           )}
         </Yuzey>
-        <Yuzey className="muhasebe-moduller-paneli" baslik={<span className="simgeli-baslik"><RenkliSimge ad="ayarlar" />Muhasebe modülleri</span>} sag={<span className="rozet notr">6 bölüm</span>}>
+        <Yuzey className="muhasebe-moduller-paneli muhasebe-moduller-kutu" baslik={<span className="simgeli-baslik"><RenkliSimge ad="ayarlar" />Muhasebe modülleri</span>} sag={<span className="rozet notr">6 bölüm</span>}>
           <div className="muhasebe-liste muhasebe-moduller">{MUHASEBE_MENU.filter(s => !oncelik.includes(s.id)).map(s => <a key={s.id} href={`#/${s.id}`}>
             <SayfaGorseli sayfa={s.id} className="muhasebe-bolum-gorseli" /><div><strong>{s.ad}</strong><p>{s.aciklama}</p></div><Simge ad="ok" />
           </a>)}</div>

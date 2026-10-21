@@ -4,26 +4,26 @@
 /* Ayarlar sekme alanı ve bölüm hizalaması (Linear temiz ayar disiplini). */
 .ayar-bolumu { margin-top: 16px; }
 .ayar-bolumu > .panel { margin-bottom: 18px; padding: 20px 22px; }
+.ayar-bolumu .panel > p.aciklama, .ayar-bolumu .panel fieldset > p.aciklama { display: none; }
 .ayar-bolumu > .dugmeler.kit-hiza-son { margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--cizgi); }
 
 /* Milyem ve ürün grubu satırları: her satır etiketli alanlar + silme düğmesi. */
-.ayar-satirlari { margin: 4px 0 12px; border: 1px solid var(--cizgi); border-radius: var(--yaricap-alan); background: var(--zemin); overflow: hidden; }
-.ayar-satiri { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; align-items: end; gap: 8px 12px; padding: 10px 14px; background: var(--kart); border-bottom: 1px solid var(--cizgi); transition: background-color .14s; }
-.ayar-satiri:last-child { border-bottom: 0; }
-.ayar-satiri:hover { background: var(--satir-hover); }
+.ayar-satirlari { margin: 4px 0 12px; padding: 0; border: 0; border-radius: 0; background: transparent; overflow: visible; }
+.ayar-satiri { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; align-items: end; gap: 10px 14px; padding: 14px 0; background: transparent; border-bottom: 1px solid var(--cizgi); transition: background-color .14s; }
+.ayar-satiri:last-child { border-bottom: 1px solid var(--cizgi); }
 .ayar-satiri.grup-satiri { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
-.ayar-satiri > .alan { margin-bottom: 0; gap: 4px; }
-.ayar-satiri > .alan .alan-etiket { font-size: 11px; margin-bottom: 0; }
-.ayar-satiri > .alan input, .ayar-satiri > .alan select { min-height: 38px; padding: 0 11px; font-size: 13.5px; }
+.ayar-satiri > .alan { margin-bottom: 0; gap: 5px; }
+.ayar-satiri > .alan .alan-etiket { font-size: 12.5px; margin-bottom: 0; }
+.ayar-satiri > .alan input, .ayar-satiri > .alan select { min-height: 42px; padding: 0 12px; font-size: 14.5px; }
 .ayar-satiri > .alan select { padding-right: 34px; background-position: right 11px center; }
 
 /* Dükkân makası: üç dar sütun, telefonda da sığar. */
-.makas-tablosu { width: 100%; table-layout: fixed; border: 1px solid var(--cizgi); border-radius: var(--yaricap-alan); overflow: hidden; }
-.makas-tablosu th { height: 38px; padding: 8px 14px; font-size: 11px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; background: var(--satir-hover); }
-.makas-tablosu td { height: 48px; padding: 6px 14px; }
-.makas-tablosu th:nth-child(n + 2), .makas-tablosu td:nth-child(n + 2) { width: 152px; text-align: right; }
-.makas-tablosu td:first-child { font-weight: 600; font-size: 13.5px; color: var(--yazi); }
-.makas-tablosu td input { width: 100%; min-width: 72px; min-height: 36px; padding: 0 10px; font-size: 13.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.makas-tablosu { width: 100%; table-layout: fixed; border: 0; border-radius: 0; overflow: hidden; }
+.makas-tablosu th { height: 40px; padding: 8px 14px; font-size: 12px; font-weight: 600; letter-spacing: .02em; background: transparent; }
+.makas-tablosu td { height: 54px; padding: 8px 14px; }
+.makas-tablosu th:nth-child(n + 2), .makas-tablosu td:nth-child(n + 2) { width: 160px; text-align: right; }
+.makas-tablosu td:first-child { font-weight: 600; font-size: 14.5px; color: var(--yazi); }
+.makas-tablosu td input { width: 100%; min-width: 72px; min-height: 42px; padding: 0 10px; font-size: 14.5px; text-align: right; font-variant-numeric: tabular-nums; }
 /* Panel içi alt formlar, USB okuyucu testi ve kod kutuları. */
 .ayar-alt-form { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--cizgi); }
 .ayar-alt-form .kit-uyari { margin: 0 0 12px; }
@@ -37,17 +37,16 @@
 
 @media (max-width: 960px) {
   .ayar-bolumu > .panel { padding: 16px; }
-  .ayar-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 8px 12px; padding: 10px 12px; }
+  .ayar-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 10px 12px; padding: 14px 0; }
   .ayar-satiri > .simge-islem { grid-column: 3; grid-row: 1; }
-  .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 8px 12px; padding: 10px 12px; }
+  .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 10px 12px; padding: 14px 0; }
   .makas-tablosu th:nth-child(n + 2), .makas-tablosu td:nth-child(n + 2) { width: 132px; }
 }
 @media (max-width: 600px) {
   .ayar-bolumu > .panel { padding: 14px; }
-  .ayar-satiri, .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 12px; }
-  .ayar-satiri > .alan input, .ayar-satiri > .alan select { min-height: 42px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .ayar-satiri, .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 14px 0; }
+  .ayar-satiri > .alan input, .ayar-satiri > .alan select { min-height: 42px; font-size: 14.5px; font-variant-numeric: tabular-nums; }
   .ayar-satiri > .simge-islem { grid-column: 1 / -1; grid-row: auto; justify-self: end; min-width: 40px; min-height: 40px; }
-  .ayar-satiri.grup-satiri > .alan:first-child { grid-column: 1 / -1; }
   .makas-tablosu th, .makas-tablosu td { padding: 8px 8px; height: auto; }
   .makas-tablosu th:nth-child(n + 2), .makas-tablosu td:nth-child(n + 2) { width: 108px; }
   .makas-tablosu td:first-child { font-size: 13px; overflow-wrap: anywhere; }

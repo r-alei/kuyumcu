@@ -34,10 +34,10 @@ Kullanıcı 18 Ekim 2026'da projeyi "derli toplu değil, minik yamalarla dolu, T
 | `Kume`, `Uyari` | Sınırsız fieldset, uyarı kutusu |
 
 ## CSS ve Native Mobil Uygulama Mimarisi (Linear + Qonto)
-- **Qonto (Açık Tema, varsayılan):** Sıcak alabaster (`#f7f7f5`) çalışma zemini, saf beyaz (`#ffffff`) yüzeyler, sıcak taş (`#f1f2f4`) ikincil alanlar, ince (`#e4e6eb`) kenarlıklar, kontrollü şampanya/amber (`#d97706` / `#b45309`) vurgular ve tabular rakamlar.
-- **Linear (Premium Koyu Tema, `:root[data-tema='koyu']`):** Üst çubuk, yan menü veya `Ctrl+K` komut paletiyle anında geçiş (`localStorage: kuyumcu_tema`). Derin karbon/obsidyen (`#090a0f`) zemin, `#11131a` yükseltilmiş yüzeyler, `1px` (`#222634`) kenarlıklar ve sıcak şampanya (`#f59e0b` / `#fbbf24`) vurgular.
+- **Qonto (Açık Tema, varsayılan — `Cash compass` Referansı):** Sıcak taş/kum sol menü (`--yan-zemin: #ebebe6`, `--yan-yazi: #141519`), ferah sıcak taş çalışma zemini (`--zemin: #f5f5f2`), yalnız özet şeritleri ve pencerelerde saf beyaz (`--kart: #ffffff`), `15px` kök tipografi (`h1` `26–28px`, tablo hücreleri `14.5px`, girdiler `42px`), siyah/antrasit birincil aksiyon butonları (`#141519`) ve doğrudan zemin üzerinde kutusuz yatay çizgili (`1px solid #e2e3dc`) tablolar.
+- **Linear (Premium Koyu Tema, `:root[data-tema='koyu']`):** Üst çubuk, yan menü veya `Ctrl+K` komut paletiyle anında geçiş (`localStorage: kuyumcu_tema`). Derin karbon/obsidyen (`#090a0f`) zemin, `#0c0e14` sol menü, `#11131a` yükseltilmiş yüzeyler, `1px` (`#222634`) kenarlıklar ve sıcak şampanya (`#f59e0b` / `#fbbf24`) vurgular.
 - **Katman sırası:** `temel → ortak → sayfa` (`arayuz.css`); sayfa CSS'i en son kazanır.
-- **Qonto Mikro-Başlıklı Form Alanları (`temel.css` + `kit/Alan.tsx`):** Her etiket (`11.5px`, `font-weight: 650`, `uppercase`, `letter-spacing: 0.04em`) girdinin tam üstünde net bir mikro-başlık olarak durur; odaklandığında altın vurgusu alır. Etiketler asla bilgi metni (`.aciklama`) gibi görünmez.
+- **Sakin Etiketler ve Sıfır Kutu/Açıklama Kalabalığı:** Form etiketleri (`.alan-etiket`) küçük büyük-harf yerine okunaklı `13px` normal harf düzenindedir. Başlık yanındaki dekoratif ikonlar, her başlığın altındaki uzun açıklama paragrafları ve tablo/liste etrafındaki ekstra dış `.panel` kutuları kaldırılmıştır.
 - **Kırılımlar:** Yalnız `max-width: 600 / 960 / 1280`. Renk/ölçü tek kaynağı `degiskenler.css`.
 
 ## Native Mobil Uygulama Kabuğu (`≤960 px` / `≤600 px`)

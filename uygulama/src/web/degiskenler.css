@@ -6,16 +6,21 @@
    Yeni @media yalnız bu üç genişliği kullanır: (max-width: 600px | 960px | 1280px). */
 :root {
   font-family: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--yazi);
   background: var(--zemin);
   color-scheme: light;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   -webkit-font-smoothing: antialiased;
 
-  /* --- Marka & Kabuk (Linear + Qonto Sofistike Koyu Kabuk) --- */
-  --grafit: #111318;
-  --grafit-hover: #1c1f28;
+  /* --- Marka & Qonto Sıcak Taş Kenar Çubuğu (Açık Mod Varsayılan) --- */
+  --yan-zemin: #ebebe6;
+  --yan-hover: #e2e2dc;
+  --yan-yazi: #141519;
+  --yan-ikincil: #63656e;
+  --yan-cizgi: rgba(20, 21, 25, 0.08);
+  --grafit: #141519;
+  --grafit-hover: #22242b;
   --gece-yazi: #f3f4f6;
   --gece-ikincil: #8a909e;
   --altin-parlak: #f59e0b;
@@ -32,22 +37,22 @@
   --kur-azalis: #ff0000;
 
   /* --- Qonto Ferah Açık Tema Yüzeyleri --- */
-  --zemin: #f7f7f5;
+  --zemin: #f5f5f2;
   --kart: #ffffff;
-  --gumus: #f1f2f4;
-  --gumus-hover: #e5e7eb;
-  --cizgi: #e4e6eb;
-  --yazi: #111318;
-  --soluk: #5e6470;
-  --satis-zemin: #fef9ec;
-  --satir-hover: #f9fafb;
+  --gumus: #eeefe9;
+  --gumus-hover: #e4e5de;
+  --cizgi: #e2e3dc;
+  --yazi: #141519;
+  --soluk: #63656e;
+  --satis-zemin: #faf6eb;
+  --satir-hover: rgba(20, 21, 25, 0.025);
 
   /* --- Vurgular & Durum Renkleri --- */
   --altin: #d97706;
   --altin-koyu: #b45309;
   --altin-acik: #fef3c7;
-  --altin-dugme: #111318;
-  --altin-dugme-hover: #222632;
+  --altin-dugme: #141519;
+  --altin-dugme-hover: #2a2c32;
   --altin-dugme-yazi: #ffffff;
   --mavi: #2563eb;
   --yesil: #059669;
@@ -59,43 +64,47 @@
   --dikkat-zemin: #fffbeb;
   --dikkat-yazi: #b45309;
 
-  /* --- Ölçüler, Boşluklar ve Gölgeler (Linear Hassasiyeti) --- */
-  --golge: 0 1px 2px rgba(17, 19, 24, 0.04);
-  --yaricap: 10px;
+  /* --- Ölçüler, Boşluklar ve Gölgeler (Qonto Ferahlığı) --- */
+  --golge: 0 1px 2px rgba(20, 21, 25, 0.04);
+  --yaricap: 12px;
   --yaricap-alan: 8px;
   --aralik-kucuk: 8px;
-  --aralik-orta: 14px;
-  --aralik-bolum: 18px;
+  --aralik-orta: 16px;
+  --aralik-bolum: 20px;
 
   /* --- Form & Girdi Denetimleri --- */
   --alan-zemin: #ffffff;
-  --alan-cizgi: #d8dce3;
-  --alan-cizgi-hover: #b4bcc8;
-  --alan-odak: #d97706;
-  --alan-halka: rgba(217, 119, 6, 0.18);
-  --alan-pasif: #f1f2f4;
-  --alan-yukseklik: 38px;
+  --alan-cizgi: #d8d9d2;
+  --alan-cizgi-hover: #b8bab2;
+  --alan-odak: #141519;
+  --alan-halka: rgba(20, 21, 25, 0.12);
+  --alan-pasif: #eeefe9;
+  --alan-yukseklik: 42px;
   --alan-yer-tutucu: #8a909e;
   --alan-yaricap: var(--yaricap-alan);
 
   --yuzey: var(--kart);
   --yuzey-cizgi: var(--cizgi);
   --muhasebe-bosluk: var(--aralik-bolum);
-  --perde: rgba(17, 19, 24, 0.52);
-  --pencere-golge: 0 24px 64px -12px rgba(17, 19, 24, 0.24);
+  --perde: rgba(20, 21, 25, 0.48);
+  --pencere-golge: 0 24px 64px -12px rgba(20, 21, 25, 0.22);
   --ust-cubuk-yukseklik: 56px;
 }
 
 /* --- Linear Premium Dark Mode Deneyimi --- */
 :root[data-tema='koyu'] {
   color-scheme: dark;
+  --yan-zemin: #0c0e14;
+  --yan-hover: #161922;
+  --yan-yazi: #f3f4f6;
+  --yan-ikincil: #8a909e;
+  --yan-cizgi: rgba(255, 255, 255, 0.07);
   --grafit: #090a0f;
   --grafit-hover: #161922;
   --gece-yazi: #f3f4f6;
   --gece-ikincil: #8a909e;
   --kur-zemin: #090a0f;
   --kur-cizgi: #222634;
-
   --zemin: #090a0f;
   --kart: #11131a;
   --gumus: #181b24;

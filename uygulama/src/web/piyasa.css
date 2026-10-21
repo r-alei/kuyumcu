@@ -12,10 +12,10 @@
 .bingol-tek-tablo .bingol-kalem { text-align: left; padding-left: 10px; padding-right: 10px; }
 .bingol-tek-tablo .bingol-grup-basliklari th:not(.bingol-aralik) { padding: 12px 10px 10px; text-align: left; color: var(--kur-yazi); font-size: 15px; font-weight: 650; letter-spacing: -.015em; }
 .bingol-tek-tablo .bingol-sutun-basliklari th:not(.bingol-aralik) { padding-block: 8px; color: var(--kur-ikincil); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; background: var(--grafit); border-block: 1px solid var(--kur-cizgi); }
-.bingol-tek-tablo tbody th { height: 46px; color: var(--kur-yazi); font-size: clamp(15px,1.5cqi,17.5px); line-height: 1.25; font-weight: 550; letter-spacing: -.01em; overflow-wrap: normal; transition: background-color .14s; }
-.bingol-tek-tablo tbody th small { display: block; margin-top: 2px; font-size: 10px; font-weight: 450; letter-spacing: .01em; color: var(--kur-ikincil); }
+.bingol-tek-tablo tbody th { height: 48px; color: var(--kur-yazi); font-size: clamp(15px, 1.4cqi, 17px); line-height: 1.25; font-weight: 550; letter-spacing: -.01em; overflow-wrap: normal; transition: background-color .14s; }
+.bingol-tek-tablo tbody th small { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 450; letter-spacing: .01em; color: var(--kur-ikincil); }
 .bingol-tek-tablo tbody td:not(.bingol-aralik):not(.bingol-bos), .bingol-tek-tablo tbody th { border-bottom: 1px solid var(--kur-cizgi); }
-.bingol-tek-tablo td strong { color: var(--kur-sari); font-size: clamp(15.5px,1.6cqi,20px); font-weight: 600; letter-spacing: -.025em; line-height: 1.25; white-space: nowrap; }
+.bingol-tek-tablo td strong { color: var(--kur-sari); font-size: clamp(16px, 1.5cqi, 20px); font-weight: 600; letter-spacing: -.025em; line-height: 1.25; white-space: nowrap; }
 .bingol-tek-tablo .bingol-satis { background: var(--grafit); }
 .bingol-tek-tablo .bingol-satis strong { color: var(--kur-sari); font-weight: 700; }
 .bingol-tek-tablo .bingol-yeni-grup { border-top: 8px solid var(--kur-zemin); }

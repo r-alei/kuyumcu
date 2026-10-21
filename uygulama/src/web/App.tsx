@@ -76,7 +76,7 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
   const [komutArama, setKomutArama] = useState('');
   const [komutSecili, setKomutSecili] = useState(0);
   const [koyuTema, setKoyuTema] = useState(() => {
-    try { return document.documentElement.dataset.tema === 'koyu' || localStorage.getItem('kuyumcu_tema') === 'koyu'; } catch { return false; }
+    try { return localStorage.getItem('kuyumcu_tema') === 'koyu'; } catch { return false; }
   });
 
   useEffect(() => {
