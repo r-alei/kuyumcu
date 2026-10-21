@@ -1,8 +1,8 @@
 ---
 baslik: Arayüz Kiti ve Esnaf Odaklı Sadeleştirme
 kategori: Arayüz
-durum: Tamamlandı — Linear + Qonto Native Mobil Uygulama Mimarisi (Alt Sekme Çubuğu, Bottom Sheet Menü, Sıfır Kaydırma Muhasebe) (20 Ekim 2026)
-guncelleme: 2026-10-20
+durum: Tamamlandı — Bütüncül Linear × Qonto Tasarım Sistemi, Komut Paleti (Ctrl+K), Birleşik Finansal Şeritler ve Son Hareketler (21 Ekim 2026)
+guncelleme: 2026-10-21
 etiketler:
   - arayuz
   - kit
@@ -34,8 +34,8 @@ Kullanıcı 18 Ekim 2026'da projeyi "derli toplu değil, minik yamalarla dolu, T
 | `Kume`, `Uyari` | Sınırsız fieldset, uyarı kutusu |
 
 ## CSS ve Native Mobil Uygulama Mimarisi (Linear + Qonto)
-- **Qonto (Açık Tema, varsayılan):** Ferah `#f4f6f9` çalışma zemini, saf beyaz `#ffffff` kartlar, ince `#e2e8f0` kenarlıklar, net tipografik hiyerarşi ve tabular rakamlar.
-- **Linear (Premium Koyu Tema, `:root[data-tema='koyu']`):** Üst çubuk ve yan menüdeki güneş/ay düğmesiyle anında geçiş (`localStorage: kuyumcu_tema`). Derin `#0b0f17` zemin, `#111827` yüzeyler, ince `#1f2937` kenarlıklar ve sıcak altın (`#fbbf24`) vurgular.
+- **Qonto (Açık Tema, varsayılan):** Sıcak alabaster (`#f7f7f5`) çalışma zemini, saf beyaz (`#ffffff`) yüzeyler, sıcak taş (`#f1f2f4`) ikincil alanlar, ince (`#e4e6eb`) kenarlıklar, kontrollü şampanya/amber (`#d97706` / `#b45309`) vurgular ve tabular rakamlar.
+- **Linear (Premium Koyu Tema, `:root[data-tema='koyu']`):** Üst çubuk, yan menü veya `Ctrl+K` komut paletiyle anında geçiş (`localStorage: kuyumcu_tema`). Derin karbon/obsidyen (`#090a0f`) zemin, `#11131a` yükseltilmiş yüzeyler, `1px` (`#222634`) kenarlıklar ve sıcak şampanya (`#f59e0b` / `#fbbf24`) vurgular.
 - **Katman sırası:** `temel → ortak → sayfa` (`arayuz.css`); sayfa CSS'i en son kazanır.
 - **Qonto Mikro-Başlıklı Form Alanları (`temel.css` + `kit/Alan.tsx`):** Her etiket (`11.5px`, `font-weight: 650`, `uppercase`, `letter-spacing: 0.04em`) girdinin tam üstünde net bir mikro-başlık olarak durur; odaklandığında altın vurgusu alır. Etiketler asla bilgi metni (`.aciklama`) gibi görünmez.
 - **Kırılımlar:** Yalnız `max-width: 600 / 960 / 1280`. Renk/ölçü tek kaynağı `degiskenler.css`.
@@ -48,8 +48,10 @@ Kullanıcı 18 Ekim 2026'da projeyi "derli toplu değil, minik yamalarla dolu, T
 
 ## Muhasebe Ekranlarında Sıfır Kaydırma (Above-the-Fold Action)
 - **Gereksiz kutular ve uzun açıklamalar kaldırıldı:** Form üstündeki çok satırlı açıklama paragrafları kaldırıldı veya alt işlem satırına tek satır olarak indi; filtre şeritleri (`AracSeridi duz`) kutusuzlaştırıldı.
-- **Muhasebe Genel Görünümü (`Muhasebe.tsx`):** Üstte 2×2 Qonto metrik kartları, altında 9 dev kart yerine tek bir **Linear native liste grubu** (`min-height: 60 px` ince ayırıcılı satırlar).
-- **Kasa (`Kasa.tsx`), Cariler (`Cariler.tsx`), Gelir/Gider (`GiderPaneli.tsx`), Hesaplar (`ParaHesapPaneli.tsx`):** Kısa form alanları mobilde 2 sütunlu (`grid-template-columns: repeat(2, 1fr)`) eşleştirildi; Cariler'de **Tahsilatı kaydet**, Kasa'da **Sayım farkını işle** ve Gelir/Gider'de **Kaydı kesinleştir** butonları **hiç kaydırma yapmadan ilk ekranda** tam görünür hale getirildi.
+- **Linear Hızlı Geçiş & Komut Paleti (`Ctrl+K` / `⌘K`, `App.tsx`, `cerceve.css`):** Sol menüde marka başlığının hemen altında `Hızlı geçiş · Ctrl K` tetikleyicisi ve klavye oklarıyla tüm ekranlara veya tema değişimine anında geçiş sağlayan modal komut paleti.
+- **Muhasebe Genel Görünümü (`Muhasebe.tsx`, `muhasebe.css`):** Üstte 4 ayrı kutu yerine `1px` iç ayırıcılı **tek birleşik Qonto finansal bakiye şeridi** (`.muhasebe-ozet-grid`), ortada 3 hızlı işlem kartı, altta ise sol sütunda canlı **Son hareketler** listesi (`/fisler?limit=6&sayfa=1`) ve sağ sütunda **Linear modül dizini** (`.muhasebe-alt-izgara`).
+- **Tezgâh, Envanter ve Mal Alışı (`Tezgah.tsx`, `Urunler.tsx`, `MalAlisi.tsx`):** Tezgâhta `Barkod / Enter` klavye ipuçlu tarayıcı çubuğu ve rafine ödeme penceresi; Ürün listesinde `52px` yoğunluklu Linear veri tablosu ve `36px` kompakt görseller; Mal alışı ve Sayım özetlerinde koyu kutu yerine ferah şampanya/taş Qonto özet kartı.
+- **Kasa (`Kasa.tsx`), Cariler (`Cariler.tsx`), Gelir/Gider (`GiderPaneli.tsx`), Hesaplar (`ParaHesapPaneli.tsx`):** Cariler'de Linear master-detail kişi dizini ve birleşik tahsis önizleme şeridi; Kasa ve Raporlar'da birleşik finansal özet şeritleri; mobilde sıfır kaydırmayla ilk ekranda birincil işlem butonları.
 
 ## Doğrulama
-- 20 Ekim 2026: 4 paralel alt ajan (`MobilKabukVeNavigasyon`, `KitVeFormMimarisi`, `MuhasebeMobilDeneyimi`, `MagazaMobilDeneyimi`) ile tamamlandı; `npm run build`, Vitest test paketi ve gerçek Chromium mobil görünümünde (`390×844`, Qonto Açık + Linear Koyu tema) doğrulandı.
+- 21 Ekim 2026: 4 paralel alt ajan (`DesignSystemAndShell`, `OverviewAndAccounting`, `PosAndInventory`, `RatesAndSettings`) ile tamamlandı; `npm run typecheck`, **78 dosya / 532 test** (`npm test`), `npm run build`, `npm run mobil:build` ve gerçek Chromium (`1440×900` masaüstü + `390×844` mobil, Qonto Açık + Linear Koyu tema) görsel kontrolü başarılı.

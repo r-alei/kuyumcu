@@ -235,7 +235,7 @@ export function MalAlisi() {
           <div className="ozet-satir"><span>İşçilik</span><strong>{miktarYaz(birim, iscilikToplam.toString())}</strong></div>
           <div className="ozet-toplam"><span>Alış toplamı</span><strong>{miktarYaz(birim, toplam.toString())}</strong></div>
           <div className="ozet-satir"><span>Şimdi ödenen</span><strong>{miktarYaz(birim, oku(odeme).toString())}</strong></div>
-          <div className="ozet-satir borc"><span>Tedarikçiye kalan borç</span><strong>{miktarYaz(birim, kalanBorc.toString())}</strong></div>
+          <div className={`ozet-satir${kalanBorc.gt(0) ? ' borc' : ''}`}><span>Tedarikçiye kalan borç</span><strong>{miktarYaz(birim, kalanBorc.toString())}</strong></div>
           <div className="ozet-satir"><span>Maliyete eklenecek masraf</span><strong>{tlYaz(oku(masrafTL).toString())}</strong></div>
           {eksikler.length > 0 && <p className="eksikler">{eksikler.join(' · ')}</p>}
           <Dugme type="submit" tur="birincil" className="kaydet" simge="tik" disabled={mesgul}>{kaydetMetni}</Dugme>

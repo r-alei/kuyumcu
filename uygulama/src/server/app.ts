@@ -56,6 +56,7 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
   }
   app.addHook('onRoute', route => {
     const body = istekSemalari[`${route.method} ${route.url}`] ?? (route.method === 'POST' ? istekSemalari[route.url] : undefined);
+    if (body) route.schema = { ...route.schema, body };
     if (route.method === 'GET' && route.url.startsWith('/api/') && !route.url.startsWith('/api/uygulama/arayuz/')) route.schema = { ...route.schema, querystring: sorguSemalari[route.url] ?? { type: 'object', additionalProperties: false } };
     const alanlar = route.url.startsWith('/api/uygulama/arayuz/') ? [] : [...route.url.matchAll(/:([a-zA-Z]+)/g)].map(x => x[1]);
     if (alanlar.length) route.schema = { ...route.schema, params: { type: 'object', additionalProperties: false, required: alanlar, properties: Object.fromEntries(alanlar.map(a => [a, { type: 'string', minLength: 1, maxLength: a === 'kod' ? 32 : 100 }])) } };

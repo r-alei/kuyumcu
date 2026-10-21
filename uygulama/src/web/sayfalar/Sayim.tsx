@@ -226,12 +226,12 @@ function Ozet({ s, onGuncel }: { s: SayimT; onGuncel: (s: SayimT) => void }) {
   return <aside className="alis-ozet" aria-label="Sayım özeti">
     <h2>Sayım özeti</h2>
     <p className="ozet-tedarikci">{s.ad}</p>
-    <div className="ozet-satir"><span>Okutulan tekil</span><strong>{tekilSayisi}</strong></div>
+    <div className="ozet-toplam"><span>Okutulan tekil</span><strong>{tekilSayisi}</strong></div>
     <div className="ozet-satir"><span>Eşleşen</span><strong>{k?.tekil.eslesen.length ?? 0}</strong></div>
-    <div className="ozet-satir borc"><span>Bulunamayan</span><strong>{k?.tekil.eksik.length ?? 0}</strong></div>
-    <div className="ozet-satir borc"><span>Fazla okutulan</span><strong>{k?.tekil.fazla.length ?? 0}</strong></div>
+    <div className={`ozet-satir${(k?.tekil.eksik.length ?? 0) > 0 ? ' borc' : ''}`}><span>Bulunamayan</span><strong>{k?.tekil.eksik.length ?? 0}</strong></div>
+    <div className={`ozet-satir${(k?.tekil.fazla.length ?? 0) > 0 ? ' borc' : ''}`}><span>Fazla okutulan</span><strong>{k?.tekil.fazla.length ?? 0}</strong></div>
     <div className="ozet-satir"><span>Sayılan parti</span><strong>{k?.partiler.length ?? 0}</strong></div>
-    <div className="ozet-satir borc"><span>Farklı parti</span><strong>{partiFark}</strong></div>
+    <div className={`ozet-satir${partiFark > 0 ? ' borc' : ''}`}><span>Farklı parti</span><strong>{partiFark}</strong></div>
     {s.durum === 'acik' ? <form onSubmit={e => { e.preventDefault(); void gonder('onay', { aciklama, farkAciklama, duzelt }); }} className="ozet-form">
       {k?.farkVar && <Alan etiket="Farkın gerekçesi"><Metin required maxLength={500} value={farkAciklama} onChange={e => setFarkAciklama(e.target.value)} placeholder="Örn. B vitrinindeki yüzük kayıp; has tartı farkı" /></Alan>}
       <Alan etiket="Onay notu"><Girdi required maxLength={500} value={aciklama} onChange={e => setAciklama(e.target.value)} /></Alan>

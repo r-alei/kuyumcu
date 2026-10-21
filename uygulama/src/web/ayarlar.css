@@ -1,40 +1,54 @@
 /* Ayarlar sayfası ve panelleri (Genel, Kullanıcılar, Yedek, Cihazlar, Gelişmiş).
    Katman: sayfa (arayuz.css). Renk/ölçü yalnız degiskenler.css belirteçleri. */
 
+/* Ayarlar sekme alanı ve bölüm hizalaması (Linear temiz ayar disiplini). */
+.ayar-bolumu { margin-top: 16px; }
+.ayar-bolumu > .panel { margin-bottom: 18px; padding: 20px 22px; }
+.ayar-bolumu > .dugmeler.kit-hiza-son { margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--cizgi); }
+
 /* Milyem ve ürün grubu satırları: her satır etiketli alanlar + silme düğmesi. */
-.ayar-satirlari { margin-bottom: 12px; }
-.ayar-satiri { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; align-items: end; gap: 10px 16px; padding: 12px 0; border-bottom: 1px solid var(--cizgi); }
-.ayar-satiri.grup-satiri { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
-.ayar-satiri > .alan { margin-bottom: 0; }
+.ayar-satirlari { margin: 4px 0 12px; border: 1px solid var(--cizgi); border-radius: var(--yaricap-alan); background: var(--zemin); overflow: hidden; }
+.ayar-satiri { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; align-items: end; gap: 8px 12px; padding: 10px 14px; background: var(--kart); border-bottom: 1px solid var(--cizgi); transition: background-color .14s; }
+.ayar-satiri:last-child { border-bottom: 0; }
+.ayar-satiri:hover { background: var(--satir-hover); }
+.ayar-satiri.grup-satiri { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
+.ayar-satiri > .alan { margin-bottom: 0; gap: 4px; }
+.ayar-satiri > .alan .alan-etiket { font-size: 11px; margin-bottom: 0; }
+.ayar-satiri > .alan input, .ayar-satiri > .alan select { min-height: 38px; padding: 0 11px; font-size: 13.5px; }
+.ayar-satiri > .alan select { padding-right: 34px; background-position: right 11px center; }
 
 /* Dükkân makası: üç dar sütun, telefonda da sığar. */
-.makas-tablosu { width: 100%; table-layout: fixed; }
-.makas-tablosu th:nth-child(n + 2), .makas-tablosu td:nth-child(n + 2) { width: 140px; text-align: right; }
-.makas-tablosu td:first-child { font-weight: 600; }
-.makas-tablosu td input { width: 100%; min-width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
+.makas-tablosu { width: 100%; table-layout: fixed; border: 1px solid var(--cizgi); border-radius: var(--yaricap-alan); overflow: hidden; }
+.makas-tablosu th { height: 38px; padding: 8px 14px; font-size: 11px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; background: var(--satir-hover); }
+.makas-tablosu td { height: 48px; padding: 6px 14px; }
+.makas-tablosu th:nth-child(n + 2), .makas-tablosu td:nth-child(n + 2) { width: 152px; text-align: right; }
+.makas-tablosu td:first-child { font-weight: 600; font-size: 13.5px; color: var(--yazi); }
+.makas-tablosu td input { width: 100%; min-width: 72px; min-height: 36px; padding: 0 10px; font-size: 13.5px; text-align: right; font-variant-numeric: tabular-nums; }
 /* Panel içi alt formlar, USB okuyucu testi ve kod kutuları. */
-.ayar-alt-form { margin-top: 20px; }
+.ayar-alt-form { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--cizgi); }
 .ayar-alt-form .kit-uyari { margin: 0 0 12px; }
 .ayar-sonuc { margin-top: 12px; }
-.ayar-kod { max-width: 100%; margin: 8px 0 0; padding: 10px 12px; overflow: auto; border-radius: var(--yaricap-alan); background: var(--gumus); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ayar-kod { max-width: 100%; margin: 8px 0 0; padding: 10px 12px; overflow: auto; border: 1px solid var(--cizgi); border-radius: var(--yaricap-alan); background: var(--gumus); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ayar-kod-sinirli { max-height: 240px; }
 .ayar-dugme-seridi { margin-top: 12px; }
-.usb-okuyucu-testi { margin: 12px 0; color: var(--soluk); }
-.usb-okuyucu-testi summary { cursor: pointer; }
+.usb-okuyucu-testi { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--cizgi); border-radius: var(--yaricap-alan); background: var(--satir-hover); color: var(--soluk); }
+.usb-okuyucu-testi summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--yazi); }
 .usb-okuyucu-testi form, .usb-okuyucu-testi label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
 
 @media (max-width: 960px) {
-  .ayar-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 10px 12px; }
+  .ayar-bolumu > .panel { padding: 16px; }
+  .ayar-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 8px 12px; padding: 10px 12px; }
   .ayar-satiri > .simge-islem { grid-column: 3; grid-row: 1; }
-  .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 10px 12px; }
-  .makas-tablosu th:nth-child(n + 2), .makas-tablosu td:nth-child(n + 2) { width: 128px; }
+  .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 8px 12px; padding: 10px 12px; }
+  .makas-tablosu th:nth-child(n + 2), .makas-tablosu td:nth-child(n + 2) { width: 132px; }
 }
 @media (max-width: 600px) {
-  .ayar-satiri, .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 14px 0; }
-  .ayar-satiri > .alan input, .ayar-satiri > .alan select { min-height: 42px; font-variant-numeric: tabular-nums; }
+  .ayar-bolumu > .panel { padding: 14px; }
+  .ayar-satiri, .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 12px; }
+  .ayar-satiri > .alan input, .ayar-satiri > .alan select { min-height: 42px; font-size: 14px; font-variant-numeric: tabular-nums; }
   .ayar-satiri > .simge-islem { grid-column: 1 / -1; grid-row: auto; justify-self: end; min-width: 40px; min-height: 40px; }
   .ayar-satiri.grup-satiri > .alan:first-child { grid-column: 1 / -1; }
-  .makas-tablosu th, .makas-tablosu td { padding: 8px 6px; }
+  .makas-tablosu th, .makas-tablosu td { padding: 8px 8px; height: auto; }
   .makas-tablosu th:nth-child(n + 2), .makas-tablosu td:nth-child(n + 2) { width: 108px; }
   .makas-tablosu td:first-child { font-size: 13px; overflow-wrap: anywhere; }
   .makas-tablosu td input { min-width: 0; min-height: 40px; padding: 0 8px; font-size: 14px; }

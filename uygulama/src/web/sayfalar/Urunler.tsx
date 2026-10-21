@@ -369,7 +369,10 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
 
       {gorunum !== 'ekle' && <div className={gorunum === 'etiket' ? 'etiket-duzen' : 'urun-liste-duzen'}>
       <Yuzey className={`urun-listesi ${gorunum === 'etiket' ? 'urun-listesi-etiket' : ''}`} etiket="Ürünler">
-        {gorunum === 'liste' && <Sekmeler etiket="Ürün türü" secenekler={URUN_SEKMELERI} deger={sekme} onChange={setSekme} />}
+        <div className="urun-ust-cubuk">
+          {gorunum === 'liste' && <Sekmeler etiket="Ürün türü" secenekler={URUN_SEKMELERI} deger={sekme} onChange={setSekme} />}
+          <div className="liste-ozeti"><span>{liste.length} {tekilListe ? `ürün · ${secili.size} ürün kuyrukta` : 'stok kalemi'}</span>{tekilListe && secili.size > 0 && <Dugme tur="metin" disabled={kuyrukKilitli} onClick={kuyruguTemizle}>Seçimi temizle</Dugme>}</div>
+        </div>
         <AracSeridi duz etiket="Ürün arama ve filtreleri">
           <div className="urun-arama-satiri">
             <label className="urun-arama"><Simge ad="ara" /><input className="arama" enterKeyHint="search" aria-label="Ürün veya barkod ara" placeholder="Ad veya barkod ara…" autoComplete="off" value={arama} onChange={(e) => setArama(e.target.value)} /></label>
@@ -391,8 +394,6 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
           </div>
         </AracSeridi>
         <KameraOkuyucuModal acik={kameraAramaAcik} baslik="Ürünü kamerayla bul" onKapat={() => setKameraAramaAcik(false)} onOkundu={kod => setArama(kod)} />
-        <div className="liste-ozeti"><span>{liste.length} {tekilListe ? `ürün · ${secili.size} ürün kuyrukta` : 'stok kalemi'}</span>{tekilListe && secili.size > 0 && <Dugme tur="metin" disabled={kuyrukKilitli} onClick={kuyruguTemizle}>Seçimi temizle</Dugme>}</div>
-
         {urunler.hata && <Uyari>{urunler.hata}</Uyari>}
         {sonuc.hata && <Uyari>{sonuc.hata}</Uyari>}
         {!liste.length ? (

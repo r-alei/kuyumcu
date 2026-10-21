@@ -300,6 +300,7 @@ export function Tezgah() {
                 }
               }}
               aria-invalid={!!barkodHatasi} aria-describedby={barkodHatasi ? 'barkod-hatasi' : undefined} />
+            {!dokunmatik && <kbd className="barkod-kisayol" aria-hidden="true">Barkod / Enter</kbd>}
             {dokunmatik && <Dugme tur="simge" simge="kamera" etiket="Kamerayla okut" className="barkod-kamera" disabled={!okutmaHazir} onClick={() => setKameraAcik(true)} />}
             <Dugme tur="birincil" type="submit" className="barkod-ekle" disabled={okunuyor}>{okunuyor ? 'Ürün aranıyor…' : 'Satışa ekle'}<Simge ad="arti" /></Dugme>
           </form>
@@ -317,8 +318,11 @@ export function Tezgah() {
           <KameraOkuyucuModal acik={kameraAcik} baslik="Tezgâhta kamerayla barkod / QR okut" onKapat={() => setKameraAcik(false)} onOkundu={kod => void urunuEkle(kod)} />
           {!sepet.length ? <div className="satis-bos">
             <NesneGorseli ad="durum-arama" />
-            <h3>Ürünü okutarak başlayın</h3><p>Ürün ve fiyatı burada görünür.</p>
-            <a href="#/urunler">Ürün listesini aç <Simge ad="ok" /></a>
+            <h3>Ürünü okutarak başlayın</h3><p>Barkodu okuttuğunuzda güncel kur üzerinden hesaplanan satış fiyatı burada listelenir.</p>
+            <div className="satis-bos-baglantilar">
+              <a href="#/urunler">Ürün listesi <Simge ad="ok" /></a>
+              {kullanici?.rol !== 'kasiyer' && <a href="#/urunekle">Ürün ekle <Simge ad="arti" /></a>}
+            </div>
           </div> : <TabloKabi kartli className="satis-liste-yuzeyi" etiket="Satıştaki ürünler">
             <table className="satis-urun-tablosu">
               <colgroup><col /><col className="satis-olcu-sutunu" /><col className="satis-adet-sutunu" /><col className="satis-fiyat-sutunu" /><col className="satis-islem-sutunu" /></colgroup>

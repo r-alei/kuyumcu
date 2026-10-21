@@ -72,6 +72,9 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
   const [, setTik] = useState(0);
   // ≤960 px: sol menü üst çubuktaki düğmeyle açılan çekmeceye dönüşür.
   const [menuAcik, setMenuAcik] = useState(false);
+  const [komutAcik, setKomutAcik] = useState(false);
+  const [komutArama, setKomutArama] = useState('');
+  const [komutSecili, setKomutSecili] = useState(0);
   const [koyuTema, setKoyuTema] = useState(() => {
     try { return document.documentElement.dataset.tema === 'koyu' || localStorage.getItem('kuyumcu_tema') === 'koyu'; } catch { return false; }
   });
@@ -85,6 +88,20 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
     } catch { /* test / gizli sekme */ }
   }, [koyuTema]);
 
+  useEffect(() => {
+    const tus = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setKomutArama('');
+        setKomutSecili(0);
+        setKomutAcik(a => !a);
+      } else if (e.key === 'Escape') {
+        setKomutAcik(false);
+      }
+    };
+    window.addEventListener('keydown', tus);
+    return () => window.removeEventListener('keydown', tus);
+  }, []);
   const yenile = useCallback(async () => {
     try {
       const yeni = await api<Durum>('/durum');
@@ -148,7 +165,12 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
   const urunGorunumu = etkinSayfa === 'urunekle' ? 'ekle' : etkinSayfa === 'etiketler' ? 'etiket' : 'liste';
   const urunSayfasi = ['urunekle', 'urunler', 'etiketler'].includes(etkinSayfa);
   const etkinAd = gorunen.find(s => s.id === etkinSayfa)!.ad;
-
+  const komutAramaTemiz = komutArama.trim().toLocaleLowerCase('tr-TR');
+  const komutOgeler = [
+    ...gorunen.map(s => ({ id: s.id, ad: s.ad, aciklama: s.aciklama, simge: s.simge, eylem: () => { location.hash = `#/${s.id}`; setMenuAcik(false); setKomutAcik(false); } })),
+    { id: '__tema__', ad: koyuTema ? 'Açık temaya geç (Qonto)' : 'Koyu temaya geç (Linear)', aciklama: 'Görünüm temasını değiştir', simge: koyuTema ? 'gunes' : 'ay', eylem: () => { setKoyuTema(t => !t); setKomutAcik(false); } },
+  ].filter(o => !komutAramaTemiz || `${o.ad} ${o.aciklama}`.toLocaleLowerCase('tr-TR').includes(komutAramaTemiz));
+  const aktifKomutIndeks = komutOgeler.length ? Math.min(komutSecili, komutOgeler.length - 1) : 0;
   return (
     <BildirimSaglayici>
       <DurumBaglam.Provider value={{ durum, yenile }}>
@@ -169,6 +191,11 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
               </div>
               <button type="button" className="tema-dugmesi yan-tema-dugmesi" aria-label={koyuTema ? 'Açık temaya geç' : 'Koyu temaya geç'} title={koyuTema ? 'Açık tema (Qonto)' : 'Koyu tema (Linear)'} onClick={() => setKoyuTema(t => !t)}><Simge ad={koyuTema ? 'gunes' : 'ay'} /></button>
             </div>
+            <button type="button" className="yan-komut-dugmesi" aria-label="Hızlı geçiş ve komut paleti (Ctrl+K)" onClick={() => { setKomutArama(''); setKomutSecili(0); setKomutAcik(true); }}>
+              <Simge ad="ara" />
+              <span>Hızlı geçiş</span>
+              <kbd>Ctrl K</kbd>
+            </button>
             {muhasebeYetkisi && <div className="calisma-secimi" role="navigation" aria-label="Çalışma alanı">
               <a href="#/tezgah" className={!muhasebe ? 'secili' : ''} aria-current={!muhasebe ? 'true' : undefined} onClick={() => setMenuAcik(false)}>Mağaza</a>
               <a href="#/muhasebe" className={muhasebe ? 'secili' : ''} aria-current={muhasebe ? 'true' : undefined} onClick={() => setMenuAcik(false)}>Muhasebe</a>
@@ -224,6 +251,38 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
               <span>Menü</span>
             </button>
           </nav>
+          {komutAcik && (
+            <div className="komut-perdesi" role="dialog" aria-modal="true" aria-label="Hızlı geçiş ve komut paleti" onClick={() => setKomutAcik(false)}>
+              <div className="komut-paleti" onClick={e => e.stopPropagation()} onKeyDown={e => {
+                if (e.key === 'ArrowDown' && komutOgeler.length) { e.preventDefault(); setKomutSecili((aktifKomutIndeks + 1) % komutOgeler.length); }
+                else if (e.key === 'ArrowUp' && komutOgeler.length) { e.preventDefault(); setKomutSecili((aktifKomutIndeks - 1 + komutOgeler.length) % komutOgeler.length); }
+                else if (e.key === 'Enter' && komutOgeler[aktifKomutIndeks]) { e.preventDefault(); komutOgeler[aktifKomutIndeks].eylem(); }
+                else if (e.key === 'Escape') { e.preventDefault(); setKomutAcik(false); }
+              }}>
+                <div className="komut-ust">
+                  <Simge ad="ara" />
+                  <input type="text" autoFocus placeholder="Sayfa veya işlem ara…" aria-label="Komut veya sayfa ara" value={komutArama} onChange={e => { setKomutArama(e.target.value); setKomutSecili(0); }} />
+                </div>
+                <div className="komut-liste" role="listbox" aria-label="Komut sonuçları">
+                  {komutOgeler.length === 0 ? (
+                    <div className="komut-bos">Eşleşen sayfa veya komut bulunamadı.</div>
+                  ) : komutOgeler.map((o, i) => (
+                    <button type="button" key={o.id} role="option" aria-selected={i === aktifKomutIndeks} className={`komut-oge${i === aktifKomutIndeks ? ' secili' : ''}`} onMouseEnter={() => setKomutSecili(i)} onClick={o.eylem}>
+                      <Simge ad={o.simge} />
+                      <span className="komut-oge-metin">
+                        <strong>{o.ad}</strong>
+                        <small>{o.aciklama}</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <div className="komut-alt">
+                  <span>↑↓ Seç · Enter Aç</span>
+                  <span>Esc Kapat</span>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </DurumBaglam.Provider>
     </BildirimSaglayici>
