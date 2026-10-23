@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Durum } from './api';
 import { BildirimSaglayici, DurumBaglam } from './ortak';
 import { Simge } from './Simge';
@@ -72,6 +72,7 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
   const [, setTik] = useState(0);
   // ≤960 px: sol menü üst çubuktaki düğmeyle açılan çekmeceye dönüşür.
   const [menuAcik, setMenuAcik] = useState(false);
+  const acilacakMenuRef = useRef(false);
   const [komutAcik, setKomutAcik] = useState(false);
   const [komutArama, setKomutArama] = useState('');
   const [komutSecili, setKomutSecili] = useState(0);
@@ -124,7 +125,15 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
     void yenile();
     const t = setInterval(() => void yenile(), 10_000);
     const tik = setInterval(() => setTik((x) => x + 1), 15_000);
-    const hash = () => { setSayfa(hashSayfa()); setMenuAcik(false); };
+    const hash = () => {
+      setSayfa(hashSayfa());
+      if (acilacakMenuRef.current) {
+        acilacakMenuRef.current = false;
+        setMenuAcik(true);
+      } else {
+        setMenuAcik(false);
+      }
+    };
     window.addEventListener('hashchange', hash);
     return () => {
       clearInterval(t);
@@ -247,28 +256,43 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
               </main>
             </div>
           <nav className="mobil-alt-bar" aria-label="Hızlı gezinme">
-            <a href="#/tezgah" className={`alt-bar-oge${etkinSayfa === 'tezgah' ? ' aktif' : ''}`} aria-current={etkinSayfa === 'tezgah' ? 'page' : undefined}>
+            <a href="#/tezgah" className={`alt-bar-oge${etkinSayfa === 'tezgah' ? ' aktif' : ''}`} aria-current={etkinSayfa === 'tezgah' ? 'page' : undefined} onClick={() => setMenuAcik(false)}>
               <Simge ad="tezgah" />
               <span>Tezgâh</span>
             </a>
             {gorunen.some(s => s.id === 'urunler') && (
-              <a href="#/urunler" className={`alt-bar-oge${urunSayfasi ? ' aktif' : ''}`} aria-current={urunSayfasi ? 'page' : undefined}>
+              <a href="#/urunler" className={`alt-bar-oge${urunSayfasi ? ' aktif' : ''}`} aria-current={urunSayfasi ? 'page' : undefined} onClick={() => setMenuAcik(false)}>
                 <Simge ad="urunler" />
                 <span>Ürünler</span>
               </a>
             )}
-            <a href="#/kurlar" className={`alt-bar-oge${etkinSayfa === 'kurlar' ? ' aktif' : ''}`} aria-current={etkinSayfa === 'kurlar' ? 'page' : undefined}>
+            <a href="#/kurlar" className={`alt-bar-oge${etkinSayfa === 'kurlar' ? ' aktif' : ''}`} aria-current={etkinSayfa === 'kurlar' ? 'page' : undefined} onClick={() => setMenuAcik(false)}>
               <Simge ad="kurlar" />
               <span>Kurlar</span>
             </a>
             {muhasebeYetkisi && (
-              <a href="#/muhasebe" className={`alt-bar-oge${muhasebe ? ' aktif' : ''}`} aria-current={muhasebe ? 'page' : undefined}>
+              <a
+                href="#/muhasebe"
+                className={`alt-bar-oge${muhasebe ? ' aktif' : ''}`}
+                aria-current={muhasebe ? 'page' : undefined}
+                onClick={(e) => {
+                  if (window.innerWidth <= 960) {
+                    if (muhasebe) {
+                      e.preventDefault();
+                      setMenuAcik(a => !a);
+                    } else {
+                      acilacakMenuRef.current = true;
+                      setMenuAcik(true);
+                    }
+                  }
+                }}
+              >
                 <Simge ad="genel" />
                 <span>Muhasebe</span>
               </a>
             )}
             {gorunen.some(s => s.id === 'ayarlar') && (
-              <a href="#/ayarlar" className={`alt-bar-oge${etkinSayfa === 'ayarlar' ? ' aktif' : ''}`} aria-current={etkinSayfa === 'ayarlar' ? 'page' : undefined}>
+              <a href="#/ayarlar" className={`alt-bar-oge${etkinSayfa === 'ayarlar' ? ' aktif' : ''}`} aria-current={etkinSayfa === 'ayarlar' ? 'page' : undefined} onClick={() => setMenuAcik(false)}>
                 <Simge ad="ayarlar" />
                 <span>Ayarlar</span>
               </a>

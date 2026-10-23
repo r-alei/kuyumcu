@@ -56,7 +56,7 @@ export function SabitGiderPaneli({ surum, onDegisti }: { surum: number; onDegist
   }
 
   return (
-    <details>
+    <details className="ek-islem">
       <summary>Aylık sabit gider planları</summary>
       <p className="aciklama">Plan taslaktır; para ve faaliyet sonucunu değiştirmez. Dönem kaydı onaylanınca bugünün gideri olur. Aynı plan ve ay tek kez aktif kaydedilir.</p>
       <AracSeridi duz etiket="Sabit gider dönemi">
@@ -157,7 +157,7 @@ export function SabitGiderPaneli({ surum, onDegisti }: { surum: number; onDegist
               {veri.veri.map(d => (
                 <tr key={d.plan.id}>
                   <td>
-                    {d.plan.ad}
+                    <strong>{d.plan.ad}</strong>
                     <small>
                       {d.plan.cariId
                         ? cari.veri?.find(c => c.id === d.plan.cariId)?.ad ?? 'Vadeli cari'
@@ -171,8 +171,8 @@ export function SabitGiderPaneli({ surum, onDegisti }: { surum: number; onDegist
                     )}
                   </td>
                   <td>{d.vade}</td>
-                  <td className="sag">{miktarYaz(d.plan.birim, d.plan.miktar)}</td>
-                  <td>{DURUM_ADI(d)}</td>
+                  <td className="sag tutar">{miktarYaz(d.plan.birim, d.plan.miktar)}</td>
+                  <td><span className={`rozet ${d.durum === 'kayitli' ? 'alacak' : d.durum === 'iptal' ? 'borc' : 'notr'}`}>{DURUM_ADI(d)}</span></td>
                   <td>
                     <DugmeGrubu hiza="son">
                       {yonetici && <Dugme disabled={!hesaplar.veri} onClick={() => ac(d.plan)}>Düzenle</Dugme>}

@@ -46,8 +46,8 @@ form > button.birincil, form > .dugmeler { margin-top: 8px; }
 .liste-satir { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--cizgi); font-size: 14px; }
 .liste-satir:last-child { border-bottom: 0; }
 .liste-satir strong { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* --- Filtre / araç şeridi (AracSeridi): Qonto kutusuz yatay filtre satırı ---- */
-.liste-arac-cubugu { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 14px; margin: 0 0 18px; padding: 0 0 16px; background: transparent; border: 0; border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--cizgi); }
+/* --- Filtre / araç şeridi (AracSeridi): Beyaz yuvarlatılmış kart araç çubuğu -- */
+.liste-arac-cubugu { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 14px; margin: 0 0 18px; padding: 14px 18px; background: var(--kart); border: 1px solid var(--cizgi); border-radius: 16px; box-shadow: var(--golge); }
 .liste-arac-cubugu > label, .liste-arac-cubugu > .alan { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
 .liste-arac-cubugu > label { color: #3f424a; font-size: 13px; font-weight: 600; text-transform: none; letter-spacing: 0; }
 :root[data-tema='koyu'] .liste-arac-cubugu > label { color: var(--yazi); }
@@ -140,7 +140,7 @@ details.ek-islem[open] > summary { margin-bottom: 14px; }
   .kartlar { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
   .iki-kolon { grid-template-columns: minmax(0, 1fr); }
   .sekmeler .arama { max-width: none; margin-left: 0; }
-  .liste-arac-cubugu { padding: 0 0 14px; }
+  .liste-arac-cubugu { padding: 12px 14px; border-radius: 14px; }
   .liste-arac-cubugu > label { flex: 1 1 140px; }
   .liste-arac-cubugu input:not([type='checkbox']):not([type='radio']), .liste-arac-cubugu input[inputmode='numeric'] { width: 100%; }
   .arac-kisa-yollar { width: 100%; margin-left: 0; }

@@ -203,8 +203,8 @@ export function Kasa() {
               {!Object.keys(g.hesaplar).length ? (
                 <Bos>Bu tarihte kasa/banka hareketi yok.</Bos>
               ) : (
-                <TabloKabi etiket="Hesap hareketleri tablosu">
-                  <table className="tablo">
+                <TabloKabi kartli etiket="Hesap hareketleri tablosu">
+                  <table className="tablo kasa-hareket-tablosu">
                     <thead>
                       <tr>
                         <th>Hesap</th>
@@ -218,11 +218,19 @@ export function Kasa() {
                         (Object.entries(birimler) as [BirimKod, { giris: string; cikis: string; net: string }][]).map(([b, x]) => (
                           <tr key={hesap + b}>
                             <td>
-                              {g.hesapAdlari[hesap] ?? hesap} <small>{BIRIMLER[b].ad}</small>
+                              <div className="kasa-hesap-kimlik">
+                                <span className={`kasa-hesap-rozet ${hesap === 'KASA' ? 'kasa' : 'banka'}`}>
+                                  {hesap === 'KASA' ? 'KS' : 'BN'}
+                                </span>
+                                <div>
+                                  <strong>{g.hesapAdlari[hesap] ?? hesap}</strong>
+                                  <small>{BIRIMLER[b].ad}</small>
+                                </div>
+                              </div>
                             </td>
-                            <td className="sag">{miktarYaz(b, x.giris)}</td>
-                            <td className="sag">{miktarYaz(b, x.cikis)}</td>
-                            <td className="sag tutar">{miktarYaz(b, x.net)}</td>
+                            <td className="sag" data-etiket="Giriş"><span className="kasa-deger-giris">+{miktarYaz(b, x.giris)}</span></td>
+                            <td className="sag" data-etiket="Çıkış"><span className={`kasa-deger-cikis${D(x.cikis).gt(0) ? ' aktif' : ''}`}>{D(x.cikis).gt(0) ? '−' : ''}{miktarYaz(b, x.cikis)}</span></td>
+                            <td className="sag tutar" data-etiket="Net"><span className={`kasa-net-hap ${D(x.net).lt(0) ? 'eksi' : 'arti'}`}>{miktarYaz(b, x.net)}</span></td>
                           </tr>
                         )),
                       )}

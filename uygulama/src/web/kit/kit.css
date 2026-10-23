@@ -3,9 +3,12 @@
    yeniden kullanır; burada yalnız onlarda olmayan parçalar vardır. */
 
 /* Onay ve Radyolar: kutu/radyo + etiket, ≥40 px dokunma yüksekliği */
-.onay { display: inline-flex; align-items: center; gap: 9px; color: var(--yazi); font-size: 14px; cursor: pointer; }
+.onay { display: inline-flex; align-items: center; gap: 9px; padding: 6px 12px; border-radius: 10px; border: 1px solid transparent; color: var(--yazi); font-size: 14px; font-weight: 550; cursor: pointer; transition: background-color 0.15s, border-color 0.15s, color 0.15s; }
 .onay > input { flex: 0 0 auto; margin: 0; }
 .onay:has(> input:disabled) { color: var(--soluk); cursor: not-allowed; }
+.liste-arac-cubugu .onay, .urun-filtreleri > .onay, .pos-liste-secimi .onay { background: var(--zemin); border-color: var(--cizgi); min-height: 42px; }
+.onay:has(> input:checked) { background: #e6f7ef; border-color: #86efac; color: #0d8a52; font-weight: 600; }
+:root[data-tema='koyu'] .onay:has(> input:checked) { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.4); color: #34d399; }
 .kit-radyolar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; min-height: var(--alan-yukseklik); }
 .kit-radyolar > .onay { min-height: 40px; }
 .kit-radyolar-dikey { flex-direction: column; align-items: stretch; gap: 4px; }
@@ -31,7 +34,7 @@
 .liste-arac-cubugu > .alan .alan-etiket { color: #3f424a; font-size: 13px; font-weight: 600; text-transform: none; letter-spacing: 0; }
 :root[data-tema='koyu'] .liste-arac-cubugu > .alan .alan-etiket { color: var(--yazi); }
 .liste-arac-cubugu > .alan:focus-within .alan-etiket { color: var(--yazi); }
-.liste-arac-cubugu.kit-arac-duz { margin: 0 0 16px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.liste-arac-cubugu.kit-arac-duz { margin: 0 0 18px; padding: 14px 18px; border: 1px solid var(--cizgi); border-radius: 16px; background: var(--kart); box-shadow: var(--golge); }
 .kit-sutun-1 { grid-template-columns: minmax(0, 1fr); }
 .kit-sutun-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .kit-sutun-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }

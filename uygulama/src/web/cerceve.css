@@ -5,11 +5,12 @@
 .duzen { display: flex; flex-direction: row; flex: 1; min-height: 0; }
 .icerik { flex: 1; min-width: 0; background: var(--zemin); }
 main.sayfa { width: 100%; max-width: 1440px; margin: 0 auto; padding: 26px 32px 36px; }
-.ust-cubuk, .menu-perdesi { display: none; }
+.ust-cubuk { display: none !important; }
+.menu-perdesi { display: none; }
 
 /* --- Alt Gezinme Çubuğu (≤960px Mobil/Tablet Navigasyonu) ------------------- */
 .mobil-alt-bar {
-  position: fixed; bottom: 0; left: 0; right: 0; z-index: 28;
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
   height: calc(60px + env(safe-area-inset-bottom));
   padding: 4px max(12px, calc(50vw - 360px)) env(safe-area-inset-bottom);
   background: color-mix(in srgb, var(--kart) 94%, transparent);
@@ -259,25 +260,18 @@ main.sayfa { width: 100%; max-width: 1440px; margin: 0 auto; padding: 26px 32px 
 }
 @media (max-width: 960px) {
   .duzen { flex-direction: column; }
-  .ust-cubuk {
-    display: flex; align-items: center; gap: 10px;
-    position: sticky; top: 36px; z-index: 30;
-    height: var(--ust-cubuk-yukseklik); padding: 0 16px;
-    background: var(--yan-zemin); border-bottom: 1px solid var(--yan-cizgi);
-  }
-  .ust-cubuk .marka-isaret { width: 32px; height: 32px; padding: 5px; border-radius: 9px; background: var(--altin-acik); flex-shrink: 0; }
-  .ust-sayfa { font-size: 16px; font-weight: 700; color: var(--yazi); margin-right: auto; }
-  .ust-cubuk .menu-dugmesi {
-    display: inline-grid; place-items: center; width: 38px; height: 38px; min-height: 38px; padding: 0;
-    border: 1px solid var(--yan-cizgi); border-radius: 10px; background: var(--kart); color: var(--yazi);
-  }
+  .ust-cubuk { display: none !important; }
   .yan {
-    position: fixed; top: 0; right: 0; bottom: 0; z-index: 45;
-    width: min(300px, 86vw); height: 100dvh; padding: 18px 16px;
-    transform: translateX(100%); transition: transform 0.2s ease;
-    border-right: 0; border-left: 1px solid var(--yan-cizgi); box-shadow: var(--pencere-golge);
+    position: fixed; left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); top: auto; z-index: 45;
+    width: 100%; height: auto; max-height: 76dvh; padding: 16px 16px 20px; overflow-y: auto;
+    background: var(--kart); border: 0; border-top: 1px solid var(--cizgi); border-radius: 22px 22px 0 0;
+    box-shadow: 0 -12px 40px rgba(17, 19, 24, 0.22);
+    visibility: hidden; pointer-events: none;
+    transform: translateY(calc(100% + 80px)); transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s;
   }
-  .duzen.menu-acik .yan { transform: translateX(0); }
+  .duzen.menu-acik .yan { transform: translateY(0); visibility: visible; pointer-events: auto; }
+  .yan .menu-listesi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .yan .marka, .yan .yan-komut-dugmesi, .yan .menu-ayarlar { display: none; }
   .duzen.menu-acik .menu-perdesi {
     display: block; position: fixed; inset: 0; z-index: 40;
     background: var(--perde); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
@@ -292,18 +286,7 @@ main.sayfa { width: 100%; max-width: 1440px; margin: 0 auto; padding: 26px 32px 
 
 /* --- Telefon (≤600 px): Kompakt 48px üst çubuk + 46px yatay kur şeridi + alt gezinme --- */
 @media (max-width: 600px) {
-  .ust-cubuk {
-    height: calc(48px + env(safe-area-inset-top));
-    padding: env(safe-area-inset-top) 10px 0 12px;
-    gap: 8px;
-  }
-  .ust-cubuk .marka-isaret { width: 24px; height: 24px; }
-  .ust-sayfa { font-size: 15.5px; font-weight: 650; }
-  .ust-cubuk .tema-dugmesi, .ust-cubuk .menu-dugmesi {
-    width: 36px; height: 36px; min-height: 36px; border-radius: 8px;
-  }
-  .ust-cubuk .tema-dugmesi .simge-svg, .ust-cubuk .menu-dugmesi .simge-svg { width: 18px; height: 18px; }
-
+  .ust-cubuk { display: none !important; }
   .kur-seridi, .kur-seridi.bingol-seridi { height: 34px; min-height: 34px; padding: 0 10px; gap: 0; box-shadow: none; }
   .piyasa-fiyatlar, .bingol-seridi .piyasa-fiyatlar { gap: 18px; }
   .serit-kur, .bingol-seridi .serit-kur, .serit-ek-kalem { padding-right: 14px; gap: 6px; }

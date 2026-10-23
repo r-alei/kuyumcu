@@ -6,6 +6,7 @@ import { api } from './api';
 import { tlYaz, useVeri, useBildirim } from './ortak';
 import { HesapSecimi } from './HesapSecimi';
 import { useKimlik } from './KimlikKapisi';
+import { RenkliSimge } from './Simge';
 import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Onay, TabloKabi, Uyari, Yuzey } from './kit';
 
 const bos = (): PosTerminal => ({ id: '', ad: '', bankaId: 'BANKA', komisyon: '0', blokeGun: 1, aktif: true });
@@ -44,7 +45,7 @@ export function PosPaneli({ surum, onDegisti }: { surum: number; onDegisti: () =
   };
 
   return (
-    <Yuzey baslik="POS tahsilatları" sag={yonetici && <Dugme onClick={() => setF(bos())}>Terminal ekle</Dugme>}>
+    <Yuzey baslik={<span className="simgeli-baslik"><RenkliSimge ad="banka" ton="mavi" />POS tahsilatları</span>} sag={yonetici && <Dugme onClick={() => setF(bos())}>Terminal ekle</Dugme>}>
       {rapor.veri && (
         <div className="pos-ozet">
           <div><span>Bekleyen brüt</span><strong>{tlYaz(rapor.veri.bekleyenBrutTL)}</strong></div>
@@ -132,13 +133,13 @@ export function PosPaneli({ surum, onDegisti }: { surum: number; onDegisti: () =
             <tbody>
               {satirlar.map(t => (
                 <tr key={t.id}>
-                  <td>#{t.fisNo}<small>{t.terminalAd}</small></td>
+                  <td><strong>#{t.fisNo}</strong><small>{t.terminalAd}</small></td>
                   <td>{t.beklenenTarih}</td>
-                  <td>{t.sira}/{t.taksit}</td>
-                  <td className="sag">{tlYaz(t.brut)}</td>
+                  <td><span className="rozet notr">{t.sira}/{t.taksit}</span></td>
+                  <td className="sag tutar">{tlYaz(t.brut)}</td>
                   <td className="sag">{tlYaz(t.beklenenKomisyon)}<small>{tlYaz(t.beklenenNet)}</small></td>
                   <td className="sag">{tlYaz(t.yatanBrut)}<small>{tlYaz(t.gercekKomisyon)}</small></td>
-                  <td className="sag">{tlYaz(t.kalanBrut)}</td>
+                  <td className="sag tutar">{tlYaz(t.kalanBrut)}</td>
                   <td>
                     {D(t.kalanBrut).gt(0) && (
                       <Dugme
