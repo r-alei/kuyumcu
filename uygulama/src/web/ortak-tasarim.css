@@ -4,16 +4,14 @@
 
 /* --- Sayfa başlığı: yalnız ana başlık ve sağda birincil işlem ---------------- */
 .sayfa-baslik { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; min-height: 42px; margin-bottom: 22px; }
-.baslik-kimligi { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .baslik-metin { min-width: 0; }
 .baslik-metin h1 { overflow-wrap: anywhere; }
 .baslik-sag { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; flex: 0 0 auto; max-width: 100%; }
-.baslik-tarih { color: var(--soluk); font-size: 13.5px; font-weight: 550; letter-spacing: -0.01em; margin-right: 4px; white-space: nowrap; }
 .aciklama { max-width: 760px; margin: 2px 0 10px; color: var(--soluk); font-size: 13.5px; line-height: 1.5; }
 
 /* --- Üretilmiş görseller (gerçek fotoğraf değil) ------------------------------- */
 .sayfa-gorseli { display: block; flex: 0 0 auto; width: 48px; height: 48px; object-fit: contain; border-radius: 6px; }
-.sayfa-baslik .sayfa-gorseli { display: none; }
+.sayfa-baslik h1 { margin: 0; }
 .gorselli-alt-baslik { display: flex; align-items: center; gap: 10px; }
 .gorselli-alt-baslik .sayfa-gorseli { display: none; }
 .bos .sayfa-gorseli { width: 72px; height: 72px; margin: 0 auto 10px; opacity: 0.9; }
@@ -156,7 +154,6 @@ details.ek-islem[open] > summary { margin-bottom: 14px; }
 @media (max-width: 600px) {
   .sayfa-baslik { min-height: 0; margin-bottom: 12px; gap: 8px; }
   .sayfa-baslik h1 { font-size: 21px; }
-  .baslik-tarih { display: none; }
   .panel { padding: 14px; border: 1px solid var(--cizgi); }
   .panel-baslik { flex-wrap: nowrap; }
   .panel .kume, .panel .liste-arac-cubugu, .liste-arac-cubugu.kit-arac-duz, .panel details { padding: 0; border: 0; background: transparent; box-shadow: none; }

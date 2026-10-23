@@ -3,7 +3,7 @@ import type { Sayim as SayimT, SayimKarsilastirma } from '../../shared/sayim';
 import type { UrunDurumlu } from '../../shared/tipler';
 import { api } from '../api';
 import { Baslik, Bos, gramYaz, useBildirim, useVeri, zamanYaz } from '../ortak';
-import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Metin, Onay, TabloKabi, Uyari, Yuzey, useDokunmatikEkran, useTelefonOkuyucuHazir } from '../kit';
+import { Alan, BosDurum, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Metin, Onay, Sayfa, TabloKabi, Uyari, Yuzey, useDokunmatikEkran, useTelefonOkuyucuHazir } from '../kit';
 import { Simge } from '../Simge';
 import { TelefonBaglantisi } from '../TelefonBaglantisi';
 import type { TelefonSonucu } from '../../shared/telefonOkuyucu';
@@ -24,12 +24,12 @@ export function Sayim() {
   const acik = liste.veri?.find(s => s.durum === 'acik');
   const gosterilen = secili ?? acik?.id ?? null;
   if (gosterilen) return <SayimAyrinti key={gosterilen} id={gosterilen} onListe={() => { setSecili(null); liste.yenile(); }} onDegisti={liste.yenile} geriDonebilir={!!secili && secili !== acik?.id} />;
-  return <>
-    <Baslik baslik="Stok sayımı" sag={<a className="muhasebe-kisa-yol" href="#/muhasebe">Muhasebe özeti</a>} />
+  return <Sayfa dar>
+    <Baslik baslik="Stok sayımı" />
     <YeniSayim onAcildi={liste.yenile} />
     <Yuzey baslik="Geçmiş sayımlar">
       {liste.hata && <Uyari>{liste.hata}</Uyari>}
-      {liste.veri && !liste.veri.length ? <Bos>Henüz sayım yapılmadı.</Bos> :
+      {liste.veri && !liste.veri.length ? <BosDurum gorsel="sayfa-sayim" baslik="Henüz sayım yapılmadı">Fiziksel altın ve ürün sayımını yukarıdan başlatıp stok defteriyle karşılaştırabilirsiniz.</BosDurum> :
         <TabloKabi etiket="Geçmiş sayımlar">
           <table className="tablo"><thead><tr><th>Sayım</th><th>Durum</th><th>Başlangıç</th><th className="sag">Kalem</th><th>Kapatan</th><th /></tr></thead><tbody>
             {(liste.veri ?? []).map(s => <tr key={s.id} className="tiklanir" onClick={() => setSecili(s.id)}>
@@ -43,7 +43,7 @@ export function Sayim() {
           </tbody></table>
         </TabloKabi>}
     </Yuzey>
-  </>;
+  </Sayfa>;
 }
 
 function YeniSayim({ onAcildi }: { onAcildi: () => void }) {

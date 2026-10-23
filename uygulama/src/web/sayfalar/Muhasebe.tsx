@@ -1,18 +1,16 @@
 import { useState } from 'react';
-import { Baslik, Bos, hasYaz, miktarYaz, tlYaz, useVeri, zamanYaz } from '../ortak';
+import { Baslik, hasYaz, miktarYaz, tlYaz, useVeri, zamanYaz } from '../ortak';
 import { api } from '../api';
 import { D } from '../../shared/sayi';
 import { FIS_TURLERI, type BirimKod, type Cari, type FisTur } from '../../shared/tipler';
+import type { KarRaporu } from '../../shared/gider';
 import type { OlcuDuzeltmesi } from '../../shared/urunOlcu';
-import { RenkliSimge, Simge } from '../Simge';
-import { SayfaGorseli } from '../SayfaGorseli';
+import { Simge } from '../Simge';
 import { GiderPaneli } from '../GiderPaneli';
 import { PosPaneli } from '../PosPaneli';
 import { ParaHesapPaneli } from '../ParaHesapPaneli';
 import { KapanisPaneli } from '../KapanisPaneli';
-
-import { MUHASEBE_MENU } from '../muhasebeMenu';
-import { AracSeridi, Alan, Dugme, Girdi, Uyari, Yuzey } from '../kit';
+import { BosDurum, Dugme, Olcu, OlcuSeridi, Sayfa, Uyari, Yuzey } from '../kit';
 
 interface SonFisOzeti {
   id: string;
@@ -46,88 +44,97 @@ export function Muhasebe() {
   const tarih = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
   const cariler = useVeri(() => api<(Cari & { bakiye: Partial<Record<BirimKod, string>> })[]>('/cariler'), []);
   const gun = useVeri(() => api<{ tarih: string; satisToplam: string; fisAdedi: number; tarihSonuKasa: Partial<Record<BirimKod, string>>; tarihSonuBanka: Partial<Record<BirimKod, string>> }>(`/gunsonu?tarih=${tarih}`), [tarih]);
-  const sonFisler = useVeri(() => api<{ kayitlar: SonFisOzeti[]; toplam: number }>('/fisler?limit=6&sayfa=1'), []);
+  const sonFisler = useVeri(() => api<{ kayitlar: SonFisOzeti[]; toplam: number }>('/fisler?limit=8&sayfa=1'), []);
+  // Bekleyen işler: Raporlar'daki kâr raporuyla aynı kapsam (tarih verilmez) ve POS sayfasının bekleyen brütü.
+  const kar = useVeri(() => api<Pick<KarRaporu, 'eksikMaliyetSatir' | 'siniflanmamisFis'>>('/kar-raporu'), []);
+  const pos = useVeri(() => api<{ bekleyenBrutTL: string }>('/pos/rapor'), []);
   const gunOzeti = gun.veri?.tarih === tarih && gun.veri.tarihSonuKasa && gun.veri.tarihSonuBanka && !gun.hata ? gun.veri : null;
   const sonKayitlar = Array.isArray(sonFisler.veri?.kayitlar) ? sonFisler.veri.kayitlar : [];
-  const alacak = (cariler.veri ?? []).reduce((t, c) => { const m = D(c.bakiye.TRY ?? '0'); return m.gt(0) ? t.plus(m) : t; }, D(0));
-  const borc = (cariler.veri ?? []).reduce((t, c) => { const m = D(c.bakiye.TRY ?? '0'); return m.lt(0) ? t.plus(m.abs()) : t; }, D(0));
-  const digerBirimler = (cariler.veri ?? []).filter(c => Object.entries(c.bakiye).some(([b, m]) => b !== 'TRY' && !D(m!).isZero())).length;
-  const oncelik = ['kasa', 'cariler', 'fisler'];
-  return <div className="muhasebe-sayfasi muhasebe-giris">
-    <Baslik baslik="Muhasebe" sag={<span className="rozet notr">Bugün · {tarih}</span>} />
+  const cariListesi = cariler.veri && !cariler.hata ? cariler.veri : null;
+  const alacak = (cariListesi ?? []).reduce((t, c) => { const m = D(c.bakiye.TRY ?? '0'); return m.gt(0) ? t.plus(m) : t; }, D(0));
+  const borc = (cariListesi ?? []).reduce((t, c) => { const m = D(c.bakiye.TRY ?? '0'); return m.lt(0) ? t.plus(m.abs()) : t; }, D(0));
+  const digerBirimler = (cariListesi ?? []).filter(c => Object.entries(c.bakiye).some(([b, m]) => b !== 'TRY' && !D(m!).isZero())).length;
+  const alacakliCari = (cariListesi ?? []).filter(c => D(c.bakiye.TRY ?? '0').gt(0)).length;
+  const posBekleyen = pos.veri?.bekleyenBrutTL && !pos.hata ? D(pos.veri.bekleyenBrutTL) : null;
+  const karVerisi = kar.veri && !kar.hata ? kar.veri : null;
+  const bekleyenler = [
+    karVerisi && karVerisi.siniflanmamisFis > 0 && { id: 'sinif', href: '#/raporlar', ad: 'Sınıflandırılmamış gelir/gider fişi', deger: `${karVerisi.siniflanmamisFis} fiş` },
+    karVerisi && karVerisi.eksikMaliyetSatir > 0 && { id: 'maliyet', href: '#/raporlar', ad: 'Maliyeti bilinmeyen satış satırı', deger: `${karVerisi.eksikMaliyetSatir} satır` },
+    posBekleyen?.gt(0) && { id: 'pos', href: '#/pos', ad: 'Bankaya geçmemiş kart tahsilatı', deger: tlYaz(posBekleyen.toFixed(2)) },
+    alacakliCari > 0 && { id: 'cari', href: '#/cariler', ad: 'TL alacağı açık cari', deger: `${alacakliCari} kişi` },
+  ].filter((b): b is { id: string; href: string; ad: string; deger: string } => !!b);
+  // Cari hatası sayfanın üstünde zaten gösterilir; burada yalnız bu panele özgü uçların hatası çıkar.
+  const bekleyenHatasi = kar.hata || pos.hata;
+  const bekleyenYukleniyor = !bekleyenHatasi && !cariler.hata && (!kar.veri || !pos.veri || !cariler.veri);
+  return <Sayfa className="muhasebe-sayfasi">
+    <Baslik baslik="Muhasebe" />
     {(cariler.hata || gun.hata) && (
       <Uyari eylem={<Dugme onClick={() => { cariler.yenile(); gun.yenile(); sonFisler.yenile(); }}>Özetleri tekrar yükle</Dugme>}>{cariler.hata || gun.hata}</Uyari>
     )}
-    <div className="muhasebe-ozet-grid">
-      <a href="#/cariler" className="muhasebe-ozet-karti"><RenkliSimge ad="cariler" ton="mavi" /><span>TL alacaklarımız</span><strong>{cariler.veri && !cariler.hata ? miktarYaz('TRY', alacak.toString()) : '—'}</strong><small>{digerBirimler ? `${digerBirimler} kişide ayrıca altın / döviz bakiyesi` : 'Kişiye göre tahsilat ve kalan borç'}</small></a>
-      <a href="#/cariler" className="muhasebe-ozet-karti"><RenkliSimge ad="cariler" ton="mor" /><span>TL borcumuz / alınan avans</span><strong>{cariler.veri && !cariler.hata ? miktarYaz('TRY', borc.toString()) : '—'}</strong><small>TL dışındaki bakiyeler kendi biriminde izlenir</small></a>
-      <a href="#/kasa" className="muhasebe-ozet-karti"><RenkliSimge ad="kasa" ton="yesil" /><span>Bugünün nakit bakiyesi</span><strong>{gunOzeti ? tlYaz(gunOzeti.tarihSonuKasa.TRY ?? '0') : '—'}</strong><small>Banka {gunOzeti ? tlYaz(gunOzeti.tarihSonuBanka.TRY ?? '0') : '—'}</small></a>
-      <a href="#/fisler" className="muhasebe-ozet-karti altin"><RenkliSimge ad="fisler" ton="altin" /><span>Bugünün net satışı</span><strong>{gunOzeti ? tlYaz(gunOzeti.satisToplam) : '—'}</strong><small>{gunOzeti ? `${gunOzeti.fisAdedi} işlem fişi` : 'Özet yükleniyor…'}</small></a>
-    </div>
-    <div className="muhasebe-modul-grubu">
-      <div className="muhasebe-hizli-islemler">{oncelik.map((id, i) => { const s = MUHASEBE_MENU.find(s => s.id === id)!; return <a key={s.id} href={`#/${s.id}`} className={i === 0 ? 'koyu-vurgu-kart' : undefined}><SayfaGorseli sayfa={s.id} className="muhasebe-bolum-gorseli" /><div><strong>{s.ad}</strong><p>{s.id === 'cariler' ? 'Kişiyi seçin, tahsilatı borcuna dağıtın ve kalanını görün.' : s.id === 'kasa' ? 'Hesap hareketlerini inceleyin, ana kasayı sayın.' : 'Kaydedilmiş satışları ve diğer işlemleri bulun.'}</p></div><Simge ad="ok" /></a>; })}</div>
-      <div className="muhasebe-alt-izgara">
-        <Yuzey className="muhasebe-moduller-paneli muhasebe-moduller-kutu" baslik={<span className="simgeli-baslik"><RenkliSimge ad="ayarlar" />Muhasebe seçenekleri</span>}>
-          <div className="muhasebe-liste muhasebe-moduller">{MUHASEBE_MENU.filter(s => !oncelik.includes(s.id)).flatMap(s => {
-            const oge = <a key={s.id} href={`#/${s.id}`}>
-              <SayfaGorseli sayfa={s.id} className="muhasebe-bolum-gorseli" /><div><strong>{s.ad}</strong><p>{s.aciklama}</p></div><Simge ad="ok" />
-            </a>;
-            if (s.id === 'raporlar') {
-              return [oge, <a key="sayim" href="#/sayim"><SayfaGorseli sayfa="sayim" className="muhasebe-bolum-gorseli" /><div><strong>Stok sayımı</strong><p>Fiziksel altın ve ürün sayımını stok defteriyle karşılaştırın.</p></div><Simge ad="ok" /></a>];
-            }
-            return [oge];
-          })}
+    <OlcuSeridi etiket="Muhasebe özeti">
+      <Olcu href="#/cariler" gorsel="ozet-alacak" ton="mavi" etiket="Alacaklarımız (TL)" deger={cariListesi ? miktarYaz('TRY', alacak.toString()) : '—'} alt={digerBirimler ? `${digerBirimler} kişide altın / döviz bakiyesi de var` : undefined} />
+      <Olcu href="#/cariler" gorsel="ozet-borc" ton="mor" etiket="Borcumuz / avans (TL)" deger={cariListesi ? miktarYaz('TRY', borc.toString()) : '—'} />
+      <Olcu href="#/kasa" gorsel="ozet-nakit" ton="yesil" etiket="Kasa (nakit)" deger={gunOzeti ? tlYaz(gunOzeti.tarihSonuKasa.TRY ?? '0') : '—'} alt={gunOzeti ? `Banka ${tlYaz(gunOzeti.tarihSonuBanka.TRY ?? '0')}` : undefined} />
+      <Olcu href="#/fisler" gorsel="ozet-satis" ton="altin" etiket="Bugünkü satış" deger={gunOzeti ? tlYaz(gunOzeti.satisToplam) : '—'} alt={gunOzeti ? `${gunOzeti.fisAdedi} işlem fişi` : undefined} />
+    </OlcuSeridi>
+    <div className="muhasebe-genel-izgara">
+      <Yuzey baslik="Son hareketler" sag={<a className="muhasebe-kisa-yol" href="#/fisler">Tüm fişler →</a>}>
+        {sonFisler.hata ? (
+          <Uyari eylem={<Dugme onClick={sonFisler.yenile}>Tekrar dene</Dugme>}>{sonFisler.hata}</Uyari>
+        ) : !sonFisler.veri ? (
+          <p className="aciklama" role="status">Hareketler yükleniyor…</p>
+        ) : !sonKayitlar.length ? (
+          <BosDurum gorsel="durum-fis" baslik="Henüz fiş hareketi yok" />
+        ) : (
+          <div className="muhasebe-hareket-listesi">
+            {sonKayitlar.map(f => (
+              <a key={f.id} href="#/fisler" className={`muhasebe-hareket-satiri${f.tersFisId ? ' soluk' : ''}`}>
+                <span className="muhasebe-hareket-no">#{f.no}</span>
+                <span className={`fis-tur fis-tur-${f.tur}`}>{FIS_TURLERI[f.tur as FisTur] ?? f.tur}</span>
+                <div className="muhasebe-hareket-bilgi">
+                  <strong>{f.ozet?.musteri?.ad ?? f.cariAd ?? (f.tur === 'satis' ? 'Perakende satış' : f.aciklama || FIS_TURLERI[f.tur as FisTur])}</strong>
+                  <small>{zamanYaz(f.zaman)}{f.aciklama && (f.ozet?.musteri?.ad || f.cariAd || f.tur === 'satis') ? ` · ${f.aciklama}` : ''}</small>
+                </div>
+                <strong className="tutar muhasebe-hareket-tutar">{fisTutari(f)}</strong>
+              </a>
+            ))}
           </div>
-        </Yuzey>
-        <Yuzey className="muhasebe-son-hareketler" baslik={<span className="simgeli-baslik"><RenkliSimge ad="fisler" ton="mavi" />Son hareketler</span>} sag={<a className="muhasebe-kisa-yol" href="#/fisler">Tüm fişler →</a>}>
-          {!sonKayitlar.length ? (
-            <Bos>Henüz kaydedilmiş fiş hareketi yok.</Bos>
-          ) : (
-            <div className="muhasebe-hareket-listesi">
-              {sonKayitlar.map(f => (
-                <a key={f.id} href="#/fisler" className={`muhasebe-hareket-satiri${f.tersFisId ? ' soluk' : ''}`}>
-                  <span className="muhasebe-hareket-no">#{f.no}</span>
-                  <span className={`fis-tur fis-tur-${f.tur}`}>{FIS_TURLERI[f.tur as FisTur] ?? f.tur}</span>
-                  <div className="muhasebe-hareket-bilgi">
-                    <strong>{f.ozet?.musteri?.ad ?? f.cariAd ?? (f.tur === 'satis' ? 'Perakende satış' : f.aciklama || FIS_TURLERI[f.tur as FisTur])}</strong>
-                    <small>{zamanYaz(f.zaman)}{f.aciklama && (f.ozet?.musteri?.ad || f.cariAd || f.tur === 'satis') ? ` · ${f.aciklama}` : ''}</small>
-                  </div>
-                  <strong className="tutar muhasebe-hareket-tutar">{fisTutari(f)}</strong>
-                </a>
-              ))}
-            </div>
-          )}
-        </Yuzey>
-      </div>
+        )}
+      </Yuzey>
+      <Yuzey baslik="Bekleyen işler">
+        {bekleyenHatasi && (
+          <Uyari eylem={<Dugme onClick={() => { kar.yenile(); pos.yenile(); }}>Tekrar dene</Dugme>}>{bekleyenHatasi}</Uyari>
+        )}
+        {bekleyenler.length ? (
+          <div className="muhasebe-bekleyen-listesi">
+            {bekleyenler.map(b => (
+              <a key={b.id} href={b.href} className="muhasebe-bekleyen-satiri">
+                <span>{b.ad}</span>
+                <strong>{b.deger}</strong>
+                <Simge ad="ok" />
+              </a>
+            ))}
+          </div>
+        ) : bekleyenYukleniyor ? (
+          <p className="aciklama" role="status">Bekleyen işler yükleniyor…</p>
+        ) : !bekleyenHatasi && !cariler.hata && (
+          <BosDurum gorsel="durum-tamam" baslik="Bekleyen iş yok" />
+        )}
+      </Yuzey>
     </div>
-  </div>;
+  </Sayfa>;
 }
 
+/** Para bölümleri ortak sürüm sayacını paylaşır; her panel kendi <Baslik>'ını ve birincil işlemini çizer. */
 function ParaBolumu({ bolum }: { bolum: 'gider' | 'pos' | 'hesaplar' | 'kapanis' }) {
   const [surum, setSurum] = useState(0);
-  const [tarih, setTarih] = useState(() => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' }));
   const degisti = () => setSurum(s => s + 1);
-  const baslik = { gider: 'İşletme gelir / giderleri', pos: 'Kart tahsilatları (POS)', hesaplar: 'Kasa ve banka hesapları', kapanis: 'Dönem kapanışı' }[bolum];
-  return <div className={`muhasebe-sayfasi muhasebe-bolum bolum-${bolum}`}>
-    <Baslik
-      baslik={baslik}
-      sag={
-        <div className="dugmeler">
-          {bolum === 'kapanis' && <a className="muhasebe-kisa-yol" href="#/kasa">Kasa ve gün sonu</a>}
-          <a className="muhasebe-kisa-yol" href="#/muhasebe">Muhasebe özeti</a>
-        </div>
-      }
-    />
-    {bolum === 'kapanis' && (
-      <AracSeridi duz etiket="Kapanış araçları">
-        <Alan etiket="Kapanış tarihi"><Girdi type="date" value={tarih} onChange={e => setTarih(e.target.value)} /></Alan>
-      </AracSeridi>
-    )}
+  return <Sayfa className={`muhasebe-sayfasi muhasebe-bolum bolum-${bolum}`}>
     {bolum === 'gider' && <GiderPaneli surum={surum} onDegisti={degisti} />}
     {bolum === 'pos' && <PosPaneli surum={surum} onDegisti={degisti} />}
     {bolum === 'hesaplar' && <ParaHesapPaneli surum={surum} onDegisti={degisti} />}
-    {bolum === 'kapanis' && <KapanisPaneli tarih={tarih} surum={surum} onDegisti={degisti} />}
-  </div>;
+    {bolum === 'kapanis' && <KapanisPaneli surum={surum} onDegisti={degisti} />}
+  </Sayfa>;
 }
 
 export const Giderler = () => <ParaBolumu bolum="gider" />;

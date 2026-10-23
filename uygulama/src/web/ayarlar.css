@@ -66,12 +66,13 @@
 }
 /* Milyem ve ürün grubu satırları: her satır etiketli alanlar + silme düğmesi. */
 .ayar-satirlari { margin: 4px 0 14px; padding: 0; border: 0; border-radius: 0; background: transparent; overflow: visible; }
-.ayar-satiri { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; align-items: end; gap: 10px 14px; padding: 14px 0; background: transparent; border-bottom: 1px solid var(--cizgi); transition: background-color .14s; }
-.ayar-satiri:last-child { border-bottom: 1px solid var(--cizgi); }
+.ayar-satiri { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; align-items: end; gap: 10px 14px; padding: 8px 0; background: transparent; border-bottom: 1px solid var(--cizgi); transition: background-color .14s; }
+.ayar-satiri:first-child { padding-top: 4px; }
+.ayar-satiri:not(:first-child) > .alan > .alan-etiket { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .ayar-satiri.grup-satiri { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
-.ayar-satiri > .alan { margin-bottom: 0; gap: 5px; }
-.ayar-satiri > .alan .alan-etiket { font-size: 12.5px; margin-bottom: 0; }
-.ayar-satiri > .alan input, .ayar-satiri > .alan select { min-height: 42px; padding: 0 12px; font-size: 14.5px; }
+.ayar-satiri > .alan { margin-bottom: 0; gap: 6px; }
+.ayar-satiri > .alan .alan-etiket { font-size: 12.5px; font-weight: 600; color: var(--soluk); margin-bottom: 0; }
+.ayar-satiri > .alan input, .ayar-satiri > .alan select { min-height: 40px; padding: 0 12px; font-size: 14.5px; }
 .ayar-satiri > .alan select { padding-right: 34px; background-position: right 11px center; }
 
 /* Dükkân makası: üç dar sütun, referans/1.webp yumuşak başlık kuşağı. */
@@ -109,6 +110,7 @@
 @media (max-width: 600px) {
   .ayar-bolumu > .panel, .ayar-gelismis-paneller > .panel { padding: 16px; }
   .ayar-satiri, .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 14px 0; }
+  .ayar-satiri:not(:first-child) > .alan > .alan-etiket { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; white-space: normal; }
   .ayar-satiri > .alan input, .ayar-satiri > .alan select { min-height: 42px; font-size: 14.5px; font-variant-numeric: tabular-nums; }
   .ayar-satiri > .simge-islem { grid-column: 1 / -1; grid-row: auto; justify-self: end; min-width: 40px; min-height: 40px; }
   .makas-tablosu th, .makas-tablosu td { padding: 8px 8px; height: auto; }

@@ -5,13 +5,16 @@ import type { Kapanis, TarihliDefter } from '../shared/kapanis';
 import { BIRIMLER, type BirimKod } from '../shared/tipler';
 import { D, sayi } from '../shared/sayi';
 import { api } from './api';
-import { miktarYaz, useBildirim, useVeri, zamanYaz } from './ortak';
+import { Baslik, miktarYaz, useBildirim, useVeri, zamanYaz } from './ortak';
 import { useKimlik } from './KimlikKapisi';
 import { KapanisKopyasi } from './KapanisKopyasi';
 import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, TabloKabi, Uyari, Yuzey } from './kit';
 
-export function KapanisPaneli({ tarih, surum, onDegisti }: { tarih: string; surum: number; onDegisti: () => void }) {
+const bugun = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+
+export function KapanisPaneli({ surum, onDegisti }: { surum: number; onDegisti: () => void }) {
   const bildir = useBildirim(); const k = useKimlik(); const [tik, setTik] = useState(0);
+  const [tarih, setTarih] = useState(bugun);
   const liste = useVeri(() => api<Kapanis[]>('/kapanislar'), [tik, surum]);
   const defter = useVeri(() => api<TarihliDefter>(`/tarihli-defter?tarih=${tarih}`), [tarih, tik, surum]);
   const hesaplar = useVeri(() => api<ParaHesabi[]>('/para-hesaplari'), [surum, tik]);
@@ -62,23 +65,25 @@ export function KapanisPaneli({ tarih, surum, onDegisti }: { tarih: string; suru
   );
 
   return (
-    <Yuzey baslik="Gün / dönem kapanışı" sag={durumRozeti}>
-      {(defter.hata || liste.hata || hesaplar.hata) && (
-        <Uyari eylem={<Dugme onClick={() => { defter.yenile(); liste.yenile(); hesaplar.yenile(); }}>Kapanış verilerini tekrar yükle</Dugme>}>
-          {defter.hata || liste.hata || hesaplar.hata}
-        </Uyari>
-      )}
-      {!hazir && !defter.hata && !liste.hata && !hesaplar.hata && <p className="aciklama" role="status">Seçilen tarihin defteri yükleniyor…</p>}
-      <form className="kapanis-formu" onSubmit={kaydet}>
-        <Kume pasif={mesgul || !hazir}>
-          <FormIzgarasi sutun={2}>
-            <Alan etiket="Başlangıç">
-              <Girdi required type="date" max={tarih} value={baslangic} onChange={e => setBaslangic(e.target.value)} />
-            </Alan>
-            <Alan etiket="Bitiş">
-              <Girdi type="date" readOnly value={tarih} />
-            </Alan>
-          </FormIzgarasi>
+    <>
+      <Baslik baslik="Dönem kapanışı" />
+      <Yuzey baslik="Gün / dönem mutabakatı" sag={durumRozeti}>
+        {(defter.hata || liste.hata || hesaplar.hata) && (
+          <Uyari eylem={<Dugme onClick={() => { defter.yenile(); liste.yenile(); hesaplar.yenile(); }}>Kapanış verilerini tekrar yükle</Dugme>}>
+            {defter.hata || liste.hata || hesaplar.hata}
+          </Uyari>
+        )}
+        {!hazir && !defter.hata && !liste.hata && !hesaplar.hata && <p className="aciklama" role="status">Seçilen tarihin defteri yükleniyor…</p>}
+        <form className="kapanis-formu" onSubmit={kaydet}>
+          <Kume pasif={mesgul || !hazir}>
+            <FormIzgarasi sutun={2}>
+              <Alan etiket="Başlangıç">
+                <Girdi required type="date" max={tarih} value={baslangic} onChange={e => setBaslangic(e.target.value)} />
+              </Alan>
+              <Alan etiket="Kapanış tarihi">
+                <Girdi required type="date" max={bugun()} value={tarih} onChange={e => { const v = e.target.value; if (v) setTarih(v); }} />
+              </Alan>
+            </FormIzgarasi>
           <TabloKabi etiket="Kapanış sayımı">
             <table className="tablo">
               <thead>
@@ -171,6 +176,7 @@ export function KapanisPaneli({ tarih, surum, onDegisti }: { tarih: string; suru
           </div>
         ))}
       </details>
-    </Yuzey>
+      </Yuzey>
+    </>
   );
 }

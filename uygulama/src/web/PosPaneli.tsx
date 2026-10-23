@@ -1,19 +1,18 @@
 // POS: terminal tanımları, bekleyen kart taksitleri ve gerçek banka yatışının kesinleştirilmesi.
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { PosTerminal, PosTaksit } from '../shared/pos';
 import { trSayiMetni, D } from '../shared/sayi';
 import { api } from './api';
-import { tlYaz, useVeri, useBildirim } from './ortak';
+import { Baslik, tlYaz, useVeri, useBildirim } from './ortak';
 import { HesapSecimi } from './HesapSecimi';
 import { useKimlik } from './KimlikKapisi';
-import { RenkliSimge } from './Simge';
-import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Onay, TabloKabi, Uyari, Yuzey } from './kit';
+import { Alan, BosDurum, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Olcu, OlcuSeridi, Onay, Pencere, TabloKabi, Uyari } from './kit';
 
 const bos = (): PosTerminal => ({ id: '', ad: '', bankaId: 'BANKA', komisyon: '0', blokeGun: 1, aktif: true });
 type Yatis = { taksitId: string; bankaId: string; brut: string; komisyon: string; aciklama: string };
 
 export function PosPaneli({ surum, onDegisti }: { surum: number; onDegisti: () => void }) {
-  const k = useKimlik(), yonetici = !k || k.rol === 'yonetici', bildir = useBildirim();
+  const k = useKimlik(), yonetici = !k || k.rol === 'yonetici', bildir = useBildirim(), formId = useId();
   const terminal = useVeri(() => api<PosTerminal[]>('/pos/terminaller'), [surum]), taksit = useVeri(() => api<PosTaksit[]>('/pos/taksitler'), [surum]);
   const rapor = useVeri(() => api<{ bekleyenBrutTL: string; gercekKomisyonTL: string; netYatisTL: string }>('/pos/rapor'), [surum]);
   const [f, setF] = useState<PosTerminal | null>(null), [yat, setYat] = useState<Yatis | null>(null), [mesgul, setMesgul] = useState(false), [tamam, setTamam] = useState(false);
@@ -45,78 +44,30 @@ export function PosPaneli({ surum, onDegisti }: { surum: number; onDegisti: () =
   };
 
   return (
-    <Yuzey baslik={<span className="simgeli-baslik"><RenkliSimge ad="banka" ton="mavi" />POS tahsilatları</span>} sag={yonetici && <Dugme onClick={() => setF(bos())}>Terminal ekle</Dugme>}>
+    <>
+      <Baslik baslik="Kart tahsilatları (POS)" sag={yonetici && <Dugme tur="birincil" simge="arti" onClick={() => setF(bos())}>Terminal ekle</Dugme>} />
       {rapor.veri && (
-        <div className="pos-ozet">
-          <div><span>Bekleyen brüt</span><strong>{tlYaz(rapor.veri.bekleyenBrutTL)}</strong></div>
-          <div><span>Gerçek komisyon</span><strong>{tlYaz(rapor.veri.gercekKomisyonTL)}</strong></div>
-          <div><span>Net banka yatışı</span><strong>{tlYaz(rapor.veri.netYatisTL)}</strong></div>
-        </div>
+        <OlcuSeridi etiket="POS özeti">
+          <Olcu etiket="Bekleyen brüt" deger={tlYaz(rapor.veri.bekleyenBrutTL)} gorsel="ozet-alacak" ton="mavi" />
+          <Olcu etiket="Gerçek komisyon" deger={tlYaz(rapor.veri.gercekKomisyonTL)} gorsel="ozet-gider" ton="mor" />
+          <Olcu etiket="Net banka yatışı" deger={tlYaz(rapor.veri.netYatisTL)} gorsel="ozet-banka" ton="yesil" />
+        </OlcuSeridi>
       )}
       {(terminal.hata || taksit.hata) && <Uyari>{terminal.hata || taksit.hata}</Uyari>}
-      {yonetici && !!terminal.veri?.length && (
-        <DugmeGrubu>
-          {terminal.veri.map(t => <Dugme key={t.id} onClick={() => setF(t)}>{t.ad}{!t.aktif ? ' · kapalı' : ''} · düzenle</Dugme>)}
-        </DugmeGrubu>
-      )}
-      {f && (
-        <form onSubmit={kaydet}>
-          <Kume baslik={f.id ? 'Terminali düzenle' : 'Yeni terminal'}>
-            <FormIzgarasi sutun={4}>
-              <Alan etiket="Terminal adı">
-                <Girdi required maxLength={100} value={f.ad} onChange={e => setF({ ...f, ad: e.target.value })} />
-              </Alan>
-              <Alan etiket="Banka hesabı">
-                <HesapSecimi tur="banka" birim="TRY" value={f.bankaId} onChange={bankaId => setF({ ...f, bankaId: bankaId ?? '' })} />
-              </Alan>
-              <Alan etiket="Beklenen komisyon (%)">
-                <Girdi sayisal="ondalik" required value={f.komisyon} onChange={e => setF({ ...f, komisyon: e.target.value })} />
-              </Alan>
-              <Alan etiket="İlk yatış için bloke (takvim günü)">
-                <Girdi sayisal="tam" type="number" required min={0} max={365} value={f.blokeGun} onChange={e => setF({ ...f, blokeGun: Number(e.target.value) })} />
-              </Alan>
-            </FormIzgarasi>
-            <Onay etiket="Etkin" checked={f.aktif} onChange={e => setF({ ...f, aktif: e.target.checked })} />
-            <DugmeGrubu hiza="yay">
-              <span className="aciklama">Eski tahsilatlar kendi koşul kopyasını korur.</span>
-              <Dugme type="submit" tur="birincil" disabled={mesgul}>Kaydet</Dugme>
-              <Dugme onClick={() => setF(null)}>Vazgeç</Dugme>
-            </DugmeGrubu>
-          </Kume>
-        </form>
-      )}
-      {yat && (
-        <form onSubmit={yatis}>
-          <Kume baslik="Gerçek banka yatışı">
-            <FormIzgarasi sutun={4}>
-              <Alan etiket="Banka hesabı">
-                <HesapSecimi tur="banka" birim="TRY" value={yat.bankaId} onChange={bankaId => setYat({ ...yat, bankaId: bankaId ?? '' })} />
-              </Alan>
-              <Alan etiket="Kapanan brüt TL">
-                <Girdi sayisal="ondalik" required value={yat.brut} onChange={e => setYat({ ...yat, brut: e.target.value })} />
-              </Alan>
-              <Alan etiket="Gerçek kesilen komisyon TL">
-                <Girdi sayisal="ondalik" required value={yat.komisyon} onChange={e => setYat({ ...yat, komisyon: e.target.value })} />
-              </Alan>
-              <Alan etiket="Ekstre referansı / açıklama">
-                <Girdi required maxLength={500} value={yat.aciklama} onChange={e => setYat({ ...yat, aciklama: e.target.value })} />
-              </Alan>
-            </FormIzgarasi>
-            <DugmeGrubu hiza="yay">
-              <span className="aciklama">Bankaya yazılacak net: <strong>{netYatis(yat)}</strong></span>
-              <Dugme type="submit" tur="birincil" disabled={mesgul}>Yatışı kesinleştir</Dugme>
-              <Dugme onClick={() => setYat(null)}>Vazgeç</Dugme>
-            </DugmeGrubu>
-          </Kume>
-        </form>
-      )}
-      <div className="pos-liste-secimi">
+      <DugmeGrubu hiza="yay">
         <Onay etiket="Tamamlanan taksitleri de göster" checked={tamam} onChange={e => setTamam(e.target.checked)} />
-      </div>
+        {yonetici && !!terminal.veri?.length && (
+          <DugmeGrubu>
+            {terminal.veri.map(t => <Dugme key={t.id} onClick={() => setF(t)}>{t.ad}{!t.aktif ? ' · kapalı' : ''} · düzenle</Dugme>)}
+          </DugmeGrubu>
+        )}
+      </DugmeGrubu>
       {!satirlar.length ? (
-        <p className="aciklama">Bekleyen POS tahsilatı yok.</p>
+        <BosDurum ortala gorsel="sayfa-pos" baslik={tamam ? 'Kayıtlı POS tahsilatı yok' : 'Bekleyen POS tahsilatı yok'}>
+          Kartlı satış taksitleri ve banka yatış mutabakatları burada listelenir.
+        </BosDurum>
       ) : (
-        <TabloKabi etiket="POS taksitleri">
+        <TabloKabi kartli etiket="POS taksitleri">
           <table className="tablo">
             <thead>
               <tr>
@@ -155,6 +106,53 @@ export function PosPaneli({ surum, onDegisti }: { surum: number; onDegisti: () =
           </table>
         </TabloKabi>
       )}
-    </Yuzey>
+
+      <Pencere acik={!!f} baslik={f?.id ? 'Terminali düzenle' : 'Yeni terminal'} aciklama="Eski tahsilatlar kendi koşul kopyasını korur."
+        onKapat={() => setF(null)} kilitli={mesgul}
+        alt={<><Dugme disabled={mesgul} onClick={() => setF(null)}>Vazgeç</Dugme><Dugme type="submit" form={formId + '-terminal'} tur="birincil" yukleniyor={mesgul}>Kaydet</Dugme></>}>
+        {f && (
+          <form id={formId + '-terminal'} onSubmit={kaydet}>
+            <FormIzgarasi sutun={2}>
+              <Alan etiket="Terminal adı">
+                <Girdi required maxLength={100} value={f.ad} onChange={e => setF({ ...f, ad: e.target.value })} />
+              </Alan>
+              <Alan etiket="Banka hesabı">
+                <HesapSecimi tur="banka" birim="TRY" value={f.bankaId} onChange={bankaId => setF({ ...f, bankaId: bankaId ?? '' })} />
+              </Alan>
+              <Alan etiket="Beklenen komisyon (%)">
+                <Girdi sayisal="ondalik" required value={f.komisyon} onChange={e => setF({ ...f, komisyon: e.target.value })} />
+              </Alan>
+              <Alan etiket="İlk yatış için bloke (takvim günü)">
+                <Girdi sayisal="tam" type="number" required min={0} max={365} value={f.blokeGun} onChange={e => setF({ ...f, blokeGun: Number(e.target.value) })} />
+              </Alan>
+            </FormIzgarasi>
+            <Onay etiket="Etkin" checked={f.aktif} onChange={e => setF({ ...f, aktif: e.target.checked })} />
+          </form>
+        )}
+      </Pencere>
+
+      <Pencere acik={!!yat} baslik="Gerçek banka yatışı" aciklama={yat ? `Bankaya yazılacak net: ${netYatis(yat)}` : undefined}
+        onKapat={() => setYat(null)} kilitli={mesgul}
+        alt={<><Dugme disabled={mesgul} onClick={() => setYat(null)}>Vazgeç</Dugme><Dugme type="submit" form={formId + '-yatis'} tur="birincil" yukleniyor={mesgul}>Yatışı kesinleştir</Dugme></>}>
+        {yat && (
+          <form id={formId + '-yatis'} onSubmit={yatis}>
+            <FormIzgarasi sutun={2}>
+              <Alan etiket="Banka hesabı">
+                <HesapSecimi tur="banka" birim="TRY" value={yat.bankaId} onChange={bankaId => setYat({ ...yat, bankaId: bankaId ?? '' })} />
+              </Alan>
+              <Alan etiket="Kapanan brüt TL">
+                <Girdi sayisal="ondalik" required value={yat.brut} onChange={e => setYat({ ...yat, brut: e.target.value })} />
+              </Alan>
+              <Alan etiket="Gerçek kesilen komisyon TL">
+                <Girdi sayisal="ondalik" required value={yat.komisyon} onChange={e => setYat({ ...yat, komisyon: e.target.value })} />
+              </Alan>
+              <Alan etiket="Ekstre referansı / açıklama">
+                <Girdi required maxLength={500} value={yat.aciklama} onChange={e => setYat({ ...yat, aciklama: e.target.value })} />
+              </Alan>
+            </FormIzgarasi>
+          </form>
+        )}
+      </Pencere>
+    </>
   );
 }

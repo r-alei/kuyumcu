@@ -32,6 +32,9 @@ Kullanıcı 18 Ekim 2026'da projeyi "derli toplu değil, minik yamalarla dolu, T
 | `TabloKabi` | Her tablo kendi kabında kayar; sayfa yana taşmaz |
 | `Pencere` | Yerel `<dialog>`; Escape yalnız kapatır (girdiler korunur), `kilitli`, 600 altında tam ekran |
 | `Kume`, `Uyari` | Sınırsız fieldset, uyarı kutusu |
+| `Sayfa` (`dar?`) | Sayfa kökü; `dar` tek görevli form/akış sayfalarını `980px` ortalanmış sütuna alır |
+| `OlcuSeridi`, `Olcu` | Üretilmiş 3B görselli (`ozet-*`) ortak KPI/özet ölçüsü kartları (`beyaz\|mavi\|mor\|yesil\|altin\|koyu`) |
+| `BosDurum` (`ortala?`) | Üretilmiş 3B görselli (`durum-*`, `sayfa-*`) boş/sonuçsuz durum; `ortala` kalan yüksekliği dikey ortalar |
 
 ## Referans Görseller Tabanlı Tasarım Sistemi (`bitepoint` × `Coinview` × `Expinova` × `MetricFlow` — 23 Ekim 2026)
 - **Renk ve Yüzey Hiyerarşisi (`degiskenler.css`):**
@@ -58,5 +61,10 @@ Kullanıcı 18 Ekim 2026'da projeyi "derli toplu değil, minik yamalarla dolu, T
   - **Barkod & Etiket Seçim Pop-up Barı (`.barkod-alt-popup`):** Ürün listesinde veya etiket ekranında ürün seçildiği anda alttan pop-up efektiyle (`@keyframes barkod-popup-cikis`) çıkar; seçili ürün/etiket sayısını, `Seçimi temizle`, `Kuyruğu düzenle` ve doğrudan `N etiketi yazdır` butonunu sunar.
   - **Native iOS/Android Alt Gezinme Çubuğu (`nav.mobil-alt-bar` & `nav.yan`):** `64px` yüksekliğinde bulanık cam (`backdrop-filter: blur(20px)`) alt bar, dokunma ölçekleme tepkisi (`:active { transform: scale(0.94) }`), tutamak çubuklu (`::before`) Bottom Sheet Muhasebe çekmecesi ve alt barla çakışmayan yapışkan alt aksiyon barları (`bottom: calc(72px + env(safe-area-inset-bottom))`).
 
+- **Sistematik Sadeleştirme, Tekrar Temizliği ve 11 Yeni 3B Görsel (`kit/Sayfa.tsx`, `gelirgider.css`, `raporlar.css`, `scripts/gorsel-uret.py` — 23 Ekim 2026):**
+  - Sayfa başlıklarındaki (`Baslik`) tekrar eden tarih rozeti ve sol menüyü kopyalayan `Muhasebe özeti` / `Fiş geçmişi` / `Dönem kapanışı` bağlantıları kaldırıldı; her sayfa başlığında yalnız o sayfanın birincil eylemi yer alır.
+  - `scripts/gorsel-uret.py` ve `scripts/gorsel-istemleri.json` ile 11 yeni şeffaf 3B WebP görsel (`ozet-nakit`, `ozet-banka`, `ozet-alacak`, `ozet-borc`, `ozet-satis`, `ozet-gelir`, `ozet-gider`, `ozet-has`, `durum-gelir-gider`, `durum-tamam`, `durum-fis`) üretilerek `Olcu` ve `BosDurum` bileşenlerine bağlandı.
+  - `İşletme gelir / giderleri` (`#/giderler`) yalnızca üstte duran form görünümünden çıkarılıp seçili ayın `Gelir / Gider / Net` özeti, `Kayıtlar · Aylık sabit giderler · Kategoriler` sekmeleri, kayıt tablosu + kategori dağılım çubukları ve `Pencere` içi kayıt/plan/kategori formlarıyla dengelendi.
+  - `Raporlar` (`#/raporlar`) ve `Fişler` (`#/fisler`) ekranlarında aynı veriyi hem kart/grafik hem tablo olarak iki kez gösteren bloklar ve dekoratif rozetler kaldırıldı; `Ayarlar` pop-up kaydetme çubuğu yalnız kaydedilmemiş değişiklik varken görünecek şekilde düzeltildi ve milyem/grup tablolarında satır başı etiket tekrarı kaldırıldı.
 ## Doğrulama
 - 23 Ekim 2026: Şef koordinasyonu ve paralel alt ajanlarla (`DealDeckReportRedesign`, `NativeMobileBottomUX`) tamamlandı; `npm run typecheck`, **78 dosya / 532 test** (`npm test`), `npm run build`, `npm run mobil:build` ve gerçek Chromium (`1440×920` masaüstü + `390×844` mobil) görsel kontrolü başarılı.

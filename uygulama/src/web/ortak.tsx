@@ -65,18 +65,13 @@ export const useDurum = () => useContext(DurumBaglam);
 
 // --- Küçük bileşenler ---------------------------------------------------------
 
+/** Sayfa başlığı. `sag` yalnız bu sayfaya ait birincil işlem(ler) içindir; menüde zaten olan sayfalara
+ *  bağlantı (ör. "Muhasebe özeti"), tarih veya sayaç rozeti koyulmaz. */
 export function Baslik({ baslik, sag }: { baslik: string; sag?: ReactNode }) {
-  const sayfa = useContext(SayfaGorselBaglam);
-  const bugun = new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   return (
     <header className="sayfa-baslik">
-      <div className="baslik-kimligi"><SayfaGorseli sayfa={sayfa} boyut={48} /><div className="baslik-metin">
-        <h1>{baslik}</h1>
-      </div></div>
-      <div className="baslik-sag">
-        <span className="baslik-tarih">{bugun}</span>
-        {sag}
-      </div>
+      <div className="baslik-metin"><h1>{baslik}</h1></div>
+      {sag && <div className="baslik-sag">{sag}</div>}
     </header>
   );
 }

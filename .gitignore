@@ -30,3 +30,7 @@ database.txt
 
 # Claude Code yerel dosyalari (onizleme yapilandirmasi, ajan worktree kopyalari)
 .claude/
+
+# Üretilmiş görsellerin büyük kaynak dosyaları (uygulamaya yalnız WebP türevleri girer)
+output/gorsel-uretim/kaynaklar/
+output/asset-deneme/

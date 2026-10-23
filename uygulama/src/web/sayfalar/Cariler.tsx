@@ -12,7 +12,7 @@ import { CariEkstrePaneli } from '../CariEkstrePaneli';
 import type { CariEkstre } from '../../shared/cariEkstre';
 import { CariMutabakatPaneli } from '../CariMutabakatPaneli';
 import { Baslik, Bos, miktarYaz, tlYaz, useBildirim, useDurum, useVeri } from '../ortak';
-import { AracSeridi, Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Pencere, Radyolar, Secim, Sekmeler, TabloKabi, Uyari, Yuzey } from '../kit';
+import { AracSeridi, Alan, BosDurum, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Pencere, Radyolar, Sayfa, Secim, Sekmeler, TabloKabi, Uyari, Yuzey } from '../kit';
 
 type CariBakiyeli = Cari & { bakiye: Partial<Record<BirimKod, string>> };
 const TURLER: Record<CariTur, string> = { musteri: 'Müşteri', toptanci: 'Toptancı', ikisi: 'Müşteri + toptancı' };
@@ -95,9 +95,8 @@ export function Cariler() {
   );
 
   return (
-    <div className={`cari-sayfasi${secili ? ' kisi-secili' : ''}`}>
-      <Baslik baslik="Cariler" sag={<div className="dugmeler"><a className="muhasebe-kisa-yol" href="#/muhasebe">Muhasebe özeti</a><Dugme tur="birincil" simge="arti" onClick={yeniAc}>Yeni cari</Dugme></div>} />
-
+    <Sayfa className={`cari-sayfasi${secili ? ' kisi-secili' : ''}`}>
+      <Baslik baslik="Cariler" sag={<Dugme tur="birincil" simge="arti" onClick={yeniAc}>Yeni cari</Dugme>} />
       <Pencere acik={formAcik && !!yeni} baslik={yeni?.id ? 'Cariyi düzenle' : 'Yeni cari'} onKapat={() => setFormAcik(false)} kilitli={kayitta} genislik="dar"
         alt={<><Dugme onClick={vazgec} disabled={kayitta}>Vazgeç</Dugme><Dugme tur="birincil" type="submit" form={formId} yukleniyor={kayitta}>Kaydet</Dugme></>}>
         {yeni && <form id={formId} className="cari-kart-formu" onSubmit={cariKaydet}>
@@ -110,10 +109,7 @@ export function Cariler() {
         </form>}
       </Pencere>
 
-      <AracSeridi etiket="Cari filtreleri" sag={<>
-        <span className="rozet notr">{liste.veri && !liste.hata ? `${gorunen.length} kişi` : '—'}</span>
-        <Dugme onClick={liste.yenile}>Yenile</Dugme>
-      </>}>
+      <AracSeridi etiket="Cari filtreleri">
         <Alan etiket="Ad veya telefon"><Girdi type="search" placeholder="Kişi veya firma arayın…" value={arama} onChange={e => setArama(e.target.value)} /></Alan>
         <Alan etiket="Kişi türü"><Secim secenekler={TUR_FILTRESI} value={tur} onChange={e => setTur(e.target.value)} /></Alan>
         <Alan etiket="Bakiye yönü"><Secim secenekler={BAKIYE_FILTRESI} value={bakiyeFiltre} onChange={e => setBakiyeFiltre(e.target.value)} /></Alan>
@@ -126,11 +122,13 @@ export function Cariler() {
           ) : liste.veri === null ? (
             <p className="aciklama">Cariler yükleniyor…</p>
           ) : !gorunen.length ? (
-            <Bos>Cari yok.</Bos>
+            (arama || tur !== 'tumu' || bakiyeFiltre !== 'tumu')
+              ? <BosDurum gorsel="durum-arama" baslik="Bu filtrede cari yok" eylem={<Dugme onClick={() => { setArama(''); setTur('tumu'); setBakiyeFiltre('tumu'); }}>Filtreleri temizle</Dugme>} />
+              : <BosDurum ortala gorsel="sayfa-cariler" baslik="Henüz cari kartı yok" eylem={<Dugme tur="birincil" onClick={yeniAc}>Yeni cari</Dugme>} />
           ) : (
             <div ref={listeRef}><TabloKabi kartli><table className="tablo cari-listesi"><thead><tr><th>Kişi / firma</th><th>Tür / telefon</th><th>Bakiyeler</th></tr></thead><tbody>
               {gorunen.map(c => <tr key={c.id} className={c.id === secili ? 'urun-secili' : ''}>
-                <td><button type="button" data-cari={c.id} aria-pressed={c.id === secili} onClick={() => setSecili(c.id)}><span className="cari-avatar" aria-hidden="true">{c.ad.trim().split(/\s+/).slice(0, 2).map(k => k.slice(0, 1)).join('').toLocaleUpperCase('tr-TR')}</span><strong>{c.ad}</strong></button></td>
+                <td><button type="button" data-cari={c.id} aria-pressed={c.id === secili} onClick={() => setSecili(c.id)}><span className="cari-avatar" aria-hidden="true">{c.ad.replace(/^\s*\[[^\]]*\]\s*/, '').trim().split(/\s+/).map(k => k.match(/\p{L}/u)?.[0] ?? '').filter(Boolean).slice(0, 2).join('').toLocaleUpperCase('tr-TR') || '?'}</span><strong>{c.ad}</strong></button></td>
                 <td>{TURLER[c.tur]}<small>{c.telefon || 'Telefon eklenmemiş'}</small></td>
                 <td><BakiyeRozetleri bakiye={c.bakiye} /></td>
               </tr>)}
@@ -144,7 +142,7 @@ export function Cariler() {
           </>}
         </section>
       </div>
-    </div>
+    </Sayfa>
   );
 }
 

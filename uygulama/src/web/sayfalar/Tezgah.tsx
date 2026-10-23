@@ -9,10 +9,9 @@ import type { SatisGirdisi } from '../../shared/fis';
 import { PosSecimi } from '../PosSecimi';
 import { HesapSecimi } from '../HesapSecimi';
 import { Baslik, bakiyeYaz, gramYaz, hasYaz, miktarYaz, tlYaz, useBildirim, useDurum } from '../ortak';
-import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Metin, Pencere, Radyolar, Secim, TabloKabi, Uyari, useDokunmatikEkran, useTelefonOkuyucuHazir } from '../kit';
+import { Alan, BosDurum, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Metin, Pencere, Radyolar, Secim, TabloKabi, Uyari, useDokunmatikEkran, useTelefonOkuyucuHazir } from '../kit';
 import { Simge } from '../Simge';
 import { UrunGorseli } from '../UrunGorseli';
-import { NesneGorseli } from '../SayfaGorseli';
 import { useSatisTaslagi, type OdemeSatiri } from '../SatisTaslagi';
 import { FisCiktisi } from '../FisCiktisi';
 import { useKimlik } from '../KimlikKapisi';
@@ -316,14 +315,11 @@ export function Tezgah() {
           </section>}</div>
           {barkodHatasi && <Uyari id="barkod-hatasi" className="satis-barkod-hatasi">{barkodHatasi}</Uyari>}
           <KameraOkuyucuModal acik={kameraAcik} baslik="Tezgâhta kamerayla barkod / QR okut" onKapat={() => setKameraAcik(false)} onOkundu={kod => void urunuEkle(kod)} />
-          {!sepet.length ? <div className="satis-bos">
-            <NesneGorseli ad="durum-arama" />
-            <h3>Ürünü okutarak başlayın</h3><p>Barkodu okuttuğunuzda güncel kur üzerinden hesaplanan satış fiyatı burada listelenir.</p>
-            <div className="satis-bos-baglantilar">
-              <a href="#/urunler">Ürün listesi <Simge ad="ok" /></a>
-              {kullanici?.rol !== 'kasiyer' && <a href="#/urunekle">Ürün ekle <Simge ad="arti" /></a>}
-            </div>
-          </div> : <TabloKabi kartli className="satis-liste-yuzeyi" etiket="Satıştaki ürünler">
+          {!sepet.length ? (
+            <BosDurum ortala gorsel="sayfa-tezgah" baslik="Ürünü okutarak başlayın" className="satis-bos">
+              Barkodu okuttuğunuzda güncel kur üzerinden hesaplanan satış fiyatı burada listelenir.
+            </BosDurum>
+          ) : <TabloKabi kartli className="satis-liste-yuzeyi" etiket="Satıştaki ürünler">
             <table className="satis-urun-tablosu">
               <colgroup><col /><col className="satis-olcu-sutunu" /><col className="satis-adet-sutunu" /><col className="satis-fiyat-sutunu" /><col className="satis-islem-sutunu" /></colgroup>
               <thead><tr><th>Ürün</th><th>Gram / ayar</th><th>Adet</th><th className="sag">Tutar</th><th><span className="yalniz-okuyucu">İşlem</span></th></tr></thead>

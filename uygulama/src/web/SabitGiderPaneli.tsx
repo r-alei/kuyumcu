@@ -1,5 +1,5 @@
 // Aylık sabit gider planları: plan taslaktır; dönem kaydı onaylanınca bugünün gideri olur.
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { SabitGider, SabitGiderDonemi } from '../shared/sabitGider';
 import type { GiderKategori } from '../shared/gider';
 import type { Cari } from '../shared/tipler';
@@ -8,7 +8,7 @@ import { api } from './api';
 import { miktarYaz, useVeri, useBildirim } from './ortak';
 import { HesapSecimi } from './HesapSecimi';
 import { useKimlik } from './KimlikKapisi';
-import { AracSeridi, Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Onay, Secim, TabloKabi, Uyari } from './kit';
+import { Alan, BosDurum, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Onay, Pencere, Secim, TabloKabi, Uyari, Yuzey } from './kit';
 
 const bugun = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
 const bos = (): SabitGider => ({ id: '', surum: 1, ad: '', kategoriId: 'KIRA', hesapId: 'KASA', birim: 'TRY', miktar: '', baslangic: bugun().slice(0, 7), bitis: null, gun: 1, aktif: true });
@@ -16,9 +16,9 @@ const BIRIM_SECENEKLERI = ['TRY', 'USD', 'EUR'].map(b => ({ deger: b, ad: b }));
 const DURUM_ADI = (d: SabitGiderDonemi) =>
   d.durum === 'kayitli' ? 'Kayıtlı #' + d.fisNo : d.durum === 'taslak' ? 'Taslak' : d.durum === 'iptal' ? 'İptal · yeniden kaydedilebilir' : 'Kapsam dışında';
 
-export function SabitGiderPaneli({ surum, onDegisti }: { surum: number; onDegisti: () => void }) {
-  const k = useKimlik(), yonetici = !k || k.rol === 'yonetici', bildir = useBildirim();
-  const [donem, setDonem] = useState(bugun().slice(0, 7)), [f, setF] = useState<SabitGider | null>(null), [yontem, setYontem] = useState<'kasa' | 'banka' | 'cari'>('kasa');
+export function SabitGiderPaneli({ surum, donem, onDegisti }: { surum: number; donem: string; onDegisti: () => void }) {
+  const k = useKimlik(), yonetici = !k || k.rol === 'yonetici', bildir = useBildirim(), formId = useId();
+  const [f, setF] = useState<SabitGider | null>(null), [yontem, setYontem] = useState<'kasa' | 'banka' | 'cari'>('kasa');
   const [mesgul, setMesgul] = useState(false), [secim, setSecim] = useState<SabitGiderDonemi | null>(null);
   const [onay, setOnay] = useState({ miktar: '', tlKuru: '', belgeNo: '', belgeTarihi: bugun(), aciklama: '' });
   const hesaplar = useVeri(() => api<{ id: string; ad: string; tur: 'kasa' | 'banka' }[]>('/para-hesaplari'), [surum]);
@@ -55,22 +55,83 @@ export function SabitGiderPaneli({ surum, onDegisti }: { surum: number; onDegist
     } catch (e) { bildir((e as Error).message, 'hata'); } finally { setMesgul(false); }
   }
 
-  return (
-    <details className="ek-islem">
-      <summary>Aylık sabit gider planları</summary>
-      <p className="aciklama">Plan taslaktır; para ve faaliyet sonucunu değiştirmez. Dönem kaydı onaylanınca bugünün gideri olur. Aynı plan ve ay tek kez aktif kaydedilir.</p>
-      <AracSeridi duz etiket="Sabit gider dönemi">
-        <Alan etiket="Plan dönemi">
-          <Girdi type="month" value={donem} onChange={e => setDonem(e.target.value)} />
-        </Alan>
-        {yonetici && <Dugme disabled={!hesaplar.veri} onClick={() => ac()}>Plan ekle</Dugme>}
-      </AracSeridi>
-      {veri.hata && <Uyari>{veri.hata}</Uyari>}
+  const planEkleDugmesi = yonetici ? <Dugme disabled={!hesaplar.veri} onClick={() => ac()}>Plan ekle</Dugme> : undefined;
 
-      {f && (
-        <form onSubmit={kaydet}>
-          <Kume baslik={f.id ? 'Planı düzenle' : 'Yeni sabit gider planı'}>
-            <FormIzgarasi sutun={3}>
+  return (
+    <section className="gelirgider-bolum" aria-label="Aylık sabit gider planları">
+      {veri.hata && <Uyari eylem={<Dugme onClick={veri.yenile}>Tekrar dene</Dugme>}>{veri.hata}</Uyari>}
+
+      {!veri.veri?.length ? (
+        <BosDurum ortala gorsel="durum-gelir-gider" baslik="Aylık sabit gider planı yok" eylem={planEkleDugmesi}>
+          Plan taslaktır; dönem kaydı onaylanınca bugünün gideri olarak işlenir.
+        </BosDurum>
+      ) : (
+        <>
+          <DugmeGrubu hiza="yay">
+            <span className="aciklama">Plan taslaktır; dönem kaydı onaylanınca bugünün gideri olur.</span>
+            {planEkleDugmesi}
+          </DugmeGrubu>
+          <Yuzey className="gelirgider-kart">
+            <TabloKabi kartli etiket="Sabit gider planları">
+              <table className="tablo">
+                <thead>
+                  <tr>
+                    <th>Plan</th>
+                    <th>Vade</th>
+                    <th className="sag">Plan tutarı</th>
+                    <th>Durum</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {veri.veri.map(d => (
+                    <tr key={d.plan.id}>
+                      <td data-etiket="Plan">
+                        <strong>{d.plan.ad}</strong>
+                        <small>
+                          {d.plan.cariId
+                            ? cari.veri?.find(c => c.id === d.plan.cariId)?.ad ?? 'Vadeli cari'
+                            : hesaplar.veri?.find(h => h.id === d.plan.hesapId)?.ad ?? 'Para hesabı'}
+                        </small>
+                        {!!d.gecmis.length && (
+                          <details>
+                            <summary>Kayıt geçmişi ({d.gecmis.length})</summary>
+                            {d.gecmis.map(h => <p key={h.fisId}>#{h.fisNo}{h.iptal ? ' · iptal' : ''} · {String(h.snapshot.gercekTutar)} {String(h.snapshot.birim)}</p>)}
+                          </details>
+                        )}
+                      </td>
+                      <td data-etiket="Vade">{d.vade}</td>
+                      <td data-etiket="Plan tutarı" className="sag tutar">{miktarYaz(d.plan.birim, d.plan.miktar)}</td>
+                      <td data-etiket="Durum"><span className={`rozet ${d.durum === 'kayitli' ? 'alacak' : d.durum === 'iptal' ? 'borc' : 'notr'}`}>{DURUM_ADI(d)}</span></td>
+                      <td>
+                        <DugmeGrubu hiza="son">
+                          {yonetici && <Dugme tur="metin" disabled={!hesaplar.veri} onClick={() => ac(d.plan)}>Düzenle</Dugme>}
+                          {(d.durum === 'taslak' || d.durum === 'iptal') && (
+                            <Dugme
+                              tur="birincil"
+                              disabled={donem > bugun().slice(0, 7)}
+                              onClick={() => { setSecim(d); setOnay({ miktar: d.plan.miktar, tlKuru: '', belgeNo: '', belgeTarihi: bugun(), aciklama: d.plan.ad + ' — ' + d.donem }); }}
+                            >
+                              Dönemi kaydet
+                            </Dugme>
+                          )}
+                        </DugmeGrubu>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TabloKabi>
+          </Yuzey>
+        </>
+      )}
+
+      <Pencere acik={!!f} baslik={f?.id ? 'Planı düzenle' : 'Yeni sabit gider planı'} aciklama="Ayda vade günü yoksa ayın son günü kullanılır; önceki kayıtlar kendi tutar kopyasını korur."
+        onKapat={() => setF(null)} kilitli={mesgul}
+        alt={<><Dugme disabled={mesgul} onClick={() => setF(null)}>Vazgeç</Dugme><Dugme type="submit" form={formId + '-plan'} tur="birincil" yukleniyor={mesgul}>Planı kaydet</Dugme></>}>
+        {f && (
+          <form id={formId + '-plan'} onSubmit={kaydet}>
+            <FormIzgarasi sutun={2}>
               <Alan etiket="Plan adı">
                 <Girdi required maxLength={100} value={f.ad} onChange={e => setF({ ...f, ad: e.target.value })} />
               </Alan>
@@ -100,7 +161,7 @@ export function SabitGiderPaneli({ surum, onDegisti }: { surum: number; onDegist
                 <Secim
                   secenekler={BIRIM_SECENEKLERI}
                   value={f.birim}
-                  onChange={e => setF({ ...f, birim: e.target.value as any, hesapId: yontem === 'cari' ? undefined : yontem === 'kasa' ? 'KASA' : 'BANKA' })}
+                  onChange={e => setF({ ...f, birim: e.target.value as SabitGider['birim'], hesapId: yontem === 'cari' ? undefined : yontem === 'kasa' ? 'KASA' : 'BANKA' })}
                 />
               </Alan>
               <Alan etiket="Hesap / cari">
@@ -130,76 +191,17 @@ export function SabitGiderPaneli({ surum, onDegisti }: { surum: number; onDegist
               </Alan>
             </FormIzgarasi>
             <Onay etiket="Etkin plan" checked={f.aktif} onChange={e => setF({ ...f, aktif: e.target.checked })} />
-            <p className="aciklama">Ayda bu gün yoksa ayın son günü kullanılır. Önceki kayıtlar kendi plan/tutar kopyasını korur.</p>
-            <DugmeGrubu>
-              <Dugme type="submit" tur="birincil" disabled={mesgul}>Planı kaydet</Dugme>
-              <Dugme onClick={() => setF(null)}>Vazgeç</Dugme>
-            </DugmeGrubu>
-          </Kume>
-        </form>
-      )}
+          </form>
+        )}
+      </Pencere>
 
-      {!veri.veri?.length ? (
-        <p className="aciklama">Henüz sabit gider planı yok.</p>
-      ) : (
-        <TabloKabi etiket="Sabit gider planları">
-          <table className="tablo">
-            <thead>
-              <tr>
-                <th>Plan</th>
-                <th>Vade</th>
-                <th className="sag">Güncel plan tutarı</th>
-                <th>Durum</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {veri.veri.map(d => (
-                <tr key={d.plan.id}>
-                  <td>
-                    <strong>{d.plan.ad}</strong>
-                    <small>
-                      {d.plan.cariId
-                        ? cari.veri?.find(c => c.id === d.plan.cariId)?.ad ?? 'Vadeli cari'
-                        : hesaplar.veri?.find(h => h.id === d.plan.hesapId)?.ad ?? 'Para hesabı'}
-                    </small>
-                    {!!d.gecmis.length && (
-                      <details>
-                        <summary>Kayıt geçmişi</summary>
-                        {d.gecmis.map(h => <p key={h.fisId}>#{h.fisNo}{h.iptal ? ' · iptal' : ''} · {String(h.snapshot.gercekTutar)} {String(h.snapshot.birim)}</p>)}
-                      </details>
-                    )}
-                  </td>
-                  <td>{d.vade}</td>
-                  <td className="sag tutar">{miktarYaz(d.plan.birim, d.plan.miktar)}</td>
-                  <td><span className={`rozet ${d.durum === 'kayitli' ? 'alacak' : d.durum === 'iptal' ? 'borc' : 'notr'}`}>{DURUM_ADI(d)}</span></td>
-                  <td>
-                    <DugmeGrubu hiza="son">
-                      {yonetici && <Dugme disabled={!hesaplar.veri} onClick={() => ac(d.plan)}>Düzenle</Dugme>}
-                      {(d.durum === 'taslak' || d.durum === 'iptal') && (
-                        <Dugme
-                          disabled={donem > bugun().slice(0, 7)}
-                          onClick={() => { setSecim(d); setOnay({ miktar: d.plan.miktar, tlKuru: '', belgeNo: '', belgeTarihi: bugun(), aciklama: d.plan.ad + ' — ' + d.donem }); }}
-                        >
-                          Dönemi kaydet
-                        </Dugme>
-                      )}
-                    </DugmeGrubu>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TabloKabi>
-      )}
-
-      {secim && (
-        <form onSubmit={isle}>
-          <Kume baslik={`${secim.plan.ad} · ${secim.donem}`}>
-            <p className="aciklama">
-              Vade {secim.vade}. {secim.durum === 'iptal' ? 'Önceki kayıt iptal edilmiş; gerekçeyle yeni kayıt oluşturulacak.' : ''} Yeni gider bugünün etkin tarihiyle yazılır.
-            </p>
-            <FormIzgarasi sutun={3}>
+      <Pencere acik={!!secim} baslik={secim ? `${secim.plan.ad} · ${secim.donem}` : 'Dönemi kaydet'}
+        aciklama={secim ? `Vade ${secim.vade}. ${secim.durum === 'iptal' ? 'Önceki kayıt iptal edilmiş; gerekçeyle yeni kayıt oluşturulur. ' : ''}Yeni gider bugünün etkin tarihiyle yazılır.` : undefined}
+        onKapat={() => setSecim(null)} kilitli={mesgul}
+        alt={<><Dugme disabled={mesgul} onClick={() => setSecim(null)}>Vazgeç</Dugme><Dugme type="submit" form={formId + '-onay'} tur="birincil" yukleniyor={mesgul}>Gideri kesinleştir</Dugme></>}>
+        {secim && (
+          <form id={formId + '-onay'} onSubmit={isle}>
+            <FormIzgarasi sutun={2}>
               <Alan etiket={'Gerçek tutar · ' + secim.plan.birim}>
                 <Girdi sayisal="ondalik" required value={onay.miktar} onChange={e => setOnay({ ...onay, miktar: e.target.value })} />
               </Alan>
@@ -214,17 +216,13 @@ export function SabitGiderPaneli({ surum, onDegisti }: { surum: number; onDegist
               <Alan etiket="Belge tarihi">
                 <Girdi required type="date" max={bugun()} value={onay.belgeTarihi} onChange={e => setOnay({ ...onay, belgeTarihi: e.target.value })} />
               </Alan>
-              <Alan etiket="Açıklama / yeniden kayıt nedeni">
+              <Alan etiket="Açıklama / yeniden kayıt nedeni" genis>
                 <Girdi required maxLength={500} value={onay.aciklama} onChange={e => setOnay({ ...onay, aciklama: e.target.value })} />
               </Alan>
             </FormIzgarasi>
-            <DugmeGrubu>
-              <Dugme type="submit" tur="birincil" disabled={mesgul}>Gideri kesinleştir</Dugme>
-              <Dugme onClick={() => setSecim(null)}>Vazgeç</Dugme>
-            </DugmeGrubu>
-          </Kume>
-        </form>
-      )}
-    </details>
+          </form>
+        )}
+      </Pencere>
+    </section>
   );
 }

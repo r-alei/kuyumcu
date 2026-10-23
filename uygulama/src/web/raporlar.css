@@ -1,0 +1,46 @@
+/* Raporlar sayfası (Raporlar, KarRaporu, MaliyetRaporu). */
+.rapor-ust-izgara { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: var(--aralik-bolum); align-items: start; }
+.rapor-sag-sutun { display: flex; flex-direction: column; gap: var(--aralik-bolum); min-width: 0; }
+.rapor-kart { display: flex; flex-direction: column; gap: 14px; padding: 22px; border: 1px solid var(--cizgi); border-radius: var(--yaricap); background: var(--kart); box-shadow: var(--golge); }
+.rapor-kart > .panel-baslik { margin-bottom: 0; }
+.rapor-kart h3 { margin: 4px 0 0; font-size: 14px; font-weight: 650; }
+.rapor-has-kalem { display: flex; flex-direction: column; gap: 3px; }
+.rapor-has-kalem > small { color: var(--soluk); font-size: 12px; }
+.rapor-has-cubuk { display: block; width: 100%; max-width: 240px; height: 5px; margin-top: 2px; border-radius: 999px; background: var(--gumus); overflow: hidden; }
+.rapor-has-cubuk > span { display: block; height: 100%; border-radius: 999px; background: var(--zumrut); }
+.rapor-has-cubuk > span.eksi { background: var(--kirmizi); }
+.rapor-halka-govde { display: grid; grid-template-columns: 144px minmax(0, 1fr); gap: 18px; align-items: center; }
+.rapor-halka-svg { width: 144px; height: 144px; transform: rotate(-90deg); }
+.rapor-halka-svg circle { fill: none; stroke-width: 10; stroke-linecap: round; }
+.rapor-halka-svg .halka-iz { stroke: var(--gumus); }
+.rapor-halka-svg .halka-dis { stroke: var(--zumrut); }
+.rapor-halka-svg .halka-orta { stroke: var(--altin); }
+.rapor-halka-svg .halka-ic { stroke: var(--mavi); }
+.rapor-kategori-listesi { display: flex; flex-direction: column; gap: 10px; }
+.rapor-kategori-satir { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: baseline; font-size: 13.5px; }
+.rapor-kategori-sol { display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: var(--yazi); font-weight: 550; }
+.kategori-nokta { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 999px; }
+.kategori-nokta.dis { background: var(--zumrut); }
+.kategori-nokta.orta { background: var(--altin); }
+.kategori-nokta.ic { background: var(--mavi); }
+.rapor-kategori-satir > strong { font-variant-numeric: tabular-nums; }
+.rapor-kategori-satir > small { min-width: 38px; text-align: right; color: var(--soluk); font-variant-numeric: tabular-nums; }
+.rapor-stok-alt-liste { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--cizgi); }
+.rapor-birim-izgara { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.rapor-birim-kutu { padding: 12px 14px; border-radius: 12px; background: var(--zemin); }
+.rapor-birim-kutu h3 { margin: 0 0 6px; color: var(--soluk); font-size: 12.5px; font-weight: 600; }
+.rapor-alt-bolum .kit-olcu-seridi { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rapor-alt-bolum .kit-olcu { padding: 14px 16px; }
+.rapor-alt-bolum .kit-olcu-deger { font-size: clamp(18px, 1.5vw, 22px); white-space: nowrap; }
+.rapor-alt-bolum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--aralik-bolum); align-items: start; }
+
+@media (max-width: 1280px) {
+  .rapor-ust-izgara, .rapor-alt-bolum { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .rapor-kart { padding: 14px; }
+  .rapor-halka-govde { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .rapor-kategori-listesi { width: 100%; }
+  .rapor-birim-izgara { grid-template-columns: minmax(0, 1fr); }
+  .rapor-alt-bolum .kit-olcu-seridi { grid-template-columns: minmax(0, 1fr); }
+}

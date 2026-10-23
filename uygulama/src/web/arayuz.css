@@ -10,6 +10,8 @@
 @import './tezgah.css' layer(sayfa);
 @import './malalisi.css' layer(sayfa);
 @import './muhasebe.css' layer(sayfa);
+@import './gelirgider.css' layer(sayfa);
+@import './raporlar.css' layer(sayfa);
 @import './cariler.css' layer(sayfa);
 @import './fisler.css' layer(sayfa);
 @import './kurlar.css' layer(sayfa);

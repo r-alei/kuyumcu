@@ -1,0 +1,18 @@
+{
+  "model": "seedream-4-5-251128",
+  "referanslar": ["sayfa-giderler", "sayfa-kasa"],
+  "stil": "Match exactly the rendering style of the reference images: same premium 3D product render look, brushed silver-gray metal with polished gold accents, same soft studio lighting, same camera angle (slight top-down three-quarter view). Single centered object group occupying about 65% of the frame, generous empty margin on all sides. Pure flat white background (#FFFFFF), only a very faint soft contact shadow directly under the object. No text, no letters, no numbers, no logos, no currency symbols, no faces.",
+  "gorseller": [
+    { "ad": "ozet-nakit", "boyut": 192, "istem": "A small brushed silver cash tray holding two neat stacks of blank cream-colored paper bills (completely plain, no print) and a short stack of plain gold coins in front, representing cash in the till." },
+    { "ad": "ozet-banka", "boyut": 192, "istem": "A miniature classical bank building made of brushed silver with four columns, a triangular pediment and thin polished gold trim, standing on a low silver base, representing a bank account." },
+    { "ad": "ozet-alacak", "boyut": 192, "istem": "A slim brushed silver wallet lying slightly open with three plain gold coins sliding into it and a small polished gold curved arrow pointing into the wallet, representing money owed to us (receivables)." },
+    { "ad": "ozet-borc", "boyut": 192, "istem": "A silver clipboard with a blank cream paper invoice sheet held by a gold clip, a small stack of plain gold coins beside it and a slim silver curved arrow pointing away from the coins, representing money we owe (payables)." },
+    { "ad": "ozet-satis", "boyut": 192, "istem": "A small elegant brushed silver shopping bag with polished gold rope handles and a tiny open silver ring box with a plain gold ring in front of it, representing jewelry sales." },
+    { "ad": "ozet-gelir", "boyut": 192, "istem": "A short stack of plain gold coins with a bold polished gold arrow rising upward from behind it, on a small round brushed silver base, representing income." },
+    { "ad": "ozet-gider", "boyut": 192, "istem": "A blank cream paper receipt curling slightly, standing in a small brushed silver holder, with a bold brushed silver arrow pointing downward beside it, representing business expenses." },
+    { "ad": "ozet-has", "boyut": 192, "istem": "Three polished pure gold bullion bars neatly stacked in a pyramid on a small brushed silver tray, completely smooth with no stamps or engravings, representing pure gold holdings." },
+    { "ad": "durum-gelir-gider", "boyut": 384, "istem": "A closed silver ledger book lying flat with a small stack of plain gold coins on top and a slim gold upward arrow and a silver downward arrow standing beside it, symbolizing business income and expenses." },
+    { "ad": "durum-tamam", "boyut": 384, "istem": "A round brushed silver medallion seal standing upright on a small silver base, with a raised polished gold check mark on its face, representing that everything is completed and nothing is pending." },
+    { "ad": "durum-fis", "boyut": 384, "istem": "A neat stack of blank cream paper receipts held by a gold binder clip, lying on a small brushed silver tray, completely plain paper with no print, representing receipts and transaction records." }
+  ]
+}

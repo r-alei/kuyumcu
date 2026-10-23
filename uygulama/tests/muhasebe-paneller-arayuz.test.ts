@@ -41,23 +41,24 @@ async function yaz(input: HTMLInputElement, value: string) {
 }
 async function sec(select: HTMLSelectElement, value: string) { await act(async () => { select.value = value; select.dispatchEvent(new Event('change', { bubbles: true })); }); }
 function alan<T extends HTMLElement>(etiket: string) {
-  return [...host.querySelectorAll('.alan')].find(a => a.querySelector('.alan-etiket')?.textContent === etiket)!.querySelector('input,select')! as T;
+  return [...document.querySelectorAll('.alan')].find(a => a.querySelector('.alan-etiket')?.textContent === etiket)!.querySelector('input,select')! as T;
 }
 const tablolarKapta = () => [...host.querySelectorAll('table')].every(t => t.parentElement?.classList.contains('tablo-kaydir'));
 
-it('gelir/gider formu etiketli alanlarla kaydı kasadan düşer; sabit gider dönemi etiketli şeritte', async () => {
+it('gelir/gider formu pencerede etiketli alanlarla kaydı kasadan düşer; sekmeler ve dönem seçici çalışır', async () => {
   m.kasaIslem({ tur: 'acilis', hesap: 'KASA', birim: 'TRY', miktar: '500', aciklama: 'Devir' });
   await render(createElement(Giderler));
+  expect(host.querySelector<HTMLInputElement>('input[aria-label="Dönem (ay)"]')?.type).toBe('month');
+  await act(async () => [...host.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === 'Yeni kayıt')!.click());
   await bekle(() => expect(alan<HTMLSelectElement>('Kategori').querySelector('option[value="KIRA"]')).not.toBeNull());
-  expect(host.querySelector('[role="group"][aria-label="Sabit gider dönemi"]')).not.toBeNull();
-  expect(alan<HTMLInputElement>('Plan dönemi').type).toBe('month');
   await sec(alan('Kategori'), 'KIRA');
   await yaz(alan('Tutar'), '120,50');
   expect(alan<HTMLInputElement>('Tutar').getAttribute('inputmode')).toBe('decimal');
   await yaz(alan('Açıklama'), 'Ekim kirası');
-  await act(async () => host.querySelector<HTMLButtonElement>('button[type="submit"].birincil')!.click());
+  await act(async () => document.querySelector<HTMLButtonElement>('dialog button[type="submit"].birincil')!.click());
   await bekle(() => expect(m.rapor().kasa.TRY).toBe('379.50'));
-  expect(alan<HTMLInputElement>('Tutar').value).toBe('');
+  expect(document.querySelector('dialog')).toBeNull();
+  expect(host.textContent).toContain('Kira');
 });
 
 it('POS bölümü tamamlanan taksit seçeneğini etiketli onay kutusuyla gösterir; terminal formu etiketli alan açar', async () => {
@@ -67,7 +68,7 @@ it('POS bölümü tamamlanan taksit seçeneğini etiketli onay kutusuyla göster
   await act(async () => [...host.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent === 'Terminal ekle')!.click());
   expect(alan<HTMLInputElement>('Beklenen komisyon (%)').getAttribute('inputmode')).toBe('decimal');
   expect(alan<HTMLInputElement>('İlk yatış için bloke (takvim günü)').type).toBe('number');
-  expect(host.textContent).toContain('Bekleyen POS tahsilatı yok.');
+  expect(host.textContent).toContain('Bekleyen POS tahsilatı yok');
 });
 
 it('raporlar sayfasında her tablo kendi kaydırma kabında; tarih süzgeçleri etiketli şeritte', async () => {

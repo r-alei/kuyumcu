@@ -5,7 +5,7 @@ import { BIRIMLER, FIYAT_YONTEMLERI, KUR_KODLARI, ZIYNET_BIRIMLERI, type Ayarlar
 import { api } from '../api';
 import { SARRAFIYE_URL } from '../../shared/sarrafiye';
 import { Baslik, useBildirim, useDurum } from '../ortak';
-import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Radyolar, Secim, Sekmeler, TabloKabi, Yuzey } from '../kit';
+import { Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Radyolar, Sayfa, Secim, Sekmeler, TabloKabi, Uyari, Yuzey } from '../kit';
 import { useKimlik } from '../KimlikKapisi';
 import { YedekPaneli } from '../YedekPaneli';
 import { KullaniciPaneli } from '../KullaniciPaneli';
@@ -19,7 +19,8 @@ const BOLUMLER: { deger: Bolum; ad: string }[] = [
   { deger: 'cihazlar', ad: 'Cihazlar' }, { deger: 'gelismis', ad: 'Gelişmiş' },
 ];
 type Guncelle = (fn: (x: AyarlarT) => void) => void;
-const MILYEM_ALANLARI = [['milyem', 'Milyem'], ['satisMilyem', 'Satış milyemi'], ['hurdaMilyem', 'Hurda alış milyemi']] as const;
+/** [alan, sütun başlığı, ekran okuyucu eki] — ör. "22 ayar satış milyemi". */
+const MILYEM_ALANLARI = [['milyem', 'Milyem', 'milyemi'], ['satisMilyem', 'Satış milyemi', 'satış milyemi'], ['hurdaMilyem', 'Hurda alış milyemi', 'hurda alış milyemi']] as const;
 const YONTEMLER = (Object.keys(FIYAT_YONTEMLERI) as FiyatYontemi[]).map(y => ({ deger: y, ad: FIYAT_YONTEMLERI[y] }));
 /** Yalnız rakam kabul eder (milyem, dakika). Boş alan 0 olur; sunucu doğrulaması geçersiz değeri reddeder. */
 const tamSayi = (v: string) => (/^\d{0,5}$/.test(v) ? Number(v) : null);
@@ -64,7 +65,7 @@ export function Ayarlar() {
   const degisiklikVar = !!durum && JSON.stringify(a) !== JSON.stringify(durum.ayarlar);
 
   return (
-    <>
+    <Sayfa>
       <Baslik baslik="Ayarlar" />
       <Sekmeler<Bolum> etiket="Ayar bölümleri" panelId="ayar-bolumu" secenekler={bolumler} deger={etkin} onChange={setBolum} />
       <div id="ayar-bolumu" role="tabpanel" aria-labelledby={`ayar-bolumu-sekme-${etkin}`} className="ayar-bolumu">
@@ -73,27 +74,21 @@ export function Ayarlar() {
         {etkin === 'yedek' && <YedekPaneli />}
         {etkin === 'cihazlar' && <CihazlarPaneli etiket={a.etiket} guncelle={fn => guncelle(x => fn(x.etiket))} />}
         {etkin === 'gelismis' && <GelismisAyarlar />}
-        {formBolumu && (
-          <div className={`ayar-alt-popup${degisiklikVar || kaydediliyor ? ' degisti' : ''}`} role="region" aria-label="Ayarları kaydetme çubuğu">
+        {/* Kaydetme çubuğu yalnız kaydedilmemiş değişiklik varken (veya kayıt sürerken) alttan çıkar. */}
+        {formBolumu && durum && (degisiklikVar || kaydediliyor) && (
+          <div className="ayar-alt-popup" role="region" aria-label="Ayarları kaydetme çubuğu">
             <div className="ayar-popup-bilgi">
-              <span className={`nokta ${degisiklikVar ? 'altin' : 'yesil'}`} />
-              <div>
-                <strong>{degisiklikVar ? 'Kaydedilmemiş değişiklikler var' : 'Tüm ayarlar güncel'}</strong>
-                <small>{degisiklikVar ? 'Değişiklikleri uygulamak için kaydedin' : 'Dükkân, milyem ve etiket ayarları'}</small>
-              </div>
+              <span className="nokta" />
+              <strong>Kaydedilmemiş değişiklikler var</strong>
             </div>
             <DugmeGrubu hiza="son">
-              {degisiklikVar && durum && (
-                <Dugme disabled={kaydediliyor} onClick={() => setA(structuredClone(durum.ayarlar))}>
-                  Vazgeç
-                </Dugme>
-              )}
+              <Dugme disabled={kaydediliyor} onClick={() => setA(structuredClone(durum.ayarlar))}>Vazgeç</Dugme>
               <Dugme tur="birincil" yukleniyor={kaydediliyor} onClick={kaydet}>Ayarları kaydet</Dugme>
             </DugmeGrubu>
           </div>
         )}
       </div>
-    </>
+    </Sayfa>
   );
 }
 

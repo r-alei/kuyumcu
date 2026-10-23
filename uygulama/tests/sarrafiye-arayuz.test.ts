@@ -50,7 +50,7 @@ it('kur bandı ve tablo altın kaynağı ile döviz kaynağını ayırır; eski 
   expect(host.querySelector('.piyasa-meta')?.textContent).toContain('Altın: Bingöl Derneği · eski tablo · Kaynak okunamadı');
   expect(host.querySelector('.piyasa-meta')?.textContent).toContain('Döviz: TCMB');
   await render(Kurlar);
-  expect(host.querySelector('.kur-kaynak-ozeti')?.textContent).toContain('eski Google tablo kaynağı');
+  expect(host.querySelector('.kur-kaynak-satiri')?.textContent).toContain('Bingöl Derneği');
   expect(host.querySelector('[role="alert"]')?.textContent).toContain('Son kayıtlı değerler ve tarihleri');
   expect(host.querySelector('.kur-kaynak-hucre')?.textContent).toContain('Eski kaynak');
 });
@@ -91,7 +91,7 @@ it('piyasa kapalıyken Kurlar ekranı kapanış etiketini gösterir; satırları
   expect(host.textContent).toContain('Kapanış fiyatı');
   const duzenle = [...host.querySelectorAll('button')].find(b => b.textContent === 'Kurları düzenle')!;
   await act(async () => duzenle.click());
-  expect(host.querySelector('.kur-durum-bandi')!.textContent).toContain('Piyasa kapalı · son kapanış Cmt 13:39');
+  expect(host.querySelector('.kur-kaynak-satiri')!.textContent).toContain('Piyasa kapalı · son kapanış Cmt 13:39');
   expect(host.querySelector('.kur-kaynak-hucre .kur-durum-etiketi')!.textContent).toBe('Kapanış fiyatı');
   expect(host.querySelector('.kur-kaynak-hucre .kur-durum-etiketi')!.className).toContain('guncel');
 });
@@ -104,7 +104,7 @@ it('alış ve satışı öne alır; eski, geçersiz ve eksik zamanları güncel 
   expect(basliklar.slice(0,3)).toEqual(['Kalem ↕','Alış (₺) ↕','Satış (₺) ↕']);
   expect(host.querySelectorAll('.kur-durum-etiketi.uyari')).toHaveLength(3);
   expect(host.querySelectorAll('.kur-durum-etiketi.bekliyor')).toHaveLength(5);
-  expect(host.querySelector('.kur-saglik-ozeti strong')!.textContent).toBe('0 / 8 kalem');
+  expect(host.querySelector('.kur-kaynak-satiri')!.textContent).toContain('0/8 kalem işlem süresinde');
 });
 it('TCMB bülten süresini korur ve yeni kaynağa geçişte eski kaydı işaretler',async()=>{
   const kur={...durum.kurlar.HAS!,zaman:durum.sunucuZamani};
@@ -122,7 +122,7 @@ it('değişimi tekrar okunan aynı fiyata değil son farklı satış fiyatına g
   const kur={...durum.kurlar.HAS!,alis:'6000',satis:'6200',zaman:durum.sunucuZamani};
   await tabloAc({...durum,kurlar:{HAS:kur},kurOncekiFiyatlar:{HAS:{...kur,satis:'6100',zaman:'2026-10-09T08:59:00Z'}}});
   expect(host.querySelector('.kur-degisim')!.textContent).toContain('+100,00');
-  expect(host.textContent).toContain('günlük değişim değildir');
+  expect(host.querySelector('.kur-degisim')!.textContent).toContain('1,64%');
 });
 
 it('tüm 24 kalemi listeler; üst şeritte yalnız gram, dolar ve euro alış/satışı gösterir', async()=>{

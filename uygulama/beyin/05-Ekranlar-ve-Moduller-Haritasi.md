@@ -33,15 +33,15 @@ Uygulamadaki tüm ekranlar `uygulama/src/web/sayfalar/` altındadır ve iki ana 
 
 | Sıra | Ekran | Rota | Ana Dosya | Görevi |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **Genel Görünüm** | `#/muhasebe` | `sayfalar/Muhasebe.tsx` | 4 pastel özet kartı, 3 hızlı işlem kartı, kutusuz son hareketler ve muhasebe modül dizini. |
-| **2** | **Kasa ve Gün Sonu** | `#/kasa` | `sayfalar/Kasa.tsx` | Günlük kasa/banka özeti, fiziksel ana kasa sayımı ve `KS`/`BN` rozetli hesap hareketleri tablosu. |
+| **1** | **Genel Görünüm** | `#/muhasebe` | `sayfalar/Muhasebe.tsx` | 3B görselli 4 `Olcu` kartı (`ozet-alacak`, `ozet-borc`, `ozet-nakit`, `ozet-satis`), `Son hareketler` ve gerçek veriden türetilen `Bekleyen işler` paneli (`durum-tamam`). |
+| **2** | **Kasa ve Gün Sonu** | `#/kasa` | `sayfalar/Kasa.tsx` | Günlük kasa/banka/net satış `OlcuSeridi` özeti, fiziksel ana kasa sayımı, `KS`/`BN` rozetli hesap hareketleri tablosu ve pencerede `+ Kasa hareketi`. |
 | **3** | **Cariler (Defter)** | `#/cariler` | `sayfalar/Cariler.tsx` | Müşteri/toptancı TL, döviz ve HAS altın bakiyeleri, tahsilat/ödeme, borç tahsisi ve ekstre (`CariEkstrePaneli.tsx`). |
-| **4** | **Fişler, İade ve Değişim** | `#/fisler` | `sayfalar/Fisler.tsx` | Tür filtre hapları, 3 sütunlu `bitepoint` Fiş Kartları Izgarası (`.fis-siparis-karti`), işlem tablosu, iade/değişim ve iptal. |
+| **4** | **Fişler, İade ve Değişim** | `#/fisler` | `sayfalar/Fisler.tsx` | Tür filtre hapları ve tarih/numara şeridi, tek katmanlı işlem tablosu (`table.fis-tablosu`), satır içi detay çekmecesi, iade/değişim ve iptal. |
 | **5** | **Mal Alışı** | `#/malalisi` | `sayfalar/MalAlisi.tsx` | Toptancıdan tekil veya parti ürün alışı, has/nakit maliyet ve tedarikçi borçlandırma. |
-| **6** | **Kasa ve Banka Hesapları** | `#/hesaplar` | `ParaHesapPaneli.tsx` | Pastel varlık kartlarıyla nakit kasalar, banka hesapları ve hesaplar arası transfer (virman). |
-| **7** | **Kart Tahsilatları (POS)** | `#/pos` | `PosPaneli.tsx` | Banka hesaplarının hemen altında; POS terminalleri, taksit/komisyon oranları, bekleyen alacaklar ve banka yatışı. |
-| **8** | **İşletme Gelir / Giderleri** | `#/giderler` | `GiderPaneli.tsx` | Dükkân işletme giderleri, gelirler ve aylık sabit gider planları (`SabitGiderPaneli.tsx`). |
-| **9** | **Raporlar** | `#/raporlar` | `sayfalar/Raporlar.tsx` | `DealDeck` (`referans/rapor.jpg`) Bento analitik paneli: 2×2 KPI kartları, dikey sütun grafikli has dökümü, konsantrik SVG halka stok dağılımı, balon kümesi + çubuklu kasa/cari dağılımı, `KarRaporu.tsx` ve `MaliyetRaporu.tsx`. |
-| **10** | **Stok Sayımı** | `#/sayim` | `sayfalar/Sayim.tsx` | Dönem kapanışı öncesi barkod/kamera ile fiziksel stok sayımı ve stok defteri karşılaştırması. |
-| **11** | **Dönem Kapanışı** | `#/kapanis` | `KapanisPaneli.tsx` | Tüm kontroller tamamlandıktan sonra tarihli defteri mühürleyen en son adım. |
-| **—** | **Ayarlar** | `#/ayarlar` | `sayfalar/Ayarlar.tsx` | Mağaza bilgileri, görünüm teması, milyem/gruplar, kullanıcı/rol yönetimi, yedekler, bulut senkronizasyonu ve alttan pop-up kaydetme çubuğu (`.ayar-alt-popup`). |
+| **6** | **Kasa ve Banka Hesapları** | `#/hesaplar` | `ParaHesapPaneli.tsx` | Pastel varlık kartlarıyla nakit kasalar, banka hesapları ve pencerede hesaplar arası transfer (`Transfer`) / `Hesap ekle`. |
+| **7** | **Kart Tahsilatları (POS)** | `#/pos` | `PosPaneli.tsx` | 3B görselli `OlcuSeridi` POS özeti, taksit/komisyon tablosu, banka yatışı ve pencerede `Terminal ekle`. |
+| **8** | **İşletme Gelir / Giderleri** | `#/giderler` | `GiderPaneli.tsx` | Seçili ayın `Gelir / Gider / Net` `OlcuSeridi` özeti, `Kayıtlar · Aylık sabit giderler · Kategoriler` sekmeleri, kayıt tablosu + kategori dağılımı ve pencerede `Yeni kayıt` (`SabitGiderPaneli.tsx`, `gelirgider.css`). |
+| **9** | **Raporlar** | `#/raporlar` | `sayfalar/Raporlar.tsx` | 4 `Olcu` kartı (`ozet-has`, `kategori-genel`, `ozet-banka`), satır içi oran çubuklu `Has varlığı ve pozisyon dökümü` tablosu, konsantrik SVG halkalı `Stok dağılımı`, birim bazlı `Kasa, banka ve cari bakiye`, `KarRaporu.tsx` ve `MaliyetRaporu.tsx` (`raporlar.css`). |
+| **10** | **Stok Sayımı** | `#/sayim` | `sayfalar/Sayim.tsx` | `<Sayfa dar>` ortalanmış sayım başlatma ve geçmiş sayımlar; açık sayımda barkod/kamera okutma ve stok defteri karşılaştırması. |
+| **11** | **Dönem Kapanışı** | `#/kapanis` | `KapanisPaneli.tsx` | Tek tarih aralığı kontrolüyle (`Başlangıç` – `Kapanış tarihi`) sayım/ekstre mutabakatı ve tarihli defteri mühürleme. |
+| **—** | **Ayarlar** | `#/ayarlar` | `sayfalar/Ayarlar.tsx` | Mağaza bilgileri, görünüm teması, tek başlıklı milyem/grup tabloları, kullanıcı/rol yönetimi, yedekler ve yalnız değişiklik varken alttan çıkan kaydetme çubuğu (`.ayar-alt-popup`). |

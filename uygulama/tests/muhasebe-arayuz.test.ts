@@ -45,7 +45,7 @@ async function yaz(input: HTMLInputElement, value: string) {
 async function sec(select: HTMLSelectElement, value: string) { await act(async () => { select.value = value; select.dispatchEvent(new Event('change', { bubbles: true })); }); }
 async function gonder(form: HTMLFormElement) { await act(async () => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))); }
 function alan<T extends HTMLElement>(etiket: string) {
-  return [...host.querySelectorAll('.alan')].find(a => a.querySelector('.alan-etiket')?.textContent === etiket)!.querySelector('input,select')! as T;
+  return [...document.querySelectorAll('.alan')].find(a => a.querySelector('.alan-etiket')?.textContent === etiket)!.querySelector('input,select')! as T;
 }
 async function cariyiAc() {
   await render(createElement(Cariler));
@@ -180,12 +180,12 @@ it('sayım negatif veya fazla hassasiyetli tutarı reddeder; gerekçeyle doğru 
 it('geçmiş rapor isteği hata verince bugünün eski rakamlarını o tarihe aitmiş gibi göstermez', async () => {
   m.kasaIslem({ tur: 'acilis', hesap: 'KASA', birim: 'TRY', miktar: '150', aciklama: 'Devir' });
   await render(createElement(Kasa));
-  expect(host.querySelector('.muhasebe-ozet-grid')?.textContent).toContain('150,00 ₺');
+  expect(host.querySelector('.kit-olcu-seridi')?.textContent).toContain('150,00 ₺');
   const gercek = vi.mocked(fetch).getMockImplementation()!;
   vi.mocked(fetch).mockImplementation(async (...args) => args[0] === '/api/gunsonu?tarih=2020-01-01' ? new Response(JSON.stringify({ hata: 'Tarih raporu alınamadı' }), { status: 500 }) : gercek(...args));
   await yaz(alan<HTMLInputElement>('Rapor tarihi'), '2020-01-01');
   expect(host.querySelector('[role="alert"]')?.textContent).toContain('Tarih raporu alınamadı');
-  expect(host.querySelector('.muhasebe-ozet-grid')).toBeNull();
+  expect(host.querySelector('.kit-olcu-seridi')).toBeNull();
   expect(host.querySelector('.kasa-sayim')).toBeNull();
   expect(m.rapor().kasa.TRY).toBe('150.00');
 });
@@ -197,12 +197,12 @@ it('muhasebe özetinde alacak ve borcu ayrı gösterir; altın borcunu TL toplam
   m.cariAcilis({ cariId: tedarikci, birim: 'TRY', yon: 'borc', miktar: '200', aciklama: 'Alış' });
   m.kasaIslem({ tur: 'acilis', hesap: 'KASA', birim: 'TRY', miktar: '400', aciklama: 'Kasa' });
   await render(createElement(Muhasebe));
-  const kartlar = host.querySelectorAll('.muhasebe-ozet-karti');
-  expect(kartlar[0].querySelector('strong')?.textContent).toBe('100,00 ₺');
-  expect(kartlar[1].querySelector('strong')?.textContent).toBe('200,00 ₺');
-  expect(kartlar[2].querySelector('strong')?.textContent).toBe('400,00 ₺');
-  expect(kartlar[0].textContent).toContain('1 kişide ayrıca altın / döviz bakiyesi');
-  expect([...host.querySelectorAll('.muhasebe-hizli-islemler a')].map(a => a.getAttribute('href'))).toEqual(['#/kasa', '#/cariler', '#/fisler']);
+  const kartlar = host.querySelectorAll('.kit-olcu');
+  expect(kartlar[0].querySelector('.kit-olcu-deger')?.textContent).toBe('100,00 ₺');
+  expect(kartlar[1].querySelector('.kit-olcu-deger')?.textContent).toBe('200,00 ₺');
+  expect(kartlar[2].querySelector('.kit-olcu-deger')?.textContent).toBe('400,00 ₺');
+  expect(kartlar[0].textContent).toContain('1 kişide altın / döviz bakiyesi de var');
+  expect(host.querySelector('.muhasebe-bekleyen-listesi')?.textContent).toContain('TL alacağı açık cari');
 });
 
 it('dönem kapanışı ortak alt işlem alanıyla sayımı saklar; fiş veya ek para hareketi oluşturmaz', async () => {
@@ -264,7 +264,7 @@ it('fiş araçlarında numarayla filtreleme sayfayı başa alır; temizleme ve t
   expect(sayfalama().textContent).toContain('1 fiş · Sayfa 1 / 1');
   expect(host.querySelector('.tablo tbody tr td')?.textContent).toContain('#3');
   await yaz(host.querySelector<HTMLInputElement>('[aria-label="Fiş başlangıç tarihi"]')!, '2099-01-01');
-  expect(host.querySelector('.bos')?.textContent).toBe('Fiş yok.');
+  expect(host.querySelector('.kit-bos')?.textContent).toContain('Bu filtrede fiş yok');
   await tikla([...host.querySelectorAll('button')].find(b => b.textContent === 'Filtreleri temizle')!);
   expect(sayfalama().textContent).toContain('55 fiş · Sayfa 1 / 2');
   expect(host.querySelector<HTMLInputElement>('[aria-label="Fiş numarası"]')?.value).toBe('');
@@ -351,5 +351,5 @@ it('hesap kartlarında TL ve dövizi ayrı gösterir; düzenleme doğru hesabın
   await tikla(kasa.querySelector('button')!);
   expect((alan('Ad') as HTMLInputElement).value).toBe(m.paraHesaplari().find(h => h.id === 'KASA')!.ad);
   expect((alan('Tür') as HTMLSelectElement).disabled).toBe(true);
-  expect(host.textContent).toContain('Hesaplar arasında transfer');
+  expect([...host.querySelectorAll('button')].some(b => b.textContent?.includes('Transfer'))).toBe(true);
 });

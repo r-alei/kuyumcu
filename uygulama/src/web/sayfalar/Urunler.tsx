@@ -15,8 +15,8 @@ import { urunListesiniHazirla, type UrunSirasi } from '../urunListesi';
 import { UrunAktarimPaneli } from '../UrunAktarimPaneli';
 import { UrunGorseli } from '../UrunGorseli';
 import { Simge, SimgeIslem } from '../Simge';
-import { Baslik, Bos, gramYaz, hasYaz, tlYaz, useBildirim, useDurum, useVeri } from '../ortak';
-import { AracSeridi, Alan, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Onay, Pencere, Secim, Sekmeler, TabloKabi, Uyari, Yuzey, useDokunmatikEkran } from '../kit';
+import { Baslik, gramYaz, hasYaz, tlYaz, useBildirim, useDurum, useVeri } from '../ortak';
+import { AracSeridi, Alan, BosDurum, Dugme, DugmeGrubu, FormIzgarasi, Girdi, Kume, Onay, Pencere, Secim, Sekmeler, TabloKabi, Uyari, Yuzey, useDokunmatikEkran } from '../kit';
 
 const URUN_SEKMELERI = [{ deger: 'tekil', ad: 'Tekil ürünler' }, { deger: 'diger', ad: 'Ziynet ve hurda/has partileri' }] as const;
 
@@ -224,11 +224,9 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
     <div className="urun-sayfasi">
       <Baslik
         baslik={gorunum === 'ekle' ? 'Ürün ekle' : gorunum === 'etiket' ? 'Barkod ve etiket' : 'Ürün listesi'}
-        sag={<div className="dugmeler">
-          {gorunum !== 'liste' && <a className="muhasebe-kisa-yol" href="#/urunler">Ürün listesi</a>}
-          {gorunum !== 'etiket' && <a className="muhasebe-kisa-yol" href="#/etiketler">Barkod ve etiket</a>}
-          {gorunum !== 'ekle' && <a className="muhasebe-kisa-yol" href="#/urunekle">+ Ürün ekle</a>}
-        </div>}
+        sag={gorunum === 'liste' && (!kullanici || kullanici.rol !== 'kasiyer')
+          ? <Dugme tur="birincil" simge="arti" onClick={() => { location.hash = '#/urunekle'; }}>Ürün ekle</Dugme>
+          : undefined}
       />
       {gorunum==='liste'&&(!kullanici||kullanici.rol!=='kasiyer')&&<UrunAktarimPaneli yenile={urunler.yenile} />}
       {depoHatasi && <Uyari tur="dikkat">Etiket seçimi bu oturumda korunuyor; tarayıcı deposu kullanılamadığı için yenilemede kaybolabilir.</Uyari>}
@@ -376,10 +374,12 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
 
       {gorunum !== 'ekle' && <div className={gorunum === 'etiket' ? 'etiket-duzen' : 'urun-liste-duzen'}>
       <Yuzey className={`urun-listesi ${gorunum === 'etiket' ? 'urun-listesi-etiket' : ''}`} etiket="Ürünler">
-        <div className="urun-ust-cubuk">
-          {gorunum === 'liste' && <Sekmeler etiket="Ürün türü" secenekler={URUN_SEKMELERI} deger={sekme} onChange={setSekme} />}
-          <div className="liste-ozeti"><span>{liste.length} {tekilListe ? 'ürün' : 'stok kalemi'}</span>{tekilListe && secili.size > 0 && <Dugme tur="metin" disabled={kuyrukKilitli} onClick={kuyruguTemizle}>Seçimi temizle</Dugme>}</div>
-        </div>
+        {(gorunum === 'liste' || (tekilListe && secili.size > 0)) && (
+          <div className="urun-ust-cubuk">
+            {gorunum === 'liste' && <Sekmeler etiket="Ürün türü" secenekler={URUN_SEKMELERI} deger={sekme} onChange={setSekme} />}
+            {tekilListe && secili.size > 0 && <div className="liste-ozeti"><Dugme tur="metin" disabled={kuyrukKilitli} onClick={kuyruguTemizle}>Seçimi temizle</Dugme></div>}
+          </div>
+        )}
         <AracSeridi duz etiket="Ürün arama ve filtreleri">
           <div className="urun-arama-satiri">
             <label className="urun-arama"><Simge ad="ara" /><input className="arama" enterKeyHint="search" aria-label="Ürün veya barkod ara" placeholder="Ad veya barkod ara…" autoComplete="off" value={arama} onChange={(e) => setArama(e.target.value)} /></label>
@@ -404,7 +404,14 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
         {urunler.hata && <Uyari>{urunler.hata}</Uyari>}
         {sonuc.hata && <Uyari>{sonuc.hata}</Uyari>}
         {!liste.length ? (
-          <Bos gorsel="durum-arama">{tekilListe ? <>Ürün bulunamadı. <a href="#/urunekle">Ürün ekle</a> ile ilk barkodunuzu oluşturun veya filtreleri değiştirin.</> : 'Kayıt yok.'}</Bos>
+          filtreVar ? (
+            <BosDurum gorsel="durum-arama" baslik="Bu filtrede ürün bulunamadı" eylem={<Dugme onClick={filtreleriTemizle}>Filtreleri temizle</Dugme>} />
+          ) : (
+            <BosDurum ortala gorsel="kategori-genel" baslik={tekilListe ? 'Henüz kayıtlı ürün yok' : 'Stok kalemi yok'}
+              eylem={tekilListe && (!kullanici || kullanici.rol !== 'kasiyer') ? <Dugme tur="birincil" onClick={() => { location.hash = '#/urunekle'; }}>Ürün ekle</Dugme> : undefined}>
+              {tekilListe ? 'İlk ürününüzü kaydederek barkod ve etiket oluşturabilirsiniz.' : undefined}
+            </BosDurum>
+          )
         ) : (
           <TabloKabi kartli etiket="Ürün tablosu">
           <table className="tablo">
