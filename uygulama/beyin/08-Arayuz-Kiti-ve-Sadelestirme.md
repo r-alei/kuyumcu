@@ -69,5 +69,8 @@ Kullanıcı 18 Ekim 2026'da projeyi "derli toplu değil, minik yamalarla dolu, T
 - **Abonelikli Kullanıcı Giriş Ekranı (`KimlikKapisi.tsx`, `ortak-tasarim.css`, `KullaniciPaneli.tsx` — 23 Ekim 2026):**
   - Açık ilk yönetici kurulum formu kaldırıldı; giriş ekranı her durumda yalnızca `Kullanıcı adı` ve göster/gizle düğmeli `Şifre` alanlarını içeren normal kullanıcı girişi sunar.
   - Masaüstünde sol tarafta koyu antrasit/zümrüt vitrin paneli (`.giris-vitrin`), sağ tarafta `Yetkili Abone Girişi` rozetli saf beyaz form paneli (`.giris-paneli`) yer alır; `≤960px` mobil/tablet görünümde vitrin gizlenip kompakt marka başlıklı tek sütunlu giriş kartına dönüşür.
+- **Simetrik Tablo/Kart Izgaraları (`1fr 1fr` + `stretch`) ve Çentiksiz Mobil Üst Kur Bandı (`cerceve.css`, `temel.css`, `raporlar.css`, `gelirgider.css`, `muhasebe.css` — 23 Ekim 2026):**
+  - Yan yana duran tüm tablo ve analitik kartları (`Raporlar`, `İşletme gelir / giderleri`, `Muhasebe genel görünüm`) `repeat(2, minmax(0, 1fr))` ve `align-items: stretch` (`height: 100%`) ile birebir eşit genişlik ve yüksekliğe kavuşturuldu; beyaz kart içindeki tablolar (`.panel .tablo:not(.fis-tablosu)`) net satır çizgileriyle standartlaştırıldı.
+  - Mobilde (`≤960px` ve `≤600px`) üst kur şeridi (`.kur-seridi`) `max(env(safe-area-inset-top, 0px), 12px)` üst boşlukla ekranın en tepesinden aşağı alındı ve `calc(100% - 24px)` genişliğinde yuvarlatılmış yüzen hap banda dönüştürüldü.
 ## Doğrulama
 - 23 Ekim 2026: Şef koordinasyonu ve paralel alt ajanlarla (`DealDeckReportRedesign`, `NativeMobileBottomUX`) tamamlandı; `npm run typecheck`, **78 dosya / 532 test** (`npm test`), `npm run build`, `npm run mobil:build` ve gerçek Chromium (`1440×920` masaüstü + `390×844` mobil) görsel kontrolü başarılı.
