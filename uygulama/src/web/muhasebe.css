@@ -45,8 +45,8 @@
 .muhasebe-kisa-yol:hover { border-color: var(--alan-cizgi-hover); background: var(--satir-hover); }
 
 /* --- Muhasebe genel görünüm: Son hareketler & Bekleyen işler ----------------- */
-.muhasebe-genel-izgara { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); gap: var(--aralik-bolum); align-items: start; }
-.muhasebe-genel-izgara > .panel { margin-bottom: 0; padding: 20px; border: 1px solid var(--cizgi); border-radius: var(--yaricap); background: var(--kart); box-shadow: var(--golge); }
+.muhasebe-genel-izgara { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--aralik-bolum); align-items: stretch; }
+.muhasebe-genel-izgara > .panel { display: flex; flex-direction: column; gap: 12px; height: 100%; margin-bottom: 0; padding: 20px 22px; border: 1px solid var(--cizgi); border-radius: var(--yaricap); background: var(--kart); box-shadow: var(--golge); }
 .muhasebe-bekleyen-listesi { display: flex; flex-direction: column; }
 .muhasebe-bekleyen-satiri { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 13px 6px; border-bottom: 1px solid var(--cizgi); color: var(--yazi); font-size: 14px; text-decoration: none; transition: background-color 0.14s; }
 .muhasebe-bekleyen-satiri:last-child { border-bottom: 0; }

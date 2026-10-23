@@ -264,94 +264,91 @@ export function Raporlar() {
             </p>
           </Yuzey>
 
-          <div className="rapor-sag-sutun">
-            <Yuzey className="rapor-kart" baslik="Nakit ve cari denge grafiği">
-              <div className="rapor-dagilim-govde">
-                <div className="rapor-balon-kumesi" aria-hidden="true">
-                  <div className="rapor-balon balon-kasa">
-                    <strong>{kisaTlYaz(v.kasa.TRY ?? '0')}</strong>
-                    <span>Kasa</span>
-                  </div>
-                  <div className="rapor-balon balon-alacak">
-                    <strong>{kisaTlYaz(v.cariAlacak.TRY ?? '0')}</strong>
-                    <span>Alacak</span>
-                  </div>
-                  <div className="rapor-balon balon-banka">
-                    <strong>{kisaTlYaz(v.banka.TRY ?? '0')}</strong>
-                    <span>Banka</span>
-                  </div>
-                  <div className="rapor-balon balon-borc">
-                    <strong>{kisaTlYaz(v.cariBorc.TRY ?? '0')}</strong>
-                    <span>Borç</span>
+          {/* Sağ Alt: Tek Eşit Boyutlu Kartta Nakit/Cari Balon Grafiği + Birim Dökümü */}
+          <Yuzey className="rapor-kart" baslik="Kasa, banka ve cari bakiye">
+            <div className="rapor-dagilim-govde">
+              <div className="rapor-balon-kumesi" aria-hidden="true">
+                <div className="rapor-balon balon-kasa">
+                  <strong>{kisaTlYaz(v.kasa.TRY ?? '0')}</strong>
+                  <span>Kasa</span>
+                </div>
+                <div className="rapor-balon balon-alacak">
+                  <strong>{kisaTlYaz(v.cariAlacak.TRY ?? '0')}</strong>
+                  <span>Alacak</span>
+                </div>
+                <div className="rapor-balon balon-banka">
+                  <strong>{kisaTlYaz(v.banka.TRY ?? '0')}</strong>
+                  <span>Banka</span>
+                </div>
+                <div className="rapor-balon balon-borc">
+                  <strong>{kisaTlYaz(v.cariBorc.TRY ?? '0')}</strong>
+                  <span>Borç</span>
+                </div>
+              </div>
+
+              <div className="rapor-cubuk-listesi">
+                <div className="rapor-cubuk-satir">
+                  <span className="cubuk-simge yesil"><Simge ad="cariler" /></span>
+                  <div className="cubuk-icerik">
+                    <div className="cubuk-ust">
+                      <span>Carilerden alacaklarımız</span>
+                      <strong>{tlYaz(v.cariAlacak.TRY ?? '0')}</strong>
+                    </div>
+                    <div className="cubuk-iz"><span className="cubuk-dolgu yesil" style={{ width: `${paraOran(alacakTL, Object.keys(v.cariAlacak).length)}%` }} /></div>
                   </div>
                 </div>
-
-                <div className="rapor-cubuk-listesi">
-                  <div className="rapor-cubuk-satir">
-                    <span className="cubuk-simge yesil"><Simge ad="cariler" /></span>
-                    <div className="cubuk-icerik">
-                      <div className="cubuk-ust">
-                        <span>Carilerden alacaklarımız</span>
-                        <strong>{tlYaz(v.cariAlacak.TRY ?? '0')}</strong>
-                      </div>
-                      <div className="cubuk-iz"><span className="cubuk-dolgu yesil" style={{ width: `${paraOran(alacakTL, Object.keys(v.cariAlacak).length)}%` }} /></div>
+                <div className="rapor-cubuk-satir">
+                  <span className="cubuk-simge kirmizi"><Simge ad="giderler" /></span>
+                  <div className="cubuk-icerik">
+                    <div className="cubuk-ust">
+                      <span>Carilere borçlarımız</span>
+                      <strong>{tlYaz(v.cariBorc.TRY ?? '0')}</strong>
                     </div>
+                    <div className="cubuk-iz"><span className="cubuk-dolgu kirmizi" style={{ width: `${paraOran(borcTL, Object.keys(v.cariBorc).length)}%` }} /></div>
                   </div>
-                  <div className="rapor-cubuk-satir">
-                    <span className="cubuk-simge kirmizi"><Simge ad="giderler" /></span>
-                    <div className="cubuk-icerik">
-                      <div className="cubuk-ust">
-                        <span>Carilere borçlarımız</span>
-                        <strong>{tlYaz(v.cariBorc.TRY ?? '0')}</strong>
-                      </div>
-                      <div className="cubuk-iz"><span className="cubuk-dolgu kirmizi" style={{ width: `${paraOran(borcTL, Object.keys(v.cariBorc).length)}%` }} /></div>
+                </div>
+                <div className="rapor-cubuk-satir">
+                  <span className="cubuk-simge altin"><Simge ad="kasa" /></span>
+                  <div className="cubuk-icerik">
+                    <div className="cubuk-ust">
+                      <span>Kasa</span>
+                      <strong>{tlYaz(v.kasa.TRY ?? '0')}</strong>
                     </div>
+                    <div className="cubuk-iz"><span className="cubuk-dolgu altin" style={{ width: `${paraOran(kasaTL, Object.keys(v.kasa).length)}%` }} /></div>
                   </div>
-                  <div className="rapor-cubuk-satir">
-                    <span className="cubuk-simge altin"><Simge ad="kasa" /></span>
-                    <div className="cubuk-icerik">
-                      <div className="cubuk-ust">
-                        <span>Kasa</span>
-                        <strong>{tlYaz(v.kasa.TRY ?? '0')}</strong>
-                      </div>
-                      <div className="cubuk-iz"><span className="cubuk-dolgu altin" style={{ width: `${paraOran(kasaTL, Object.keys(v.kasa).length)}%` }} /></div>
+                </div>
+                <div className="rapor-cubuk-satir">
+                  <span className="cubuk-simge mavi"><Simge ad="banka" /></span>
+                  <div className="cubuk-icerik">
+                    <div className="cubuk-ust">
+                      <span>Banka / POS</span>
+                      <strong>{tlYaz(v.banka.TRY ?? '0')}</strong>
                     </div>
-                  </div>
-                  <div className="rapor-cubuk-satir">
-                    <span className="cubuk-simge mavi"><Simge ad="banka" /></span>
-                    <div className="cubuk-icerik">
-                      <div className="cubuk-ust">
-                        <span>Banka / POS</span>
-                        <strong>{tlYaz(v.banka.TRY ?? '0')}</strong>
-                      </div>
-                      <div className="cubuk-iz"><span className="cubuk-dolgu mavi" style={{ width: `${paraOran(bankaTL, Object.keys(v.banka).length)}%` }} /></div>
-                    </div>
+                    <div className="cubuk-iz"><span className="cubuk-dolgu mavi" style={{ width: `${paraOran(bankaTL, Object.keys(v.banka).length)}%` }} /></div>
                   </div>
                 </div>
               </div>
-            </Yuzey>
+            </div>
 
-            <Yuzey className="rapor-kart" baslik="Kasa, banka ve cari bakiye (birim dökümü)">
-              <div className="rapor-birim-izgara">
-                <div className="rapor-birim-kutu">
-                  <h3>Carilerden alacaklarımız</h3>
-                  {Object.keys(v.cariAlacak).length ? birimSatirlari(v.cariAlacak) : <p className="aciklama">Yok</p>}
-                </div>
-                <div className="rapor-birim-kutu">
-                  <h3>Carilere borçlarımız</h3>
-                  {Object.keys(v.cariBorc).length ? birimSatirlari(v.cariBorc) : <p className="aciklama">Yok</p>}
-                </div>
-                <div className="rapor-birim-kutu">
-                  <h3>Kasa</h3>
-                  {Object.keys(v.kasa).length ? birimSatirlari(v.kasa) : <p className="aciklama">Boş</p>}
-                </div>
-                <div className="rapor-birim-kutu">
-                  <h3>Banka / POS</h3>
-                  {Object.keys(v.banka).length ? birimSatirlari(v.banka) : <p className="aciklama">Boş</p>}
-                </div>
+            <div className="rapor-birim-izgara">
+              <div className="rapor-birim-kutu">
+                <h3>Carilerden alacaklarımız</h3>
+                {Object.keys(v.cariAlacak).length ? birimSatirlari(v.cariAlacak) : <p className="aciklama">Yok</p>}
               </div>
-            </Yuzey>
-          </div>
+              <div className="rapor-birim-kutu">
+                <h3>Carilere borçlarımız</h3>
+                {Object.keys(v.cariBorc).length ? birimSatirlari(v.cariBorc) : <p className="aciklama">Yok</p>}
+              </div>
+              <div className="rapor-birim-kutu">
+                <h3>Kasa</h3>
+                {Object.keys(v.kasa).length ? birimSatirlari(v.kasa) : <p className="aciklama">Boş</p>}
+              </div>
+              <div className="rapor-birim-kutu">
+                <h3>Banka / POS</h3>
+                {Object.keys(v.banka).length ? birimSatirlari(v.banka) : <p className="aciklama">Boş</p>}
+              </div>
+            </div>
+          </Yuzey>
         </div>
       </div>
 

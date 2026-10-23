@@ -104,7 +104,7 @@ export function GiderPaneli({ surum, onDegisti }: { surum: number; onDegisti: ()
 
       {gorunum === 'kayitlar' && v && (kayitVar ? (
         <div className="gelirgider-izgara">
-          <Yuzey className="gelirgider-kart" etiket="Kayıtlar">
+          <Yuzey className="gelirgider-kart" baslik="Gelir ve gider kayıtları">
             <TabloKabi kartli etiket="Gelir / gider kayıtları">
               <table className="tablo gelirgider-kayitlar">
                 <thead><tr><th>Tarih</th><th>Kategori</th><th>Belge</th><th className="sag">Tutar</th></tr></thead>
@@ -124,18 +124,27 @@ export function GiderPaneli({ surum, onDegisti }: { surum: number; onDegisti: ()
             </TabloKabi>
           </Yuzey>
           <Yuzey className="gelirgider-kart" baslik="Kategori dağılımı">
-            <ul className="gelirgider-dagilim">
-              {dagilim.map(c => {
-                const oran = enBuyuk.gt(0) ? D(c.tutarTL).abs().div(enBuyuk).times(100).toDecimalPlaces(1).toNumber() : 0;
-                return (
-                  <li key={c.kategoriId}>
-                    <span className="gelirgider-dagilim-ad">{c.ad}</span>
-                    <strong className={c.tur === 'gelir' ? 'gelirgider-gelir' : undefined}>{tlYaz(c.tutarTL)}</strong>
-                    <span className="gelirgider-cubuk" aria-hidden="true"><span className={c.tur === 'gelir' ? 'gelir' : 'gider'} style={{ width: `${Math.max(oran, 3)}%` }} /></span>
-                  </li>
-                );
-              })}
-            </ul>
+            <TabloKabi kartli etiket="Kategori dağılımı tablosu">
+              <table className="tablo gelirgider-dagilim-tablosu">
+                <thead><tr><th>Kategori</th><th>Pay</th><th className="sag">Toplam</th></tr></thead>
+                <tbody>
+                  {dagilim.map(c => {
+                    const oran = enBuyuk.gt(0) ? D(c.tutarTL).abs().div(enBuyuk).times(100).toDecimalPlaces(1).toNumber() : 0;
+                    return (
+                      <tr key={c.kategoriId}>
+                        <td data-etiket="Kategori"><span className="gelirgider-dagilim-ad">{c.ad}</span></td>
+                        <td data-etiket="Pay" className="gelirgider-oran-hucre">
+                          <span className="gelirgider-cubuk" aria-hidden="true">
+                            <span className={c.tur === 'gelir' ? 'gelir' : 'gider'} style={{ width: `${Math.max(oran, 4)}%` }} />
+                          </span>
+                        </td>
+                        <td data-etiket="Toplam" className={`sag tutar${c.tur === 'gelir' ? ' gelirgider-gelir' : ''}`}>{tlYaz(c.tutarTL)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </TabloKabi>
           </Yuzey>
         </div>
       ) : (

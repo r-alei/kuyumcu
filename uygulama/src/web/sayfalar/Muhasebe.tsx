@@ -10,7 +10,7 @@ import { GiderPaneli } from '../GiderPaneli';
 import { PosPaneli } from '../PosPaneli';
 import { ParaHesapPaneli } from '../ParaHesapPaneli';
 import { KapanisPaneli } from '../KapanisPaneli';
-import { BosDurum, Dugme, Olcu, OlcuSeridi, Sayfa, Uyari, Yuzey } from '../kit';
+import { BosDurum, Dugme, Olcu, OlcuSeridi, Sayfa, TabloKabi, Uyari, Yuzey } from '../kit';
 
 interface SonFisOzeti {
   id: string;
@@ -44,7 +44,7 @@ export function Muhasebe() {
   const tarih = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
   const cariler = useVeri(() => api<(Cari & { bakiye: Partial<Record<BirimKod, string>> })[]>('/cariler'), []);
   const gun = useVeri(() => api<{ tarih: string; satisToplam: string; fisAdedi: number; tarihSonuKasa: Partial<Record<BirimKod, string>>; tarihSonuBanka: Partial<Record<BirimKod, string>> }>(`/gunsonu?tarih=${tarih}`), [tarih]);
-  const sonFisler = useVeri(() => api<{ kayitlar: SonFisOzeti[]; toplam: number }>('/fisler?limit=8&sayfa=1'), []);
+  const sonFisler = useVeri(() => api<{ kayitlar: SonFisOzeti[]; toplam: number }>('/fisler?limit=5&sayfa=1'), []);
   // Bekleyen işler: Raporlar'daki kâr raporuyla aynı kapsam (tarih verilmez) ve POS sayfasının bekleyen brütü.
   const kar = useVeri(() => api<Pick<KarRaporu, 'eksikMaliyetSatir' | 'siniflanmamisFis'>>('/kar-raporu'), []);
   const pos = useVeri(() => api<{ bekleyenBrutTL: string }>('/pos/rapor'), []);
@@ -101,7 +101,7 @@ export function Muhasebe() {
           </div>
         )}
       </Yuzey>
-      <Yuzey baslik="Bekleyen işler">
+      <Yuzey baslik="Günlük özet ve bekleyen işler">
         {bekleyenHatasi && (
           <Uyari eylem={<Dugme onClick={() => { kar.yenile(); pos.yenile(); }}>Tekrar dene</Dugme>}>{bekleyenHatasi}</Uyari>
         )}
@@ -117,9 +117,20 @@ export function Muhasebe() {
           </div>
         ) : bekleyenYukleniyor ? (
           <p className="aciklama" role="status">Bekleyen işler yükleniyor…</p>
-        ) : !bekleyenHatasi && !cariler.hata && (
+        ) : !bekleyenHatasi && !cariler.hata ? (
           <BosDurum gorsel="durum-tamam" baslik="Bekleyen iş yok" />
-        )}
+        ) : null}
+        <TabloKabi etiket="Günlük bakiye özeti">
+          <table className="tablo">
+            <thead><tr><th>Kalem</th><th className="sag">Tutar / durum</th></tr></thead>
+            <tbody>
+              <tr><td>Ana kasa (TL)</td><td className="sag tutar">{gunOzeti ? tlYaz(gunOzeti.tarihSonuKasa.TRY ?? '0') : '—'}</td></tr>
+              <tr><td>Banka hesapları (TL)</td><td className="sag tutar">{gunOzeti ? tlYaz(gunOzeti.tarihSonuBanka.TRY ?? '0') : '—'}</td></tr>
+              <tr><td>Bugünkü net satış</td><td className="sag tutar">{gunOzeti ? `${tlYaz(gunOzeti.satisToplam)} (${gunOzeti.fisAdedi} fiş)` : '—'}</td></tr>
+              <tr><td>Açık cari alacak / borç (TL)</td><td className="sag tutar">{cariListesi ? `${tlYaz(alacak.toFixed(2))} / ${tlYaz(borc.toFixed(2))}` : '—'}</td></tr>
+            </tbody>
+          </table>
+        </TabloKabi>
       </Yuzey>
     </div>
   </Sayfa>;
