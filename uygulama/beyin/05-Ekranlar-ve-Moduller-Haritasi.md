@@ -1,7 +1,7 @@
 ---
 baslik: 17 Ekran ve Moduller Haritasi
 kategori: Ekranlar
-guncelleme: 2026-10-17
+guncelleme: 2026-10-23
 etiketler:
   - ekranlar
   - magaza
@@ -29,18 +29,19 @@ Uygulamadaki tüm ekranlar `uygulama/src/web/sayfalar/` altındadır ve iki ana 
 
 ---
 
-## 2. Muhasebe Çalışma Alanı (Finans, Cari & Rapor)
+## 2. Muhasebe Çalışma Alanı (Günlük Akış → Banka/POS → Gider/Rapor → Kapanış Sırasıyla)
 
-| Ekran | Rota | Ana Dosya | Görevi |
-| :--- | :--- | :--- | :--- |
-| **Muhasebe Özeti** | `#/muhasebe` | `sayfalar/Muhasebe.tsx` | Tüm muhasebe modüllerine hızlı erişim merkezi. |
-| **Cariler** | `#/cariler` | `sayfalar/Cariler.tsx` | Müşteri/toptancı TL, döviz ve HAS altın bakiyeleri, tahsilat/ödeme, borç mahsubu ve tarih filtreli Excel/CSV ekstre (`CariEkstrePaneli.tsx`). |
-| **Kasa** | `#/kasa` | `sayfalar/Kasa.tsx` | Günlük kasa/banka özeti, hareketler, fiziksel kasa sayımı ve bakiye mutabakatı. |
-| **Hesaplar** | `#/hesaplar` | `ParaHesapPaneli.tsx` | Nakit kasalar, banka hesapları ve hesaplar arası transfer (virman). |
-| **POS / Kart** | `#/pos` | `PosPaneli.tsx` | POS terminalleri, taksit/komisyon oranları, bekleyen kart alacakları ve hesaba geçiş. |
-| **Giderler** | `#/giderler` | `GiderPaneli.tsx` | Dükkân işletme giderleri ve aylık sabit gider planları (`SabitGiderPaneli.tsx`). |
-| **Mal Alışı** | `#/malalisi` | `sayfalar/MalAlisi.tsx` | Toptancıdan tekil veya parti ürün alışı, has/nakit maliyet ve tedarikçi borçlandırma. |
-| **Raporlar** | `#/raporlar` | `sayfalar/Raporlar.tsx` | Toplam has altın varlığı, altın pozisyonu, FIFO maliyet (`MaliyetRaporu.tsx`) ve kâr raporu (`KarRaporu.tsx`). |
-| **Gün Sonu / Kapanış** | `#/kapanis` | `KapanisPaneli.tsx` | Tarihli defter, gün sonu kapanış mühürleme ve kontrollü yeniden açma. |
-| **Fişler** | `#/fisler` | `sayfalar/Fisler.tsx` | Tüm işlem geçmişi, fiş yazdırma, iade (`IadeFormu.tsx`), değişim (`DegisimFormu.tsx`), ters fiş ve belge ekleri. |
-| **Ayarlar** | `#/ayarlar` | `sayfalar/Ayarlar.tsx` | Mağaza bilgileri, kullanıcı/rol yönetimi, yerel yedekler ve bulut/senkronizasyon ayarları. |
+| Sıra | Ekran | Rota | Ana Dosya | Görevi |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **Genel Görünüm** | `#/muhasebe` | `sayfalar/Muhasebe.tsx` | 4 pastel özet kartı, 3 hızlı işlem kartı, kutusuz son hareketler ve muhasebe modül dizini. |
+| **2** | **Kasa ve Gün Sonu** | `#/kasa` | `sayfalar/Kasa.tsx` | Günlük kasa/banka özeti, fiziksel ana kasa sayımı ve `KS`/`BN` rozetli hesap hareketleri tablosu. |
+| **3** | **Cariler (Defter)** | `#/cariler` | `sayfalar/Cariler.tsx` | Müşteri/toptancı TL, döviz ve HAS altın bakiyeleri, tahsilat/ödeme, borç tahsisi ve ekstre (`CariEkstrePaneli.tsx`). |
+| **4** | **Fişler, İade ve Değişim** | `#/fisler` | `sayfalar/Fisler.tsx` | Tür filtre hapları, 3 sütunlu `bitepoint` Fiş Kartları Izgarası (`.fis-siparis-karti`), işlem tablosu, iade/değişim ve iptal. |
+| **5** | **Mal Alışı** | `#/malalisi` | `sayfalar/MalAlisi.tsx` | Toptancıdan tekil veya parti ürün alışı, has/nakit maliyet ve tedarikçi borçlandırma. |
+| **6** | **Kasa ve Banka Hesapları** | `#/hesaplar` | `ParaHesapPaneli.tsx` | Pastel varlık kartlarıyla nakit kasalar, banka hesapları ve hesaplar arası transfer (virman). |
+| **7** | **Kart Tahsilatları (POS)** | `#/pos` | `PosPaneli.tsx` | Banka hesaplarının hemen altında; POS terminalleri, taksit/komisyon oranları, bekleyen alacaklar ve banka yatışı. |
+| **8** | **İşletme Gelir / Giderleri** | `#/giderler` | `GiderPaneli.tsx` | Dükkân işletme giderleri, gelirler ve aylık sabit gider planları (`SabitGiderPaneli.tsx`). |
+| **9** | **Raporlar** | `#/raporlar` | `sayfalar/Raporlar.tsx` | Toplam has altın varlığı, altın pozisyonu, FIFO maliyet (`MaliyetRaporu.tsx`) ve faaliyet/kâr raporu (`KarRaporu.tsx`). |
+| **10** | **Stok Sayımı** | `#/sayim` | `sayfalar/Sayim.tsx` | Dönem kapanışı öncesi barkod/kamera ile fiziksel stok sayımı ve stok defteri karşılaştırması. |
+| **11** | **Dönem Kapanışı** | `#/kapanis` | `KapanisPaneli.tsx` | Tüm kontroller tamamlandıktan sonra tarihli defteri mühürleyen en son adım. |
+| **—** | **Ayarlar** | `#/ayarlar` | `sayfalar/Ayarlar.tsx` | Mağaza bilgileri, görünüm teması, milyem/gruplar, kullanıcı/rol yönetimi, yedekler ve bulut senkronizasyonu. |
