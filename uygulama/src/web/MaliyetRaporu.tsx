@@ -14,8 +14,13 @@ export function MaliyetRaporu() {
   const [baslangic, setBaslangic] = useState(''); const [bitis, setBitis] = useState('');
   const veri = useVeri(() => api<Rapor>(`/maliyet-raporu?${new URLSearchParams({ ...(baslangic ? { baslangic } : {}), ...(bitis ? { bitis } : {}) })}`), [baslangic, bitis]);
   const r = veri.veri;
+  const baz = r ? Math.max(1, Math.abs(Number(r.bilinenGelirTL)), Math.abs(Number(r.bilinenMaliyetTL)), Math.abs(Number(r.bilinenBrutFarkTL))) : 1;
+  const oran = (deger: string) => {
+    const n = Math.abs(Number(deger));
+    return n <= 0 ? 6 : Math.min(100, Math.max(10, Math.round((n / baz) * 100)));
+  };
   return (
-    <Yuzey baslik={<span className="simgeli-baslik"><RenkliSimge ad="raporlar" ton="mavi" />Satış ve alış maliyeti</span>} sag={<Dugme onClick={veri.yenile}>Yenile</Dugme>}>
+    <Yuzey className="rapor-detay-karti" baslik={<span className="simgeli-baslik"><RenkliSimge ad="raporlar" ton="mavi" />Satış ve alış maliyeti</span>} sag={<Dugme onClick={veri.yenile}>Yenile</Dugme>}>
       <p className="aciklama">
         Satış anında saklanan alış maliyetiyle brüt fark. Alış masrafı maliyete dahildir; genel gider, POS komisyonu ve sonraki kur farkları düşülmediği için net kâr değildir.
       </p>
@@ -25,9 +30,20 @@ export function MaliyetRaporu() {
       </AracSeridi>
       {veri.hata && <Uyari>{veri.hata}</Uyari>}
       {r && <>
-        <div className="liste-satir"><span>Maliyeti bilinen satışların net tutarı</span><strong>{tlYaz(r.bilinenGelirTL)}</strong></div>
-        <div className="liste-satir"><span>Bu satışların alış maliyeti</span><strong>{tlYaz(r.bilinenMaliyetTL)}</strong></div>
-        <div className="liste-satir"><span>Bilinen maliyetlerden brüt fark</span><strong>{tlYaz(r.bilinenBrutFarkTL)}</strong></div>
+        <div className="rapor-metrik-seridi">
+          <div className="rapor-metrik-kutu">
+            <div className="liste-satir"><span>Maliyeti bilinen satışların net tutarı</span><strong>{tlYaz(r.bilinenGelirTL)}</strong></div>
+            <div className="cubuk-iz"><span className="cubuk-dolgu yesil" style={{ width: `${oran(r.bilinenGelirTL)}%` }} /></div>
+          </div>
+          <div className="rapor-metrik-kutu">
+            <div className="liste-satir"><span>Bu satışların alış maliyeti</span><strong>{tlYaz(r.bilinenMaliyetTL)}</strong></div>
+            <div className="cubuk-iz"><span className="cubuk-dolgu mavi" style={{ width: `${oran(r.bilinenMaliyetTL)}%` }} /></div>
+          </div>
+          <div className="rapor-metrik-kutu vurgu">
+            <div className="liste-satir"><span>Bilinen maliyetlerden brüt fark</span><strong>{tlYaz(r.bilinenBrutFarkTL)}</strong></div>
+            <div className="cubuk-iz"><span className="cubuk-dolgu altin" style={{ width: `${oran(r.bilinenBrutFarkTL)}%` }} /></div>
+          </div>
+        </div>
         {r.eksikSatir > 0 && (
           <Uyari tur="dikkat">
             {r.eksikSatir} satış/iptal satırının maliyeti bilinmiyor (net satış tutarı: {tlYaz(r.eksikGelirTL)}). Bütün satışların toplam brüt farkı hesaplanamadı. Maliyeti girilmemiş eski stok tahmin edilmez.

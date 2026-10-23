@@ -176,7 +176,7 @@
   .cari-odeme-onizleme strong { margin: 0; font-size: 16px; }
   .cari-form-alt { flex-wrap: wrap; }
   .cari-form-alt > span { width: 100%; max-width: none; }
-  .cari-form-alt > button { width: 100%; }
+  .cari-form-alt > button { width: 100%; min-height: 48px; border-radius: 14px; font-size: 15px; font-weight: 700; touch-action: manipulation; }
 }
 @media (max-width: 600px) {
   .kisi-secili > .sayfa-baslik { display: none; }
@@ -203,8 +203,16 @@
   .cari-odeme-formu .kit-form-izgarasi { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; margin-bottom: 8px; }
   .cari-odeme-formu .kit-form-izgarasi > .alan:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .cari-tahsis > p.aciklama { display: none; }
-  .cari-form-alt { margin-top: 6px; padding-top: 0; }
+  .cari-form-alt {
+    position: sticky; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 14;
+    margin-top: 10px; padding: 10px 12px;
+    background: color-mix(in srgb, var(--kart) 94%, transparent);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--cizgi); border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(17, 19, 24, 0.12);
+  }
   .cari-form-alt > span { display: none; }
+  .cari-form-alt > button { width: 100%; min-height: 48px; border-radius: 12px; font-size: 15px; font-weight: 700; touch-action: manipulation; }
   .cari-pesin-ozet { padding: 10px 12px; }
   .cari-pesin-ozet strong { font-size: 16.5px; }
   .cari-ekstre-araclari { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

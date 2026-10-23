@@ -94,6 +94,62 @@
 .etiket-bos { margin-top: 16px; padding: 28px 16px; border: 1px dashed var(--alan-cizgi); border-radius: 10px; background: var(--satir-hover); color: var(--soluk); font-size: 12.5px; line-height: 1.65; text-align: center; }
 .etiket-bos .sayfa-gorseli { width: 64px; height: 64px; margin: 0 auto 10px; }
 
+/* --- Alttan Pop-up Barkod / Etiket Aksiyon Çubuğu (.barkod-alt-popup) -------- */
+@keyframes barkod-popup-cikis {
+  0% { opacity: 0; transform: translate3d(0, 32px, 0) scale(0.96); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.barkod-alt-popup {
+  position: sticky; bottom: 20px; z-index: 25;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin-top: 16px; padding: 14px 20px;
+  background: color-mix(in srgb, var(--koyu-kart, #16181f) 96%, transparent);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  color: #ffffff;
+  border: 1px solid rgba(246, 196, 69, 0.38);
+  border-radius: 18px;
+  box-shadow: 0 16px 40px rgba(17, 19, 24, 0.28);
+  animation: barkod-popup-cikis 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.barkod-alt-popup.etiket-mobil-popup {
+  display: none;
+}
+.barkod-popup-bilgi {
+  display: flex; align-items: center; gap: 12px; min-width: 0;
+}
+.barkod-popup-rozet {
+  display: grid; place-items: center;
+  min-width: 36px; height: 36px; padding: 0 10px; flex-shrink: 0;
+  border-radius: 11px; background: var(--altin-dugme, #f6c445); color: #141519;
+  font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.barkod-popup-bilgi strong {
+  display: block; color: #ffffff; font-size: 14px; font-weight: 700; line-height: 1.25;
+}
+.barkod-popup-bilgi small {
+  display: block; margin-top: 2px; color: rgba(255, 255, 255, 0.68); font-size: 12px; line-height: 1.3;
+}
+.barkod-popup-dugmeler {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px; flex-shrink: 0;
+}
+.barkod-popup-dugmeler > button.metin {
+  color: rgba(255, 255, 255, 0.78);
+}
+.barkod-popup-dugmeler > button.metin:hover:not(:disabled) {
+  color: #ffffff;
+}
+.barkod-popup-dugmeler > .muhasebe-kisa-yol {
+  min-height: 42px; padding: 0 14px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.16); color: #ffffff;
+}
+.barkod-popup-dugmeler > .muhasebe-kisa-yol:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+.barkod-popup-dugmeler > button.birincil {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding-inline: 20px; border-radius: 12px;
+  font-size: 14.5px; font-weight: 700;
+}
 /* --- Tek ürün formu: bilgiler solda, Qonto teknik özet kartı sağda, işlemler alt şeritte --- */
 .urun-kayit-formu { max-width: 1160px; margin: 0 0 var(--aralik-bolum); }
 .urun-form-basligi { margin: 0 0 14px; font-size: 16px; }
@@ -121,9 +177,28 @@
 .urun-ozet-fiyati > strong { display: block; margin: 6px 0 4px; font-size: 24px; font-weight: 750; letter-spacing: -.03em; color: var(--yazi); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .urun-ozet-fiyati small { display: block; color: var(--soluk); font-size: 11.5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .urun-ozet-fiyati small.kirmizi-yazi { color: var(--kirmizi); }
-.urun-form-islemleri { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; padding: 14px 20px; }
+.urun-form-islemleri {
+  position: sticky; bottom: 20px; z-index: 22;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin-top: 16px; padding: 14px 20px;
+  background: color-mix(in srgb, var(--koyu-kart, #16181f) 96%, transparent);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  box-shadow: 0 14px 36px rgba(17, 19, 24, 0.24);
+  animation: barkod-popup-cikis 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
 .urun-form-islemleri > .dugmeler { flex-shrink: 0; margin-left: auto; }
-.urun-kayit-sonucu { display: flex; align-items: center; gap: 16px; min-width: 0; font-size: 12px; }
+.urun-form-islemleri > .dugmeler > button:not(.birincil) {
+  background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.16); color: #ffffff;
+}
+.urun-form-islemleri > .dugmeler > button:not(.birincil):hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.18);
+}
+.urun-form-islemleri > .dugmeler > button.birincil {
+  min-height: 44px; padding-inline: 22px; border-radius: 12px; font-size: 14.5px; font-weight: 700;
+}
 .urun-kayit-sonucu > div { min-width: 0; }
 .urun-kayit-sonucu strong, .urun-kayit-sonucu span { display: block; overflow-wrap: anywhere; }
 .urun-kayit-sonucu strong { color: var(--yesil); font-weight: 600; }
@@ -134,6 +209,7 @@
   .etiket-duzen { grid-template-columns: minmax(0, 1fr); }
   .etiket-hazirlik { position: static; }
   .etiket-onizleme .etiket-alani { flex-direction: row; flex-wrap: wrap; }
+  .barkod-alt-popup.etiket-mobil-popup { display: flex; }
 }
 @media (max-width: 960px) {
   .urun-listesi.panel { padding: 0; }
@@ -149,7 +225,11 @@
   .urun-ozet-kimligi { padding-bottom: 0; border-bottom: 0; }
   .urun-ozet-olculeri { margin: 0; }
   .urun-ozet-fiyati { grid-column: 1 / -1; }
-  .urun-form-islemleri { flex-wrap: wrap; }
+  .urun-form-islemleri,
+  .barkod-alt-popup {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    flex-wrap: wrap;
+  }
 }
 @media (max-width: 600px) {
   /* Arama her zaman görünür; filtreler "Filtreler" düğmesiyle açılır ve tek sütuna iner. */
@@ -217,8 +297,30 @@
   .urun-ozet-olculeri { gap: 8px; margin: 4px 0; }
   .urun-ozet-fiyati { padding: 12px; }
   .urun-ozet-fiyati > strong { margin: 4px 0; font-size: 20px; }
-  .urun-form-islemleri { margin-top: 12px; padding: 12px 14px; }
-  .urun-form-islemleri > .dugmeler { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
-  .urun-form-islemleri > .dugmeler button { width: 100%; min-height: var(--alan-yukseklik); }
+  .barkod-alt-popup {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    padding: 12px 14px; border-radius: 16px; gap: 10px 12px;
+  }
+  .barkod-popup-bilgi { width: 100%; }
+  .barkod-popup-dugmeler {
+    width: 100%; justify-content: space-between; gap: 8px;
+  }
+  .barkod-popup-dugmeler > button.birincil {
+    flex: 1 1 auto; justify-content: center; min-height: 46px;
+  }
+  .urun-form-islemleri {
+    position: sticky; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 22;
+    margin-top: 12px; padding: 12px 14px;
+    border-radius: 16px;
+  }
+  .urun-form-islemleri > .dugmeler {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px;
+    width: 100%; margin-left: 0;
+  }
+  .urun-form-islemleri > .dugmeler button {
+    width: 100%; min-height: 46px; border-radius: 12px;
+    touch-action: manipulation;
+  }
+  .urun-form-islemleri > .dugmeler button:active:not(:disabled) { transform: scale(0.98); }
   .urun-kayit-sonucu { justify-content: space-between; width: 100%; }
 }

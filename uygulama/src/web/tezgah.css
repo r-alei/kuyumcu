@@ -144,8 +144,8 @@
   .satis-adet-sutunu { width: 120px; }
   .satis-fiyat-sutunu { width: 130px; }
   .satis-urun-tablosu tbody tr.satis-urun-satiri > td { padding: 10px 12px; }
-  .satis-alt-serit { bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 15; gap: 16px; margin-top: 14px; padding: 12px 16px; border-radius: 14px; }
-  .satis-odemeye-gec { min-height: 46px; font-weight: 700; }
+  .satis-alt-serit { bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 15; gap: 16px; margin-top: 14px; padding: 12px 16px; border-radius: 16px; }
+  .satis-odemeye-gec { min-height: 48px; border-radius: 14px; font-size: 15px; font-weight: 700; touch-action: manipulation; }
   .satis-pencere-govdesi { display: block; }
   .satis-hizli-odemeler > button { height: 60px; min-height: 60px; gap: 8px; padding: 8px; font-size: 13px; }
   .satis-hizli-odemeler .simge-svg { width: 20px; height: 20px; }
@@ -192,14 +192,15 @@
   .adet > button { min-width: 38px; min-height: 38px; padding: 0; }
 
   /* Alt şerit en çok iki satır: [sayı · temizle | toplam] / [Ödemeye geç] */
-  .satis-alt-serit { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 12px 16px; bottom: calc(68px + env(safe-area-inset-bottom)); }
+  .satis-alt-serit { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; margin-top: 12px; padding: 14px 16px; border-radius: 16px; bottom: calc(72px + env(safe-area-inset-bottom)); }
   .satis-sepet-islemleri { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
   .satis-sepet-islemleri > button { min-height: 32px; }
   .satis-temizleme-onayi { grid-column: 1 / -1; }
   .satis-sepet-islemleri:has(.satis-temizleme-onayi) { grid-column: 1 / -1; }
   .satis-sepet-toplami > span { margin-bottom: 0; }
   .satis-sepet-toplami > strong { font-size: 20px; }
-  .satis-odemeye-gec { grid-column: 1 / -1; width: 100%; min-height: 46px; font-size: 14px; font-weight: 700; border-radius: 10px; }
+  .satis-odemeye-gec { grid-column: 1 / -1; width: 100%; min-height: 48px; font-size: 15px; font-weight: 700; border-radius: 14px; touch-action: manipulation; }
+  .satis-odemeye-gec:active:not(:disabled) { transform: scale(0.98); }
 
   /* Ödeme penceresi tam ekran (kit); hızlı ödeme kutuları 60px kompakt karolar olur */
   .satis-hizli-odemeler > button { flex-direction: column; height: 64px; min-height: 64px; gap: 5px; padding: 8px 6px; font-size: 12.5px; }

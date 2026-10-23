@@ -22,8 +22,8 @@ Uygulamadaki tüm ekranlar `uygulama/src/web/sayfalar/` altındadır ve iki ana 
 | :--- | :--- | :--- | :--- |
 | **Tezgâh (Satış)** | `#/tezgah` | `sayfalar/Tezgah.tsx` | Barkod/QR kamera ile hızlı ürün okutma, tek tablo sepet, ayrı pencerede parçalı ödeme, hızlı müşteri borcu ve fiş yazdırma. |
 | **Ürün Ekle** | `#/urunekle` | `sayfalar/Urunler.tsx` | Tekil veya parti ürün tanımlama, ayar/milyem/gram, işçilik ve otomatik barkod üretimi. |
-| **Ürün Listesi** | `#/urunler` | `sayfalar/Urunler.tsx` | Stoktaki ürünleri filtreleme, düzenleme, ölçü düzeltme fişi ve Excel/CSV toplu aktarım (`UrunAktarimPaneli.tsx`). |
-| **Barkod & Etiket** | `#/etiketler` | `Etiket.tsx`, `EtiketKuyrugu.tsx` | Code 128 veya QR Kod etiket tasarımı, mm ölçülü önizleme ve baskı kuyruğu. |
+| **Ürün Listesi** | `#/urunler` | `sayfalar/Urunler.tsx` | Stoktaki ürünleri filtreleme, düzenleme, ölçü düzeltme fişi, Excel/CSV aktarım ve ürün seçildiğinde alttan pop-up barkod yazdırma çubuğu (`.barkod-alt-popup`). |
+| **Barkod & Etiket** | `#/etiketler` | `Etiket.tsx`, `EtiketKuyrugu.tsx` | Code 128 veya QR Kod etiket tasarımı, mm ölçülü önizleme, baskı kuyruğu ve alttan pop-up hızlı yazdırma barı. |
 | **Kurlar** | `#/kurlar` | `sayfalar/Kurlar.tsx` | Canlı altın/döviz alış-satış tablosu, anlık değişim renkleri, geçmiş grafikleri ve elle kur müdahalesi. |
 | **Stok Sayımı** | `#/sayim` | `sayfalar/Sayim.tsx` | Barkod/kamera ile stok sayımı, eksik/fazla karşılaştırması ve sayım onayı. |
 
@@ -41,7 +41,7 @@ Uygulamadaki tüm ekranlar `uygulama/src/web/sayfalar/` altındadır ve iki ana 
 | **6** | **Kasa ve Banka Hesapları** | `#/hesaplar` | `ParaHesapPaneli.tsx` | Pastel varlık kartlarıyla nakit kasalar, banka hesapları ve hesaplar arası transfer (virman). |
 | **7** | **Kart Tahsilatları (POS)** | `#/pos` | `PosPaneli.tsx` | Banka hesaplarının hemen altında; POS terminalleri, taksit/komisyon oranları, bekleyen alacaklar ve banka yatışı. |
 | **8** | **İşletme Gelir / Giderleri** | `#/giderler` | `GiderPaneli.tsx` | Dükkân işletme giderleri, gelirler ve aylık sabit gider planları (`SabitGiderPaneli.tsx`). |
-| **9** | **Raporlar** | `#/raporlar` | `sayfalar/Raporlar.tsx` | Toplam has altın varlığı, altın pozisyonu, FIFO maliyet (`MaliyetRaporu.tsx`) ve faaliyet/kâr raporu (`KarRaporu.tsx`). |
+| **9** | **Raporlar** | `#/raporlar` | `sayfalar/Raporlar.tsx` | `DealDeck` (`referans/rapor.jpg`) Bento analitik paneli: 2×2 KPI kartları, dikey sütun grafikli has dökümü, konsantrik SVG halka stok dağılımı, balon kümesi + çubuklu kasa/cari dağılımı, `KarRaporu.tsx` ve `MaliyetRaporu.tsx`. |
 | **10** | **Stok Sayımı** | `#/sayim` | `sayfalar/Sayim.tsx` | Dönem kapanışı öncesi barkod/kamera ile fiziksel stok sayımı ve stok defteri karşılaştırması. |
 | **11** | **Dönem Kapanışı** | `#/kapanis` | `KapanisPaneli.tsx` | Tüm kontroller tamamlandıktan sonra tarihli defteri mühürleyen en son adım. |
-| **—** | **Ayarlar** | `#/ayarlar` | `sayfalar/Ayarlar.tsx` | Mağaza bilgileri, görünüm teması, milyem/gruplar, kullanıcı/rol yönetimi, yedekler ve bulut senkronizasyonu. |
+| **—** | **Ayarlar** | `#/ayarlar` | `sayfalar/Ayarlar.tsx` | Mağaza bilgileri, görünüm teması, milyem/gruplar, kullanıcı/rol yönetimi, yedekler, bulut senkronizasyonu ve alttan pop-up kaydetme çubuğu (`.ayar-alt-popup`). |

@@ -27,10 +27,24 @@ export function KarRaporu() {
   }
 
   const v = r.veri;
-  const satir = (ad: string, deger: string) => <div className="liste-satir"><span>{ad}</span><strong>{deger}</strong></div>;
+  const oran = (deger: string, baz: number) => {
+    const n = Math.abs(Number(deger));
+    if (n <= 0 || baz <= 0) return 6;
+    return Math.min(100, Math.max(10, Math.round((n / baz) * 100)));
+  };
+  const bazTutar = v ? Math.max(1, Math.abs(Number(v.satisGeliriTL)), Math.abs(Number(v.bilinenMaliyetTL)), Math.abs(Number(v.giderTL))) : 1;
+  const satir = (ad: string, deger: string, renk: 'yesil' | 'altin' | 'mavi' | 'kirmizi' | 'zumrut', hamDeger: string) => (
+    <div className="rapor-oran-satir">
+      <div className="liste-satir">
+        <span>{ad}</span>
+        <strong>{deger}</strong>
+      </div>
+      <div className="cubuk-iz"><span className={`cubuk-dolgu ${renk}`} style={{ width: `${oran(hamDeger, bazTutar)}%` }} /></div>
+    </div>
+  );
 
   return (
-    <Yuzey baslik={<span className="simgeli-baslik"><RenkliSimge ad="kurlar" ton="yesil" />Faaliyet sonucu</span>} sag={<Dugme onClick={r.yenile}>Yenile</Dugme>}>
+    <Yuzey className="rapor-detay-karti" baslik={<span className="simgeli-baslik"><RenkliSimge ad="kurlar" ton="yesil" />Faaliyet sonucu</span>} sag={<Dugme onClick={r.yenile}>Yenile</Dugme>}>
       <p className="aciklama">Satış maliyeti, işletme giderleri ve gerçek POS komisyonundan hesaplanır. Kur/değerleme farkı, amortisman ve vergi kapanışı henüz dahil değildir.</p>
       <AracSeridi duz etiket="Faaliyet sonucu dönemi">
         <Alan etiket="Başlangıç"><Girdi type="date" value={baslangic} onChange={e => setBaslangic(e.target.value)} /></Alan>
@@ -38,13 +52,34 @@ export function KarRaporu() {
       </AracSeridi>
       {r.hata && <Uyari>{r.hata}</Uyari>}
       {v && <>
-        {satir('Satış geliri · iade/iptal sonrası', tlYaz(v.satisGeliriTL))}
-        {satir('Bilinen satış maliyeti', tlYaz(v.bilinenMaliyetTL))}
-        {satir('Bilinen brüt fark', tlYaz(v.bilinenBrutFarkTL))}
-        {satir('Diğer gelir', tlYaz(v.digerGelirTL))}
-        {satir('İşletme gideri', `− ${tlYaz(v.giderTL)}`)}
-        {satir('Gerçek POS komisyonu', `− ${tlYaz(v.posKomisyonTL)}`)}
-        {satir('Faaliyet sonucu · kayıt kapsamı', v.tamFaaliyetSonucuTL === null ? 'Eksik veri' : tlYaz(v.tamFaaliyetSonucuTL))}
+        <div className="rapor-metrik-seridi">
+          <div className="rapor-metrik-kutu">
+            <span className="rapor-metrik-etiket">Net satış geliri</span>
+            <strong className="rapor-metrik-deger">{tlYaz(v.satisGeliriTL)}</strong>
+            <span className="rapor-hap yesil">İade / iptal sonrası</span>
+          </div>
+          <div className="rapor-metrik-kutu">
+            <span className="rapor-metrik-etiket">Bilinen brüt fark</span>
+            <strong className="rapor-metrik-deger">{tlYaz(v.bilinenBrutFarkTL)}</strong>
+            <span className="rapor-hap altin">Maliyet düşülmüş</span>
+          </div>
+          <div className="rapor-metrik-kutu vurgu">
+            <span className="rapor-metrik-etiket">Net faaliyet sonucu</span>
+            <strong className="rapor-metrik-deger">{v.tamFaaliyetSonucuTL === null ? tlYaz(v.bilinenFaaliyetSonucuTL) : tlYaz(v.tamFaaliyetSonucuTL)}</strong>
+            <span className={`rapor-hap ${v.tamFaaliyetSonucuTL === null ? 'dikkat' : 'yesil'}`}>
+              {v.tamFaaliyetSonucuTL === null ? 'Kısmi veri' : 'Tam kapsam'}
+            </span>
+          </div>
+        </div>
+        <div className="rapor-oran-izgara">
+          {satir('Satış geliri · iade/iptal sonrası', tlYaz(v.satisGeliriTL), 'yesil', v.satisGeliriTL)}
+          {satir('Bilinen satış maliyeti', tlYaz(v.bilinenMaliyetTL), 'mavi', v.bilinenMaliyetTL)}
+          {satir('Bilinen brüt fark', tlYaz(v.bilinenBrutFarkTL), 'altin', v.bilinenBrutFarkTL)}
+          {satir('Diğer gelir', tlYaz(v.digerGelirTL), 'yesil', v.digerGelirTL)}
+          {satir('İşletme gideri', `− ${tlYaz(v.giderTL)}`, 'kirmizi', v.giderTL)}
+          {satir('Gerçek POS komisyonu', `− ${tlYaz(v.posKomisyonTL)}`, 'kirmizi', v.posKomisyonTL)}
+          {satir('Faaliyet sonucu · kayıt kapsamı', v.tamFaaliyetSonucuTL === null ? 'Eksik veri' : tlYaz(v.tamFaaliyetSonucuTL), 'zumrut', v.tamFaaliyetSonucuTL ?? v.bilinenFaaliyetSonucuTL)}
+        </div>
         {(v.eksikMaliyetSatir > 0 || v.siniflanmamisFis > 0) && (
           <Uyari tur="dikkat">
             {v.eksikMaliyetSatir} maliyeti bilinmeyen satış/iptal satırı, {v.siniflanmamisFis} sınıflandırılmamış gelir/gider fişi var. Bilinen bölüm sonucu {tlYaz(v.bilinenFaaliyetSonucuTL)}; eksiksiz sonuç değildir.

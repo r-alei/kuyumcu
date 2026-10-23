@@ -1,7 +1,7 @@
 ---
 baslik: Arayüz Kiti ve Esnaf Odaklı Sadeleştirme
 kategori: Arayüz
-durum: Tamamlandı — Referans Görseller Tabanlı UI/UX Tasarım Sistemi (bitepoint × Coinview × Expinova × MetricFlow), Fiş Kartları Izgarası, Pastel Varlık Kartları ve Yüzen Satırlı Tablolar (23 Ekim 2026)
+durum: Tamamlandı — Referans Görseller Tabanlı UI/UX Tasarım Sistemi (DealDeck × bitepoint × Coinview × Expinova × MetricFlow), Raporlar Bento Gösterge Paneli, Alttan Pop-up Aksiyon Çubukları ve Native Mobil Alt Bar (23 Ekim 2026)
 guncelleme: 2026-10-23
 etiketler:
   - arayuz
@@ -48,12 +48,15 @@ Kullanıcı 18 Ekim 2026'da projeyi "derli toplu değil, minik yamalarla dolu, T
   - Üstte koyu zümrüt aktif haplı tür filtre şeridi (`.fis-durum-haplari`: `Tümü`, `Satış`, `Cari & Tahsilat`, `Mal Alışı & Kasa`, `İade & İptal`).
   - Ortada 3 sütunlu **Fiş Kartları Izgarası** (`.fis-kart-izgarasi` / `article.fis-siparis-karti`): `44×44px` zümrüt/altın kod rozeti, müşteri/cari adı ve `#no / tür` alt başlığı, pastel durum hapı (`✓ Tamamlandı`, `◷ Kalanlı`, `↺ İptal`), tarih/saat satırı, kalem dökümü, kalın toplam satırı ve `Detayları Gör` + `Fişi Yazdır` çift aksiyon düğmesi.
   - Altta `table.fis-tablosu` içinde yüzen beyaz satır kartları ve renkli `.simge-islem` eylem düğmeleri.
-- **Muhasebe, Kasa, Raporlar, Hesaplar ve Kurlar — `Coinview` (`örn.jpg`) Pastel Varlık Kartları (`Muhasebe.tsx`, `Kasa.tsx`, `Raporlar.tsx`, `ParaHesapPaneli.tsx`, `Kurlar.tsx`, `muhasebe.css`, `kurlar.css`, `piyasa.css`):**
-  - `.muhasebe-ozet-grid`, `.hesap-kartlari`, `.raporlar-sayfasi .kartlar`, `.bakiye-kartlari` ve `.kur-durum-bandi` 18px yuvarlatılmış pastel kartlardan ve içlerindeki `40×40px` saf beyaz simge kutularından oluşur.
-  - `Son hareketler` (`.muhasebe-hareket-satiri`) ve `Kurlar` (`.kur-piyasa-tablosu`) satırlarında `40×40px` koyu antrasit (`#16181f`) kare rozetler yer alır.
-- **Tezgâh, Ürünler, Cariler, Mal Alışı, Sayım ve Ayarlar (`Tezgah.tsx`, `Urunler.tsx`, `Cariler.tsx`, `tezgah.css`, `urunler.css`, `cariler.css`, `malalisi.css`, `ayarlar.css`):**
-  - Tüm ana veri tabloları `Expinova` (`1.webp`) yüzen beyaz kart satırları (`border-collapse: separate; border-spacing: 0 8px;`) ve yumuşak taş başlık kuşağı kullanır.
-  - Tezgâh alt ödeme şeridi (`.satis-alt-serit`) `Coinview` koyu antrasit vurgu barı (`#16181f` zemin, beyaz toplam, altın sarısı `#f6c445` `Ödemeye geç` butonu), ödeme penceresi hızlı tahsilat seçenekleri ise pastel kartlar (`Nakit` yeşil, `Kart` mor, `Havale` mavi) olarak tasarlandı.
+- **Raporlar Ekranı — `DealDeck` (`referans/rapor.jpg`) Asimetrik Bento Gösterge Paneli (`Raporlar.tsx`, `KarRaporu.tsx`, `MaliyetRaporu.tsx`, `muhasebe.css`):**
+  - Sol üstte 2×2 KPI metrik kartları (`.rapor-kpi-izgara`): İlk kart koyu zümrüt/antrasit vurgulu (`.birincil-vurgu`) `Has raporu (toplam değer)`, diğer 3 kart saf beyaz yüzeyde `Altın pozisyonu`, `Stoktaki altın` ve `Kasa ve banka (TL)`.
+  - Sol altta `DealDeck Customer Habbits` karşılığı `Has varlığı ve pozisyon dökümü` kartı (`.rapor-aliskanlik-karti`): Koyu bilgi hapı (`.rapor-grafik-ipucu`), `v.hasKalemleri` için dikey yuvarlatılmış sütun grafiği (`.rapor-sutun-grafik`) ve `TabloKabi` içinde tam döküm tablosu.
+  - Sağ üstte `DealDeck Product Statistic` karşılığı `Stok dağılımı` kartı (`.rapor-halka-karti`): Gerçek stok kalemlerinin (`Tekil ürünler`, `Ziynet kalemleri`, `Hurda / has partileri`) oranlarını gösteren 3 katmanlı konsantrik SVG halka grafiği (`svg.rapor-halka-svg`) ve yüzdelik kategori satırları.
+  - Sağ altta `DealDeck Customer Growth` karşılığı `Kasa, banka ve cari bakiye` kartı (`.rapor-dagilim-karti`): İç içe yuvarlak balon kümesi (`.rapor-balon-kumesi`) + yatay ilerleme çubuklu (`.rapor-cubuk-satir`) ve birim bazlı bakiye dökümü.
+- **Alttan Pop-up Aksiyon Çubukları & Native Mobil Alt Bar (`Ayarlar.tsx`, `Urunler.tsx`, `App.tsx`, `cerceve.css`, `ayarlar.css`, `urunler.css`, `tezgah.css`, `malalisi.css`):**
+  - **Ayarlar Pop-up Kaydetme Barı (`.ayar-alt-popup`):** Üstteki kaydet butonu kaldırıldı; alttan yaylanarak çıkan (`@keyframes alt-popup-cikis`) koyu antrasit cam bar, değişiklik yapıldığında altın halka ile parlar ve `Vazgeç` + `Ayarları kaydet` aksiyonlarını başparmak hizasında sunar.
+  - **Barkod & Etiket Seçim Pop-up Barı (`.barkod-alt-popup`):** Ürün listesinde veya etiket ekranında ürün seçildiği anda alttan pop-up efektiyle (`@keyframes barkod-popup-cikis`) çıkar; seçili ürün/etiket sayısını, `Seçimi temizle`, `Kuyruğu düzenle` ve doğrudan `N etiketi yazdır` butonunu sunar.
+  - **Native iOS/Android Alt Gezinme Çubuğu (`nav.mobil-alt-bar` & `nav.yan`):** `64px` yüksekliğinde bulanık cam (`backdrop-filter: blur(20px)`) alt bar, dokunma ölçekleme tepkisi (`:active { transform: scale(0.94) }`), tutamak çubuklu (`::before`) Bottom Sheet Muhasebe çekmecesi ve alt barla çakışmayan yapışkan alt aksiyon barları (`bottom: calc(72px + env(safe-area-inset-bottom))`).
 
 ## Doğrulama
-- 23 Ekim 2026: 4 paralel alt ajan (`CoreTokensAndShell`, `ReceiptsAndOverview`, `PosAndInventory`, `CarilerRatesAndSettings`) ile tamamlandı; `npm run typecheck`, **78 dosya / 532 test** (`npm test`), `npm run build`, `npm run mobil:build` ve gerçek Chromium (`1440×900` masaüstü + `390×844` mobil) görsel kontrolü başarılı.
+- 23 Ekim 2026: Şef koordinasyonu ve paralel alt ajanlarla (`DealDeckReportRedesign`, `NativeMobileBottomUX`) tamamlandı; `npm run typecheck`, **78 dosya / 532 test** (`npm test`), `npm run build`, `npm run mobil:build` ve gerçek Chromium (`1440×920` masaüstü + `390×844` mobil) görsel kontrolü başarılı.

@@ -273,11 +273,12 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
             {muhasebeYetkisi && (
               <a
                 href="#/muhasebe"
-                className={`alt-bar-oge${muhasebe ? ' aktif' : ''}`}
+                className={`alt-bar-oge${muhasebe || menuAcik ? ' aktif' : ''}${menuAcik ? ' acik' : ''}`}
                 aria-current={muhasebe ? 'page' : undefined}
+                aria-expanded={menuAcik}
                 onClick={(e) => {
                   if (window.innerWidth <= 960) {
-                    if (muhasebe) {
+                    if (muhasebe || menuAcik) {
                       e.preventDefault();
                       setMenuAcik(a => !a);
                     } else {

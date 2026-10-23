@@ -500,6 +500,51 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
         <small>Tekrar baskı aynı barkodu kullanır. Etiket ölçüsünü <a href="#/ayarlar">Ayarlar</a> ekranından değiştirebilirsiniz.</small>
         <small>Baskı penceresini kapatmak kuyruğu silmez. Seçim aynı kullanıcı ve sekmede yenilemeden sonra 8 saat korunur; çıkışta temizlenir.</small>
       </aside>}
+      {gorunum === 'liste' && secili.size > 0 && (
+        <div className="barkod-alt-popup" role="region" aria-label="Seçili barkod aksiyonu">
+          <div className="barkod-popup-bilgi">
+            <span className="barkod-popup-rozet">{secili.size}</span>
+            <div>
+              <strong>{secili.size} ürün seçildi · {kuyruk.toplam} etiket hazır</strong>
+              <small>{ayarlar.etiket.genislikMm} × {ayarlar.etiket.yukseklikMm} mm · {kodTuru === 'qr' ? 'QR kod' : 'Code 128'}</small>
+            </div>
+          </div>
+          <div className="barkod-popup-dugmeler">
+            <Dugme tur="metin" disabled={kuyrukKilitli} onClick={kuyruguTemizle}>Seçimi temizle</Dugme>
+            <a className="muhasebe-kisa-yol" href="#/etiketler">Kuyruğu düzenle</a>
+            <Dugme
+              tur="birincil"
+              simge="barkod"
+              disabled={!kuyruk.toplam || etiketHatalari.length > 0 || !!urunler.hata || !urunler.veri || kuyrukKilitli}
+              onClick={() => void etiketYazdir()}
+            >
+              {baskiHazirlaniyor ? 'Kontrol ediliyor…' : yazdir ? 'Hazırlanıyor…' : `${kuyruk.toplam} etiketi yazdır`}
+            </Dugme>
+          </div>
+        </div>
+      )}
+      {gorunum === 'etiket' && secili.size > 0 && (
+        <div className="barkod-alt-popup etiket-mobil-popup" role="region" aria-label="Hızlı etiket yazdırma çubuğu">
+          <div className="barkod-popup-bilgi">
+            <span className="barkod-popup-rozet">{kuyruk.toplam}</span>
+            <div>
+              <strong>{secili.size} ürün · {kuyruk.toplam} etiket</strong>
+              <small>{kodTuru === 'qr' ? 'QR kod' : 'Code 128'} baskıya hazır</small>
+            </div>
+          </div>
+          <div className="barkod-popup-dugmeler">
+            <Dugme tur="metin" disabled={kuyrukKilitli} onClick={kuyruguTemizle}>Temizle</Dugme>
+            <Dugme
+              tur="birincil"
+              simge="barkod"
+              disabled={!kuyruk.toplam || etiketHatalari.length > 0 || !!urunler.hata || !urunler.veri || kuyrukKilitli}
+              onClick={() => void etiketYazdir()}
+            >
+              {baskiHazirlaniyor ? 'Kontrol ediliyor…' : yazdir ? 'Hazırlanıyor…' : `${kuyruk.toplam} etiketi yazdır`}
+            </Dugme>
+          </div>
+        </div>
+      )}
       </div>}
 
       {yazdir && createPortal(<Etiketler {...yazdir} />, document.body)}

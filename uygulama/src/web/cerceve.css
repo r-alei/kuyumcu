@@ -11,26 +11,39 @@ main.sayfa { width: 100%; max-width: 1440px; margin: 0 auto; padding: 26px 32px 
 /* --- Alt Gezinme Çubuğu (≤960px Mobil/Tablet Navigasyonu) ------------------- */
 .mobil-alt-bar {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
-  height: calc(60px + env(safe-area-inset-bottom));
-  padding: 4px max(12px, calc(50vw - 360px)) env(safe-area-inset-bottom);
-  background: color-mix(in srgb, var(--kart) 94%, transparent);
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  height: calc(64px + env(safe-area-inset-bottom));
+  padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--kart) 92%, transparent);
+  backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%);
   border-top: 1px solid var(--cizgi);
+  box-shadow: 0 -4px 24px rgba(20, 21, 25, 0.06);
   display: none; grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   align-items: center; gap: 6px;
 }
 .alt-bar-oge {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  min-width: 0; height: 100%; min-height: 48px; margin: 0; padding: 4px 8px;
-  border: 0; border-radius: 10px; background: transparent; box-shadow: none;
-  color: var(--soluk); font-size: 12px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.15;
-  text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  transition: color 0.15s, background-color 0.15s;
+  min-width: 0; height: 100%; min-height: 48px; margin: 0; padding: 4px 6px;
+  border: 0; border-radius: 14px; background: transparent; box-shadow: none;
+  color: var(--soluk); font-size: 11px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.15;
+  text-decoration: none; cursor: pointer;
+  touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), color 0.15s, background-color 0.15s, box-shadow 0.15s;
 }
-.alt-bar-oge .simge-svg { width: 20px; height: 20px; flex-shrink: 0; color: currentColor; transition: transform 0.15s; }
-.alt-bar-oge span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alt-bar-oge:active { transform: scale(0.94); }
+.alt-bar-oge .simge-svg {
+  width: 22px; height: 22px; padding: 2px; border-radius: 999px;
+  flex-shrink: 0; color: currentColor; transition: transform 0.15s;
+}
+.alt-bar-oge span {
+  display: block; max-width: 100%; font-size: 11px; font-weight: 600; letter-spacing: -0.015em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .alt-bar-oge:hover:not(:disabled) { color: var(--yazi); background: var(--satir-hover); border-color: transparent; }
-.alt-bar-oge.aktif { color: var(--altin-dugme-yazi); background: var(--altin-dugme); font-weight: 700; }
+.alt-bar-oge.aktif {
+  color: var(--altin-dugme-yazi); background: var(--altin-dugme); font-weight: 700;
+  border-radius: 14px; box-shadow: 0 4px 12px rgba(246, 196, 69, 0.32);
+}
+.alt-bar-oge.aktif span { font-weight: 700; }
 .alt-bar-oge.aktif .simge-svg { color: var(--altin-dugme-yazi); transform: translateY(-1px); }
 /* --- Tema düğmesi (Qonto Light / Linear Dark) -------------------------------- */
 .tema-dugmesi {
@@ -262,24 +275,61 @@ main.sayfa { width: 100%; max-width: 1440px; margin: 0 auto; padding: 26px 32px 
   .duzen { flex-direction: column; }
   .ust-cubuk { display: none !important; }
   .yan {
-    position: fixed; left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); top: auto; z-index: 45;
-    width: 100%; height: auto; max-height: 76dvh; padding: 16px 16px 20px; overflow-y: auto;
-    background: var(--kart); border: 0; border-top: 1px solid var(--cizgi); border-radius: 22px 22px 0 0;
+    position: fixed; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom)); top: auto; z-index: 45;
+    width: 100%; height: auto; max-height: 78dvh; padding: 10px 16px 20px; overflow-y: auto;
+    background: var(--kart); border: 0; border-top: 1px solid var(--cizgi); border-radius: 24px 24px 0 0;
     box-shadow: 0 -12px 40px rgba(17, 19, 24, 0.22);
     visibility: hidden; pointer-events: none;
-    transform: translateY(calc(100% + 80px)); transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s;
+    transform: translateY(calc(100% + 80px)); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.24s;
+  }
+  .yan::before {
+    content: ''; display: block; width: 36px; height: 4px; margin: 2px auto 14px;
+    border-radius: 999px; background: var(--alan-cizgi); flex-shrink: 0;
   }
   .duzen.menu-acik .yan { transform: translateY(0); visibility: visible; pointer-events: auto; }
+  .yan .calisma-secimi {
+    min-height: 44px; margin: 0 0 14px; padding: 4px; border-radius: 12px;
+    background: var(--zemin); border: 1px solid var(--cizgi);
+  }
+  .yan .calisma-secimi a {
+    min-height: 36px; height: 36px; padding: 6px 12px; border-radius: 9px;
+    font-size: 14px; font-weight: 650; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  .yan .calisma-secimi a.secili {
+    border-radius: 9px; box-shadow: 0 2px 8px rgba(17, 19, 24, 0.08);
+  }
   .yan .menu-listesi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .yan .menu-listesi a {
+    gap: 10px; min-height: 52px; padding: 10px 12px; border-radius: 14px;
+    background: var(--zemin); border: 1px solid var(--cizgi); color: var(--yan-yazi);
+    font-size: 13.5px; font-weight: 600; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  .yan .menu-listesi a:active { transform: scale(0.97); }
+  .yan .menu-listesi .menu-simge-kutu {
+    width: 32px; height: 32px; border-radius: 10px;
+    background: var(--kart); color: var(--altin-koyu);
+    box-shadow: 0 1px 3px rgba(17, 19, 24, 0.06);
+  }
+  .yan .menu-listesi a .simge-svg { width: 18px; height: 18px; }
+  .yan .menu-listesi a.aktif {
+    background: var(--altin-dugme); border-color: transparent; color: var(--altin-dugme-yazi);
+    font-weight: 700; border-radius: 14px; box-shadow: 0 4px 12px rgba(246, 196, 69, 0.32);
+  }
+  .yan .menu-listesi a.aktif .menu-simge-kutu {
+    background: rgba(255, 255, 255, 0.92); color: #141519;
+  }
   .yan .marka, .yan .yan-komut-dugmesi, .yan .menu-ayarlar { display: none; }
   .duzen.menu-acik .menu-perdesi {
     display: block; position: fixed; inset: 0; z-index: 40;
     background: var(--perde); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
   }
-  .mobil-alt-bar { display: grid; padding: 4px 6px env(safe-area-inset-bottom); gap: 2px; }
-  .alt-bar-oge { padding: 4px 2px; font-size: 11.5px; }
+  .mobil-alt-bar {
+    display: grid;
+    padding: 6px max(10px, calc(50vw - 360px)) calc(6px + env(safe-area-inset-bottom));
+    gap: 6px;
+  }
   .kur-seridi, .kur-seridi.bingol-seridi { position: sticky; top: 0; height: 36px; min-height: 36px; padding: 0 14px; }
-  main.sayfa { padding: 18px 16px calc(84px + env(safe-area-inset-bottom)); }
+  main.sayfa { padding: 18px 16px calc(96px + env(safe-area-inset-bottom)); }
   .guncelleme-cubugu { flex-direction: column; align-items: stretch; padding: 12px 16px; }
 }
 @media (max-width: 960px) and (prefers-reduced-motion: reduce) { .yan { transition: none; } }
@@ -292,10 +342,11 @@ main.sayfa { width: 100%; max-width: 1440px; margin: 0 auto; padding: 26px 32px 
   .serit-kur, .bingol-seridi .serit-kur, .serit-ek-kalem { padding-right: 14px; gap: 6px; }
   .serit-kur strong, .bingol-seridi .serit-kur strong, .serit-ek-fiyat b { font-size: 13.5px; }
 
-  .yan { padding: 10px 10px 14px; }
-  .menu-listesi { gap: 6px; }
-  .yan a { gap: 8px; min-height: 44px; padding: 8px 10px; font-size: 13.5px; }
-  .menu-simge-kutu { width: 20px; height: 20px; }
-  .yan a .simge-svg { width: 16px; height: 16px; }
-  main.sayfa { padding: 14px 12px calc(84px + env(safe-area-inset-bottom)); }
+  .mobil-alt-bar { padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); gap: 4px; }
+  .yan { padding: 10px 12px 16px; }
+  .yan .menu-listesi { gap: 8px; }
+  .yan .menu-listesi a { gap: 10px; min-height: 52px; padding: 10px 12px; border-radius: 14px; font-size: 13px; }
+  .yan .menu-listesi .menu-simge-kutu { width: 32px; height: 32px; border-radius: 10px; }
+  .yan .menu-listesi a .simge-svg { width: 18px; height: 18px; }
+  main.sayfa { padding: 14px 12px calc(96px + env(safe-area-inset-bottom)); }
 }

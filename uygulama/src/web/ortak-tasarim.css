@@ -151,6 +151,7 @@ details.ek-islem[open] > summary { margin-bottom: 14px; }
   .barkod-formu button { gap: 6px; padding-inline: 12px; font-size: 13px; }
   .giris-duzeni { grid-template-columns: minmax(0, 460px); justify-content: center; gap: 16px; }
   .giris-gorseli { width: 200px; height: 180px; margin: 0 auto; }
+  .bildirim { bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 600px) {
   .sayfa-baslik { min-height: 0; margin-bottom: 12px; gap: 8px; }
@@ -163,6 +164,10 @@ details.ek-islem[open] > summary { margin-bottom: 14px; }
   .liste-arac-cubugu { flex-direction: column; align-items: stretch; padding: 0 0 12px; }
   .liste-arac-cubugu > label, .liste-arac-cubugu > .alan { flex: none; flex-direction: column; align-items: stretch; gap: 5px; }
   .arac-kisa-yollar > * { flex: 1 1 auto; }
-  .bildirim { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+  .dugmeler button:not(.simge-islem):not(.metin):not(.sil):not(.simge-dugme),
+  form > button.birincil { min-height: 46px; border-radius: 12px; font-weight: 650; touch-action: manipulation; }
+  .dugmeler button:not(.simge-islem):not(.metin):not(.sil):not(.simge-dugme):active:not(:disabled),
+  form > button.birincil:active:not(:disabled) { transform: scale(0.98); }
+  .bildirim { left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: none; }
   .giris-paneli { padding: 28px 20px; }
 }

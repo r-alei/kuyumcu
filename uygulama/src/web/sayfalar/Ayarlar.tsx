@@ -61,11 +61,11 @@ export function Ayarlar() {
   const bolumler = BOLUMLER.filter(b => b.deger !== 'gelismis' || yonetici);
   const etkin = bolumler.some(b => b.deger === bolum) ? bolum : 'genel';
   const formBolumu = etkin === 'genel' || etkin === 'cihazlar';
-  const kaydetDugmesi = <Dugme tur="birincil" yukleniyor={kaydediliyor} onClick={kaydet}>Ayarları kaydet</Dugme>;
+  const degisiklikVar = !!durum && JSON.stringify(a) !== JSON.stringify(durum.ayarlar);
 
   return (
     <>
-      <Baslik baslik="Ayarlar" sag={formBolumu ? kaydetDugmesi : undefined} />
+      <Baslik baslik="Ayarlar" />
       <Sekmeler<Bolum> etiket="Ayar bölümleri" panelId="ayar-bolumu" secenekler={bolumler} deger={etkin} onChange={setBolum} />
       <div id="ayar-bolumu" role="tabpanel" aria-labelledby={`ayar-bolumu-sekme-${etkin}`} className="ayar-bolumu">
         {etkin === 'genel' && <GenelAyarlar a={a} guncelle={guncelle} />}
@@ -73,7 +73,25 @@ export function Ayarlar() {
         {etkin === 'yedek' && <YedekPaneli />}
         {etkin === 'cihazlar' && <CihazlarPaneli etiket={a.etiket} guncelle={fn => guncelle(x => fn(x.etiket))} />}
         {etkin === 'gelismis' && <GelismisAyarlar />}
-        {formBolumu && <DugmeGrubu hiza="son">{kaydetDugmesi}</DugmeGrubu>}
+        {formBolumu && (
+          <div className={`ayar-alt-popup${degisiklikVar || kaydediliyor ? ' degisti' : ''}`} role="region" aria-label="Ayarları kaydetme çubuğu">
+            <div className="ayar-popup-bilgi">
+              <span className={`nokta ${degisiklikVar ? 'altin' : 'yesil'}`} />
+              <div>
+                <strong>{degisiklikVar ? 'Kaydedilmemiş değişiklikler var' : 'Tüm ayarlar güncel'}</strong>
+                <small>{degisiklikVar ? 'Değişiklikleri uygulamak için kaydedin' : 'Dükkân, milyem ve etiket ayarları'}</small>
+              </div>
+            </div>
+            <DugmeGrubu hiza="son">
+              {degisiklikVar && durum && (
+                <Dugme disabled={kaydediliyor} onClick={() => setA(structuredClone(durum.ayarlar))}>
+                  Vazgeç
+                </Dugme>
+              )}
+              <Dugme tur="birincil" yukleniyor={kaydediliyor} onClick={kaydet}>Ayarları kaydet</Dugme>
+            </DugmeGrubu>
+          </div>
+        )}
       </div>
     </>
   );

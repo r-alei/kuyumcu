@@ -110,6 +110,9 @@
   .kit-pencere-basligi { position: relative; padding: 20px 16px 12px; }
   .kit-pencere-basligi::before { content: ''; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 36px; height: 4px; border-radius: 999px; background: var(--alan-cizgi); }
   .kit-pencere-govdesi { padding: 0 16px 16px; }
-  .kit-pencere-alti { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
-  .kit-pencere-alti > button { flex: 1 1 auto; padding-inline: 12px; }
+  .kit-pencere-alti { padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); }
+  .kit-pencere-alti > button { flex: 1 1 auto; min-height: 48px; padding-inline: 14px; border-radius: 12px; font-weight: 650; touch-action: manipulation; }
+  .kit-pencere-alti > button:active:not(:disabled) { transform: scale(0.98); }
+  .dugmeler button:not(.simge-islem):not(.metin):not(.sil):not(.simge-dugme) { min-height: 46px; border-radius: 12px; font-weight: 650; touch-action: manipulation; }
+  .dugmeler button:not(.simge-islem):not(.metin):not(.sil):not(.simge-dugme):active:not(:disabled) { transform: scale(0.98); }
 }
