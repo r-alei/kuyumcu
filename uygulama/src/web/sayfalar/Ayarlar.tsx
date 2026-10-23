@@ -249,7 +249,7 @@ function GelismisAyarlar() {
       <Yuzey baslik="Gelişmiş" sag={<Dugme aria-expanded={acik} onClick={() => setAcik(v => !v)}>{acik ? 'Gizle' : 'Göster'}</Dugme>}>
         <p className="aciklama">Tek mağaza için gerekmez. Uygulama kapısı, abonelik lisansı ve bulut veritabanı ayarları burada durur.</p>
       </Yuzey>
-      {acik && <div><UygulamaVeLisansPaneli /><BulutPaneli /></div>}
+      {acik && <div className="ayar-gelismis-paneller"><UygulamaVeLisansPaneli /><BulutPaneli /></div>}
     </>
   );
 }

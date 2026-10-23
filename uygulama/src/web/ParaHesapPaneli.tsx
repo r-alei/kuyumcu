@@ -146,10 +146,10 @@ export function ParaHesapPaneli({ surum, onDegisti }: { surum: number; onDegisti
         : veri.veri === null ? <p className="aciklama" role="status">Hesaplar yükleniyor…</p>
         : !veri.veri.length ? <p className="aciklama">Henüz para hesabı yok.</p> : null}
       <div className="hesap-kartlari">
-        {(veri.veri ?? []).map(h => (
+        {(veri.veri ?? []).map((h, idx) => (
           <article key={h.id} className={`hesap-karti${h.aktif ? '' : ' hesap-kapali'}`}>
             <div className="hesap-karti-ust">
-              <RenkliSimge ad={h.tur === 'kasa' ? 'kasa' : 'banka'} ton={h.tur === 'kasa' ? 'altin' : 'mavi'} />
+              <RenkliSimge ad={h.tur === 'kasa' ? 'kasa' : 'banka'} ton={idx % 3 === 0 ? 'mavi' : idx % 3 === 1 ? 'yesil' : 'altin'} />
               <span className="rozet notr">{h.aktif ? 'Etkin' : 'Kapalı'}</span>
             </div>
             <h3>{h.ad}</h3>

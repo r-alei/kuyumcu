@@ -130,7 +130,7 @@ export function Cariler() {
           ) : (
             <div ref={listeRef}><TabloKabi kartli><table className="tablo cari-listesi"><thead><tr><th>Kişi / firma</th><th>Tür / telefon</th><th>Bakiyeler</th></tr></thead><tbody>
               {gorunen.map(c => <tr key={c.id} className={c.id === secili ? 'urun-secili' : ''}>
-                <td><button type="button" data-cari={c.id} aria-pressed={c.id === secili} onClick={() => setSecili(c.id)}><span className="cari-avatar" aria-hidden="true">{c.ad.trim().slice(0, 1).toLocaleUpperCase('tr-TR')}</span><strong>{c.ad}</strong></button></td>
+                <td><button type="button" data-cari={c.id} aria-pressed={c.id === secili} onClick={() => setSecili(c.id)}><span className="cari-avatar" aria-hidden="true">{c.ad.trim().split(/\s+/).slice(0, 2).map(k => k.slice(0, 1)).join('').toLocaleUpperCase('tr-TR')}</span><strong>{c.ad}</strong></button></td>
                 <td>{TURLER[c.tur]}<small>{c.telefon || 'Telefon eklenmemiş'}</small></td>
                 <td><BakiyeRozetleri bakiye={c.bakiye} /></td>
               </tr>)}
@@ -245,7 +245,7 @@ function CariDetay({ id, onDegisti, onDuzenle }: { id: string; onDegisti: () => 
         {ekstre.hata && <Uyari eylem={<Dugme onClick={ekstre.yenile}>Hesabı tekrar yükle</Dugme>}>Cari bakiye güncellenemedi: {ekstre.hata}</Uyari>}
         <div className="bakiye-kartlari">
           {!ekstre.hata && (Object.entries(bakiye) as [BirimKod, string][]).map(([b, m]) => (
-            <div key={b} className={`bakiye-karti ${D(m).gt(0) ? 'alacak' : 'borc'}`}>
+            <div key={b} className={`bakiye-karti ${D(m).gt(0) ? 'alacak' : 'borc'}`} data-simge={b === 'TRY' ? '₺' : b === 'USD' ? '$' : b === 'EUR' ? '€' : 'Au'}>
               <span>{BIRIMLER[b].ad}</span>
               <strong>{miktarYaz(b, D(m).abs().toString())}</strong>
               <small>{D(m).gt(0) ? 'Bize borçlu' : 'Biz borçluyuz'}</small>

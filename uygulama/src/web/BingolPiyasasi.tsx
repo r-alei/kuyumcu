@@ -101,8 +101,8 @@ export function BingolPiyasasi({ duzenle }: { duzenle?: () => void } = {}) {
   return <div className="kurlar-sayfasi bingol-piyasasi" aria-label="Canlı kur listesi" ref={alan}>
     {(kapali || duzenle || elleDuzeltme) && <DugmeGrubu hiza="yay" className="bingol-araclar">
       <span className="bingol-durumlar">
-        {kapali && <span className="kur-durum-etiketi" role="status">{kapanisEtiketi(durum.kaynak.piyasa?.kapanis)}</span>}
-        {elleDuzeltme && <span className="kur-durum-etiketi">İşlemde elle düzeltilmiş kur geçerli</span>}
+        {kapali && <span className="kur-durum-etiketi" data-tur="kapanis" role="status">{kapanisEtiketi(durum.kaynak.piyasa?.kapanis)}</span>}
+        {elleDuzeltme && <span className="kur-durum-etiketi" data-tur="elle">İşlemde elle düzeltilmiş kur geçerli</span>}
       </span>
       {duzenle && <Dugme className="kur-duzenle-gizli" onClick={duzenle}>Kurları düzenle</Dugme>}
     </DugmeGrubu>}

@@ -13,13 +13,13 @@
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   -webkit-font-smoothing: antialiased;
 
-  /* --- Marka & Sıcak Mimari Taş Kenar Çubuğu (Açık Mod Varsayılan) --- */
-  --yan-zemin: #e6e6e0;
-  --yan-hover: #dcdcd4;
-  --yan-yazi: #111215;
-  --yan-ikincil: #52555e;
-  --yan-cizgi: rgba(17, 18, 21, 0.1);
-  --grafit: #111215;
+  /* --- Marka & Saf Beyaz Kenar Çubuğu (bitepoint / Expinova / MetricFlow) --- */
+  --yan-zemin: #ffffff;
+  --yan-hover: #f3f4ef;
+  --yan-yazi: #141519;
+  --yan-ikincil: #5b616e;
+  --yan-cizgi: #e6e8ec;
+  --grafit: #141519;
   --grafit-hover: #22242b;
   --gece-yazi: #f3f4f6;
   --gece-ikincil: #8a909e;
@@ -35,48 +35,56 @@
   --kur-artis: #32ff32;
   --kur-azalis: #ff0000;
 
-  /* --- Optik Kontrast & Katmanlı Sıcak Taş Yüzeyler --- */
-  --zemin: #f2f2ee;
+  /* --- Optik Kontrast & Katmanlı Sıcak Taş Yüzeyler (bitepoint #f3f4ef) --- */
+  --zemin: #f3f4ef;
   --kart: #ffffff;
-  --gumus: #e8e8e2;
-  --gumus-hover: #deded7;
-  --cizgi: #dcdcd4;
-  --yazi: #111215;
-  --soluk: #52555e;
-  --satis-zemin: #faf6eb;
-  --satir-hover: rgba(17, 18, 21, 0.035);
-  /* --- Vurgular & Durum Renkleri --- */
-  --altin: #d97706;
-  --altin-koyu: #b45309;
-  --altin-acik: #fef3c7;
-  --altin-dugme: #141519;
-  --altin-dugme-hover: #2a2c32;
-  --altin-dugme-yazi: #ffffff;
+  --gumus: #eef0ec;
+  --gumus-hover: #e2e5df;
+  --cizgi: #e4e6e1;
+  --yazi: #141519;
+  --soluk: #5b616e;
+  --satis-zemin: #fef6dc;
+  --satir-hover: rgba(20, 21, 25, 0.035);
+  /* --- Vurgular, Pastel Kartlar & Durum Renkleri --- */
+  --altin: #eab308;
+  --altin-koyu: #a16207;
+  --altin-acik: #fef6dc;
+  --altin-dugme: #f6c445;
+  --altin-dugme-hover: #eab308;
+  --altin-dugme-yazi: #141519;
+  --zumrut: #145346;
+  --zumrut-acik: #e6f4f1;
+  --pastel-mavi: #eaf2ff;
+  --pastel-mor: #efeaff;
+  --pastel-yesil: #e6f6ec;
+  --pastel-altin: #fef6dc;
+  --koyu-kart: #16181f;
   --mavi: #2563eb;
   --yesil: #059669;
   --yesil-gece: #34d399;
-  --yesil-acik: #ecfdf5;
+  --yesil-acik: #e6f7ef;
   --kirmizi: #dc2626;
   --kirmizi-gece: #f87171;
   --kirmizi-acik: #fef2f2;
   --dikkat-zemin: #fffbeb;
   --dikkat-yazi: #b45309;
 
-  /* --- Ölçüler, Boşluklar ve Gölgeler (Qonto Ferahlığı) --- */
-  --golge: 0 1px 2px rgba(20, 21, 25, 0.04);
-  --yaricap: 12px;
-  --yaricap-alan: 8px;
+  /* --- Ölçüler, Boşluklar ve Gölgeler --- */
+  --golge: 0 2px 10px rgba(17, 19, 24, 0.04), 0 1px 2px rgba(17, 19, 24, 0.03);
+  --golge-hover: 0 8px 24px rgba(17, 19, 24, 0.08);
+  --yaricap: 16px;
+  --yaricap-alan: 10px;
   --aralik-kucuk: 8px;
   --aralik-orta: 16px;
   --aralik-bolum: 20px;
 
   /* --- Form & Girdi Denetimleri --- */
   --alan-zemin: #ffffff;
-  --alan-cizgi: #c6c7be;
-  --alan-cizgi-hover: #9ca0ab;
-  --alan-odak: #111215;
-  --alan-halka: rgba(17, 18, 21, 0.12);
-  --alan-pasif: #e8e8e2;
+  --alan-cizgi: #d8dce2;
+  --alan-cizgi-hover: #9fa6b5;
+  --alan-odak: #141519;
+  --alan-halka: rgba(246, 196, 69, 0.32);
+  --alan-pasif: #eef0ec;
   --alan-yukseklik: 42px;
   --alan-yer-tutucu: #767b87;
   --alan-yaricap: var(--yaricap-alan);
@@ -92,33 +100,40 @@
 /* --- Linear Premium Dark Mode Deneyimi --- */
 :root[data-tema='koyu'] {
   color-scheme: dark;
-  --yan-zemin: #0c0e14;
-  --yan-hover: #161922;
+  --yan-zemin: #11141d;
+  --yan-hover: #1a1f2e;
   --yan-yazi: #f3f4f6;
   --yan-ikincil: #8a909e;
   --yan-cizgi: rgba(255, 255, 255, 0.07);
-  --grafit: #090a0f;
+  --grafit: #0b0d13;
   --grafit-hover: #161922;
   --gece-yazi: #f3f4f6;
   --gece-ikincil: #8a909e;
-  --kur-zemin: #090a0f;
-  --kur-cizgi: #222634;
-  --zemin: #090a0f;
-  --kart: #11131a;
-  --gumus: #181b24;
-  --gumus-hover: #222632;
-  --cizgi: #222634;
+  --kur-zemin: #0b0d13;
+  --kur-cizgi: #222736;
+  --zemin: #0b0d13;
+  --kart: #131722;
+  --gumus: #181d2a;
+  --gumus-hover: #222838;
+  --cizgi: #222736;
   --yazi: #f3f4f6;
   --soluk: #8a909e;
-  --satis-zemin: rgba(245, 158, 11, 0.12);
-  --satir-hover: #151822;
+  --satis-zemin: rgba(245, 158, 11, 0.14);
+  --satir-hover: #181d2a;
 
-  --altin: #f59e0b;
+  --altin: #eab308;
   --altin-koyu: #fbbf24;
   --altin-acik: rgba(245, 158, 11, 0.14);
-  --altin-dugme: #f59e0b;
-  --altin-dugme-hover: #fbbf24;
-  --altin-dugme-yazi: #090a0f;
+  --altin-dugme: #f6c445;
+  --altin-dugme-hover: #eab308;
+  --altin-dugme-yazi: #141519;
+  --zumrut: #10b981;
+  --zumrut-acik: rgba(16, 185, 129, 0.16);
+  --pastel-mavi: rgba(59, 130, 246, 0.14);
+  --pastel-mor: rgba(139, 92, 246, 0.14);
+  --pastel-yesil: rgba(16, 185, 129, 0.14);
+  --pastel-altin: rgba(245, 158, 11, 0.14);
+  --koyu-kart: #1b2030;
   --mavi: #60a5fa;
   --yesil: #34d399;
   --yesil-acik: rgba(16, 185, 129, 0.14);
@@ -127,14 +142,15 @@
   --dikkat-zemin: rgba(245, 158, 11, 0.14);
   --dikkat-yazi: #fcd34d;
 
-  --alan-zemin: #0d0f16;
-  --alan-cizgi: #282d3e;
-  --alan-cizgi-hover: #3b4259;
-  --alan-odak: #f59e0b;
-  --alan-halka: rgba(245, 158, 11, 0.22);
-  --alan-pasif: #181b24;
+  --alan-zemin: #0f131c;
+  --alan-cizgi: #282f42;
+  --alan-cizgi-hover: #3b445e;
+  --alan-odak: #f6c445;
+  --alan-halka: rgba(246, 196, 69, 0.25);
+  --alan-pasif: #181d2a;
   --alan-yer-tutucu: #5e6470;
-  --golge: 0 1px 2px rgba(0, 0, 0, 0.36);
+  --golge: 0 2px 10px rgba(0, 0, 0, 0.36);
+  --golge-hover: 0 8px 24px rgba(0, 0, 0, 0.48);
   --perde: rgba(4, 6, 12, 0.72);
   --pencere-golge: 0 24px 64px -12px rgba(0, 0, 0, 0.68);
 }

@@ -1,14 +1,17 @@
 /* Ayarlar sayfası ve panelleri (Genel, Kullanıcılar, Yedek, Cihazlar, Gelişmiş).
    Katman: sayfa (arayuz.css). Renk/ölçü yalnız degiskenler.css belirteçleri. */
 
-/* Ayarlar sekme alanı ve bölüm hizalaması (Linear temiz ayar disiplini). */
-.ayar-bolumu { margin-top: 16px; }
-.ayar-bolumu > .panel { margin-bottom: 18px; padding: 20px 22px; }
+/* Ayarlar sekme alanı ve yükseltilmiş beyaz kart panelleri (referans/1.webp & 2.webp). */
+.ayar-bolumu { margin-top: 18px; }
+.ayar-bolumu > .panel, .ayar-gelismis-paneller > .panel {
+  margin-bottom: 18px; padding: 24px; border-radius: 18px;
+  background: var(--kart); border: 1px solid var(--cizgi); box-shadow: var(--golge);
+}
 .ayar-bolumu .panel > p.aciklama, .ayar-bolumu .panel fieldset > p.aciklama { display: none; }
 .ayar-bolumu > .dugmeler.kit-hiza-son { margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--cizgi); }
 
 /* Milyem ve ürün grubu satırları: her satır etiketli alanlar + silme düğmesi. */
-.ayar-satirlari { margin: 4px 0 12px; padding: 0; border: 0; border-radius: 0; background: transparent; overflow: visible; }
+.ayar-satirlari { margin: 4px 0 14px; padding: 0; border: 0; border-radius: 0; background: transparent; overflow: visible; }
 .ayar-satiri { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; align-items: end; gap: 10px 14px; padding: 14px 0; background: transparent; border-bottom: 1px solid var(--cizgi); transition: background-color .14s; }
 .ayar-satiri:last-child { border-bottom: 1px solid var(--cizgi); }
 .ayar-satiri.grup-satiri { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
@@ -17,10 +20,13 @@
 .ayar-satiri > .alan input, .ayar-satiri > .alan select { min-height: 42px; padding: 0 12px; font-size: 14.5px; }
 .ayar-satiri > .alan select { padding-right: 34px; background-position: right 11px center; }
 
-/* Dükkân makası: üç dar sütun, telefonda da sığar. */
-.makas-tablosu { width: 100%; table-layout: fixed; border: 0; border-radius: 0; overflow: hidden; }
-.makas-tablosu th { height: 40px; padding: 8px 14px; font-size: 12px; font-weight: 600; letter-spacing: .02em; background: transparent; }
-.makas-tablosu td { height: 54px; padding: 8px 14px; }
+/* Dükkân makası: üç dar sütun, referans/1.webp yumuşak başlık kuşağı. */
+.makas-tablosu { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; border: 0; border-radius: 0; overflow: hidden; }
+.makas-tablosu th { height: 40px; padding: 8px 14px; border: 0; border-radius: 8px; font-size: 12px; font-weight: 600; letter-spacing: .02em; background: var(--zemin); color: var(--soluk); }
+.makas-tablosu th:first-child { border-radius: 8px 0 0 8px; }
+.makas-tablosu th:nth-child(2) { border-radius: 0; }
+.makas-tablosu th:last-child { border-radius: 0 8px 8px 0; }
+.makas-tablosu td { height: 54px; padding: 8px 14px; border-bottom: 1px solid var(--cizgi); }
 .makas-tablosu th:nth-child(n + 2), .makas-tablosu td:nth-child(n + 2) { width: 160px; text-align: right; }
 .makas-tablosu td:first-child { font-weight: 600; font-size: 14.5px; color: var(--yazi); }
 .makas-tablosu td input { width: 100%; min-width: 72px; min-height: 42px; padding: 0 10px; font-size: 14.5px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -36,14 +42,14 @@
 .usb-okuyucu-testi form, .usb-okuyucu-testi label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
 
 @media (max-width: 960px) {
-  .ayar-bolumu > .panel { padding: 16px; }
+  .ayar-bolumu > .panel, .ayar-gelismis-paneller > .panel { padding: 18px; }
   .ayar-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 10px 12px; padding: 14px 0; }
   .ayar-satiri > .simge-islem { grid-column: 3; grid-row: 1; }
   .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 10px 12px; padding: 14px 0; }
   .makas-tablosu th:nth-child(n + 2), .makas-tablosu td:nth-child(n + 2) { width: 132px; }
 }
 @media (max-width: 600px) {
-  .ayar-bolumu > .panel { padding: 14px; }
+  .ayar-bolumu > .panel, .ayar-gelismis-paneller > .panel { padding: 16px; }
   .ayar-satiri, .ayar-satiri.grup-satiri { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 14px 0; }
   .ayar-satiri > .alan input, .ayar-satiri > .alan select { min-height: 42px; font-size: 14.5px; font-variant-numeric: tabular-nums; }
   .ayar-satiri > .simge-islem { grid-column: 1 / -1; grid-row: auto; justify-self: end; min-width: 40px; min-height: 40px; }

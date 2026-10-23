@@ -1,8 +1,8 @@
 ---
 baslik: Arayüz Kiti ve Esnaf Odaklı Sadeleştirme
 kategori: Arayüz
-durum: Tamamlandı — Bütüncül Linear × Qonto Tasarım Sistemi, Komut Paleti (Ctrl+K), Birleşik Finansal Şeritler ve Son Hareketler (21 Ekim 2026)
-guncelleme: 2026-10-21
+durum: Tamamlandı — Referans Görseller Tabanlı UI/UX Tasarım Sistemi (bitepoint × Coinview × Expinova × MetricFlow), Fiş Kartları Izgarası, Pastel Varlık Kartları ve Yüzen Satırlı Tablolar (23 Ekim 2026)
+guncelleme: 2026-10-23
 etiketler:
   - arayuz
   - kit
@@ -33,23 +33,24 @@ Kullanıcı 18 Ekim 2026'da projeyi "derli toplu değil, minik yamalarla dolu, T
 | `Pencere` | Yerel `<dialog>`; Escape yalnız kapatır (girdiler korunur), `kilitli`, 600 altında tam ekran |
 | `Kume`, `Uyari` | Sınırsız fieldset, uyarı kutusu |
 
-## CSS ve Native Mobil Uygulama Mimarisi (Linear + Qonto)
-- **Qonto (Açık Tema, varsayılan — `Cash compass` & Optik Kontrast):** Sıcak taş sol menü (`--yan-zemin: #e6e6e0`, `--yan-yazi: #111215`), topraklanmış sıcak taş çalışma zemini (`--zemin: #f2f2ee`), yalnız özet şeritleri ve girdilerde saf beyaz (`--kart: #ffffff`, `--alan-cizgi: #c6c7be`), tablo başlıklarında hafif taş kuşak (`rgba(17, 18, 21, 0.035)`) ve yüksek kontrastlı karbon tipografi (`--yazi: #111215`, `--soluk: #52555e`).
-- **Tam Genişlikte Kayan Kur Bandı (`App.tsx`, `KurSeridi.tsx`, `BingolPiyasasi.tsx`, `cerceve.css`) ve Ayarlar'da Tema Seçimi (`Ayarlar.tsx`):** Kayan kur şeridi (`.kur-seridi`) sol menünün ve tüm uygulamanın en üstünde (`.uygulama-kabugu` içinde tam genişlikte, `"CANLI PİYASA"` etiketi olmadan) kesintisiz akar. Üst çubuk ve sol menüdeki tema değiştirme ikonu kaldırılıp **Ayarlar → Genel → Dükkân** bölümüne **Görünüm teması (`Açık tema (Qonto)` / `Koyu tema (Linear)`)** olarak taşındı.
-- **Kutusuz Sekmeler ve Kutusuz Kurlar / Muhasebe:** Sol menüdeki `Mağaza / Muhasebe` geçişi (`.calisma-secimi`), tüm sayfa içi sekmeler (`Tekil ürünler / Ziynet`, `Tahsilat / Hesap ekstresi`, `Tümü / Altın / Döviz`) kutusuz alt-çizgili (`2px solid`) sekmelere dönüştürüldü. `Kurlar` ekranı kutusuz açık finans panosu haline getirildi; `"Kurları düzenle"`, `"Excel / CSV aktarımı"` ve `"0 ürün kuyrukta"` fazlalıkları kaldırıldı; Muhasebe ekranlarındaki tüm iç içe tablo/panel kutuları (`.muhasebe-sayfasi .panel`, `.cari-sayfasi .panel`) düzleştirildi.
-- **Kırılımlar:** Yalnız `max-width: 600 / 960 / 1280`. Renk/ölçü tek kaynağı `degiskenler.css`.
-
-## Tek ve Sade Alt Bar Navigasyonu (Ekstra Menü Çubukları Kaldırıldı)
-- **Tek Gezinme Çubuğu (`nav.mobil-alt-bar`):** Kullanıcı deneyimini sadeleştirmek için hem masaüstünde hem mobilde sol menü, üst menü çubuğu ve açılır "Menü" çekmecesi tamamen kaldırıldı; yalnızca ekranın altında sabit **5 ana sekme** vardır: **Tezgâh · Ürünler · Kurlar · Muhasebe · Ayarlar**.
-- **Muhasebe Seçenekleri Doğrudan Muhasebe Ekranında (`Muhasebe.tsx`):** Alt barda **Muhasebe** sekmesine basıldığında tüm muhasebe seçenekleri (**Kasa ve gün sonu, Cari defter, Fişler/iade/değişim, Mal alışı, Kasa ve banka hesapları, İşletme gelir/giderleri, Raporlar, Kart tahsilatları (POS), Dönem kapanışı, Stok sayımı**) ekstra bir menü açmaya gerek kalmadan doğrudan ekranda listelenir; alt ekranların sağ üstünde **`Muhasebe özeti`** dönüş bağlantısı yer alır.
-- **Ürünler Ekranı Hızlı Geçişleri (`Urunler.tsx`):** Alt barda **Ürünler** sekmesine basıldığında sağ üstte **`Barkod ve etiket`** ve **`+ Ürün ekle`** geçişleri doğrudan yer alır.
-
-## Muhasebe Ekranlarında Sıfır Kaydırma (Above-the-Fold Action)
-- **Gereksiz kutular ve uzun açıklamalar kaldırıldı:** Form üstündeki çok satırlı açıklama paragrafları kaldırıldı veya alt işlem satırına tek satır olarak indi; filtre şeritleri (`AracSeridi duz`) kutusuzlaştırıldı.
-- **Linear Hızlı Geçiş & Komut Paleti (`Ctrl+K` / `⌘K`, `App.tsx`, `cerceve.css`):** Sol menüde marka başlığının hemen altında `Hızlı geçiş · Ctrl K` tetikleyicisi ve klavye oklarıyla tüm ekranlara veya tema değişimine anında geçiş sağlayan modal komut paleti.
-- **Muhasebe Genel Görünümü (`Muhasebe.tsx`, `muhasebe.css`):** Üstte 4 ayrı kutu yerine `1px` iç ayırıcılı **tek birleşik Qonto finansal bakiye şeridi** (`.muhasebe-ozet-grid`), ortada 3 hızlı işlem kartı, altta ise sol sütunda canlı **Son hareketler** listesi (`/fisler?limit=6&sayfa=1`) ve sağ sütunda **Linear modül dizini** (`.muhasebe-alt-izgara`).
-- **Tezgâh, Envanter ve Mal Alışı (`Tezgah.tsx`, `Urunler.tsx`, `MalAlisi.tsx`):** Tezgâhta `Barkod / Enter` klavye ipuçlu tarayıcı çubuğu ve rafine ödeme penceresi; Ürün listesinde `52px` yoğunluklu Linear veri tablosu ve `36px` kompakt görseller; Mal alışı ve Sayım özetlerinde koyu kutu yerine ferah şampanya/taş Qonto özet kartı.
-- **Kasa (`Kasa.tsx`), Cariler (`Cariler.tsx`), Gelir/Gider (`GiderPaneli.tsx`), Hesaplar (`ParaHesapPaneli.tsx`):** Cariler'de Linear master-detail kişi dizini ve birleşik tahsis önizleme şeridi; Kasa ve Raporlar'da birleşik finansal özet şeritleri; mobilde sıfır kaydırmayla ilk ekranda birincil işlem butonları.
+## Referans Görseller Tabanlı Tasarım Sistemi (`bitepoint` × `Coinview` × `Expinova` × `MetricFlow` — 23 Ekim 2026)
+- **Renk ve Yüzey Hiyerarşisi (`degiskenler.css`):**
+  - Ana çalışma zemini sıcak taş/adaçayı kırık beyazı (`--zemin: #f3f4ef`), kartlar ve sol menü saf beyaz (`--kart: #ffffff`, `--yan-zemin: #ffffff`), birincil aksiyonlar ve aktif menü hapı `bitepoint` sıcak altın sarısı (`--altin-dugme: #f6c445`, `--altin-dugme-yazi: #141519`), ikincil vurgu koyu zümrüt (`--zumrut: #145346`, `--zumrut-acik: #e6f4f1`).
+  - `Coinview` (`örn.jpg`) pastel varlık kartı tokenları: `--pastel-mavi: #eaf2ff`, `--pastel-mor: #efeaff`, `--pastel-yesil: #e6f6ec`, `--pastel-altin: #fef6dc` ve koyu antrasit vurgu yüzeyi `--koyu-kart: #16181f`.
+- **Masaüstü Sol Kenar Çubuğu + Mobil Alt Bar (`App.tsx`, `cerceve.css`, `ortak.tsx`):**
+  - Masaüstünde (`>960px`) `252px` genişliğinde saf beyaz sol kenar çubuğu (`nav.yan#ana-menu`), üstte altın rozetli marka kutusu, `Hızlı geçiş · Ctrl K` komut tetikleyicisi, 2 haplı `Mağaza / Muhasebe` çalışma alanı seçicisi, altın sarısı aktif sayfa hapı (`#f6c445`) ve en altta kullanıcı profil/durum kartı (`yan-alt`).
+  - Mobil ve tablette (`≤960px`) üst çubuk (`.ust-cubuk`), açılır menü çekmecesi ve sabit 5 sekmeli alt gezinme çubuğu (`nav.mobil-alt-bar`: `Tezgâh · Ürünler · Kurlar · Muhasebe · Ayarlar`).
+  - Sayfa başlıklarında (`Baslik`) sağ üstte Türkçe biçimlendirilmiş güncel tarih rozeti (`.baslik-tarih`).
+- **Fişler Ekranı — `bitepoint` (`örnekfiş.jpg`) Fiş Kartları Izgarası + `MetricFlow` (`2.webp`) Tablosu (`Fisler.tsx`, `fisler.css`, `fis.css`):**
+  - Üstte koyu zümrüt aktif haplı tür filtre şeridi (`.fis-durum-haplari`: `Tümü`, `Satış`, `Cari & Tahsilat`, `Mal Alışı & Kasa`, `İade & İptal`).
+  - Ortada 3 sütunlu **Fiş Kartları Izgarası** (`.fis-kart-izgarasi` / `article.fis-siparis-karti`): `44×44px` zümrüt/altın kod rozeti, müşteri/cari adı ve `#no / tür` alt başlığı, pastel durum hapı (`✓ Tamamlandı`, `◷ Kalanlı`, `↺ İptal`), tarih/saat satırı, kalem dökümü, kalın toplam satırı ve `Detayları Gör` + `Fişi Yazdır` çift aksiyon düğmesi.
+  - Altta `table.fis-tablosu` içinde yüzen beyaz satır kartları ve renkli `.simge-islem` eylem düğmeleri.
+- **Muhasebe, Kasa, Raporlar, Hesaplar ve Kurlar — `Coinview` (`örn.jpg`) Pastel Varlık Kartları (`Muhasebe.tsx`, `Kasa.tsx`, `Raporlar.tsx`, `ParaHesapPaneli.tsx`, `Kurlar.tsx`, `muhasebe.css`, `kurlar.css`, `piyasa.css`):**
+  - `.muhasebe-ozet-grid`, `.hesap-kartlari`, `.raporlar-sayfasi .kartlar`, `.bakiye-kartlari` ve `.kur-durum-bandi` 18px yuvarlatılmış pastel kartlardan ve içlerindeki `40×40px` saf beyaz simge kutularından oluşur.
+  - `Son hareketler` (`.muhasebe-hareket-satiri`) ve `Kurlar` (`.kur-piyasa-tablosu`) satırlarında `40×40px` koyu antrasit (`#16181f`) kare rozetler yer alır.
+- **Tezgâh, Ürünler, Cariler, Mal Alışı, Sayım ve Ayarlar (`Tezgah.tsx`, `Urunler.tsx`, `Cariler.tsx`, `tezgah.css`, `urunler.css`, `cariler.css`, `malalisi.css`, `ayarlar.css`):**
+  - Tüm ana veri tabloları `Expinova` (`1.webp`) yüzen beyaz kart satırları (`border-collapse: separate; border-spacing: 0 8px;`) ve yumuşak taş başlık kuşağı kullanır.
+  - Tezgâh alt ödeme şeridi (`.satis-alt-serit`) `Coinview` koyu antrasit vurgu barı (`#16181f` zemin, beyaz toplam, altın sarısı `#f6c445` `Ödemeye geç` butonu), ödeme penceresi hızlı tahsilat seçenekleri ise pastel kartlar (`Nakit` yeşil, `Kart` mor, `Havale` mavi) olarak tasarlandı.
 
 ## Doğrulama
-- 21 Ekim 2026: 4 paralel alt ajan (`DesignSystemAndShell`, `OverviewAndAccounting`, `PosAndInventory`, `RatesAndSettings`) ile tamamlandı; `npm run typecheck`, **78 dosya / 532 test** (`npm test`), `npm run build`, `npm run mobil:build` ve gerçek Chromium (`1440×900` masaüstü + `390×844` mobil, Qonto Açık + Linear Koyu tema) görsel kontrolü başarılı.
+- 23 Ekim 2026: 4 paralel alt ajan (`CoreTokensAndShell`, `ReceiptsAndOverview`, `PosAndInventory`, `CarilerRatesAndSettings`) ile tamamlandı; `npm run typecheck`, **78 dosya / 532 test** (`npm test`), `npm run build`, `npm run mobil:build` ve gerçek Chromium (`1440×900` masaüstü + `390×844` mobil) görsel kontrolü başarılı.

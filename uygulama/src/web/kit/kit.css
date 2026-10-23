@@ -10,10 +10,10 @@
 .kit-radyolar > .onay { min-height: 40px; }
 .kit-radyolar-dikey { flex-direction: column; align-items: stretch; gap: 4px; }
 .kit-radyolar.buyuk-secenek { gap: 10px; margin-bottom: 14px; }
-.kit-radyolar.buyuk-secenek > .onay { flex: 1 1 190px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--cizgi); border-radius: 6px; background: var(--kart); font-weight: 500; }
+.kit-radyolar.buyuk-secenek > .onay { flex: 1 1 190px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--kart); font-weight: 550; }
 .kit-radyolar.buyuk-secenek > .onay > input { margin-top: 2px; }
 .kit-radyolar.buyuk-secenek > .onay > span { min-width: 0; }
-.kit-radyolar.buyuk-secenek > .onay:has(> input:checked) { border-color: var(--mavi); background: var(--satis-zemin); color: var(--altin-koyu); }
+.kit-radyolar.buyuk-secenek > .onay:has(> input:checked) { border-color: var(--altin); background: var(--pastel-altin); color: var(--yazi); }
 .kit-radyolar.buyuk-secenek small { margin: 4px 0 0; font-size: 12px; font-weight: 400; }
 /* Dugme: yükleniyor durumu ve düğme sırası hizası */
 .kit-yukleniyor { position: relative; display: inline-flex; align-items: center; gap: 8px; }
@@ -58,7 +58,7 @@
 }
 .kit-sekme-listesi > button.aktif {
   background: transparent; color: var(--yazi); font-weight: 700;
-  border-bottom-color: var(--yazi); box-shadow: none;
+  border-bottom-color: var(--zumrut); box-shadow: none;
 }
 .kit-sekme-sag { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 /* Uyari türleri (.uyari varsayılanı hata kırmızısıdır) */
@@ -69,7 +69,7 @@
 .kit-uyari-basari { border-left-color: var(--yesil); background: var(--yesil-acik); color: var(--yesil); }
 
 /* Pencere: Tezgâh ödeme penceresiyle aynı aile */
-.kit-pencere { width: calc(100% - 48px); max-height: 88dvh; padding: 0; overflow: hidden; border: 1px solid var(--cizgi); border-radius: 12px; background: var(--kart); color: var(--yazi); box-shadow: var(--pencere-golge); }
+.kit-pencere { width: calc(100% - 48px); max-height: 88dvh; padding: 0; overflow: hidden; border: 1px solid var(--cizgi); border-radius: var(--yaricap); background: var(--kart); color: var(--yazi); box-shadow: var(--pencere-golge); }
 .kit-pencere-dar { max-width: 480px; }
 .kit-pencere-orta { max-width: 720px; }
 .kit-pencere-genis { max-width: 960px; }

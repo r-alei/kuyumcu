@@ -37,19 +37,19 @@ export function Raporlar() {
 
       <div className="kartlar">
         <Kart
-          simge={<RenkliSimge ad="raporlar" />}
+          simge={<RenkliSimge ad="raporlar" ton="mavi" />}
           etiket="Has raporu (toplam değer)"
           deger={v.hasRaporu ? hasYaz(v.hasRaporu) : '—'}
           alt={v.eksikKur ? 'Bazı kurlar eksik veya eski; para kalemleri has’a çevrilemedi.' : 'Para kalemleri güncel kurla has’a çevrildi'}
           vurgu
         />
         <Kart
-          simge={<RenkliSimge ad="kurlar" ton="mavi" />}
+          simge={<RenkliSimge ad="kurlar" ton="yesil" />}
           etiket="Altın pozisyonu"
           deger={<span className={pozisyon < 0 ? 'kirmizi-yazi' : ''}>{hasYaz(v.altinPozisyonu)}</span>}
           alt={pozisyon < 0 ? 'Açık pozisyon: altın fiyatı yükselirse zarar edersiniz.' : 'Elinizdeki altın, altın borçlarınızı karşılıyor.'}
         />
-        <Kart simge={<RenkliSimge ad="urunler" ton="mor" />} etiket="Stoktaki altın" deger={hasYaz(v.stok.toplamHas)} alt={`${v.stok.tekilAdet} tekil parça`} />
+        <Kart simge={<RenkliSimge ad="urunler" ton="altin" />} etiket="Stoktaki altın" deger={hasYaz(v.stok.toplamHas)} alt={`${v.stok.tekilAdet} tekil parça`} />
       </div>
 
       <div className="iki-kolon">

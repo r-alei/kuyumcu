@@ -1,7 +1,7 @@
 ---
 baslik: Kuyumcu Yönetim — Merkez Beyin Haritası
-durum: Linear × Qonto tam ürün tasarımı, Ctrl+K komut paleti, üretim paketleri (.exe + .apk + /ios) tamam — 78 dosya / 532 test (21 Ekim 2026)
-guncelleme: 2026-10-21
+durum: Referans Görseller Tabanlı Kapsamlı UI/UX Tasarım Sistemi (bitepoint × Coinview × Expinova × MetricFlow), üretim paketleri (.exe + .apk + /ios) tamam — 78 dosya / 532 test (23 Ekim 2026)
+guncelleme: 2026-10-23
 etiketler:
   - merkez
   - mimari
@@ -12,12 +12,12 @@ etiketler:
 
 Bu Obsidian kasası (`uygulama/beyin/`), projenin **nasıl çalıştığını**, **bir şeyi değiştirdiğinde nerenin etkileneceğini**, **güvenlik/sorun giderme noktalarını**, **farklı şehirlere farklı kur yansıtma mimarisini** ve **cihazlara kurulum adımlarını** tek bakışta görebilmen için yaşayan ikinci beynindir.
 
-> [!success] Güncel Durum Özeti (20 Ekim 2026)
+> [!success] Güncel Durum Özeti (23 Ekim 2026)
+> - **Referans Görseller Tabanlı Kapsamlı UI/UX Tasarım Sistemi (`referans/` — 23 Ekim 2026):** `örnekfiş.jpg` (`bitepoint`), `örn.jpg` (`Coinview`), `1.webp` (`Expinova`) ve `2.webp` (`MetricFlow`) referanslarına göre tüm ekranlar 4 paralel alt ajanla yenilendi: sıcak taş zemin (`#f3f4ef`), masaüstünde saf beyaz sol kenar çubuğu (`nav.yan`) ve altın sarısı aktif menü hapı (`#f6c445`), Fişler ekranında 3 sütunlu `bitepoint` **Fiş Kartları Izgarası** (`.fis-siparis-karti`) + tür filtre hapları, Muhasebe/Kasa/Raporlar/Cariler/Kurlar ekranlarında `Coinview` **Pastel Tonlu Varlık Kartları** (`#eaf2ff`, `#efeaff`, `#e6f6ec`, `#fef6dc` + `40×40px` beyaz simge kutuları), Tezgâh'ta koyu antrasit (`#16181f`) alt ödeme barı + pastel hızlı tahsilat kartları ve tüm listelerde `Expinova` yüzen beyaz kart satırları → [[08-Arayuz-Kiti-ve-Sadelestirme]].
 > - **Üretim Temizliği & Paketleme (`.exe` + `.apk`):** Klasördeki eski prototip (`prototip/`), geçici üretim (`output/`, `.claude/`) ve 58 tarihsel belge temizlendi; yalnız yaşayan belgeler (`28`, `58`, `api-yol-haritasi.json`) ve Obsidian Beyin (`uygulama/beyin/`) korundu.
 > - **Masaüstü (`.exe`) & Otomatik Güncelleme:** `electron` (Node 24.22 + `node:sqlite`), `electron-updater`, `esbuild` ve `electron-builder` bağlandı (`npm run masaustu:paket`). Açılışta GitHub Releases (`r-alei/kuyumcu`) kontrolü yapan, indirme öncesi otomatik SQLite yedeği alan ve üstte **"Yeni güncelleme var, indirilsin mi?"** (`GuncellemeCubugu.tsx`) çubuğu çıkaran akış devreye alındı → [[04-Otomatik-Guncelleme-ve-Surum-Mimarisi]].
->   - **Mobil (`.apk` & iPhone `/ios`):** Android SDK 36 + Gradle 8.14.3 ile `teslimler/mobil/Kuyumcu-Yonetim-0.2.3.apk` üretildi; iPhone (iOS) için özel `https://kuyumcu-j7t6.onrender.com/ios` tam ekran (`standalone`) uygulama kapısı açıldı (ana adres `/` yine `403` ile kapalı). Her `git push` sonrasında `paketOzeti` (`SHA-256`) parmak iziyle hem Android hem iPhone uygulaması uygulama içinden tek tuşla güncellenir (`v0.2.3`, **78 test dosyası / 532 test** başarılı).
-> - **Kur & Arayüz (Bütüncül Linear × Qonto Ürün Tasarımı):** Hafta sonu piyasa kapalı modu (Cmt/Pazar kapanışı 72 saat), her modda elle düzeltme, tek kaynak Bingöl Sarrafiye → [[06-Kur-Sistemi-ve-Piyasa-Kapali-Modu]]. Qonto sıcak alabaster açık tema (`#f7f7f5`) + Linear karbon/obsidyen koyu tema (`#090a0f`, `data-tema="koyu"`), `Ctrl+K` / `⌘K` hızlı geçiş komut paleti, Muhasebe genel görünümde birleşik finansal bakiye şeridi + canlı **Son hareketler** akışı, Linear yoğunluklu ürün/cari/fiş tabloları ve native mobil alt bar / bottom sheet mimarisi → [[08-Arayuz-Kiti-ve-Sadelestirme]].
-> - **Kanıt:** 21 Ekim 2026, Node v24.18.1 — **78 test dosyası / 532 test**, typecheck, web/mobil build ve Chromium masaüstü (`1440×900`) + mobil (`390×844`) açık/koyu tema görsel doğrulaması başarılı. Gerçek telefon, fiziksel yazıcı/okuyucu ve saha denemesi kullanıcı tarafından yapılacak.
+> - **Mobil (`.apk` & iPhone `/ios`):** Android SDK 36 + Gradle 8.14.3 ile `teslimler/mobil/Kuyumcu-Yonetim-0.2.3.apk` üretildi; iPhone (iOS) için özel `https://kuyumcu-j7t6.onrender.com/ios` tam ekran (`standalone`) uygulama kapısı açıldı (ana adres `/` yine `403` ile kapalı). Her `git push` sonrasında `paketOzeti` (`SHA-256`) parmak iziyle hem Android hem iPhone uygulaması uygulama içinden tek tuşla güncellenir (`v0.2.3`, **78 test dosyası / 532 test** başarılı).
+> - **Kanıt:** 23 Ekim 2026, Node v24.18.1 — **78 test dosyası / 532 test**, typecheck, web/mobil build ve Chromium masaüstü (`1440×900`) + mobil (`390×844`) görsel doğrulaması başarılı. Gerçek telefon, fiziksel yazıcı/okuyucu ve saha denemesi kullanıcı tarafından yapılacak.
 ---
 
 ## Temel Düğümler

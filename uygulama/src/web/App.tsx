@@ -223,7 +223,21 @@ function MagazaArayuzu({kullanici,cikis}:{kullanici:Kullanici|null;cikis:()=>Pro
               ))}
             </div>
             {gorunen.some(s => s.id === 'ayarlar') && <div className="menu-ogesi menu-ayarlar"><a href="#/ayarlar" className={etkinSayfa === 'ayarlar' ? 'aktif' : ''} aria-current={etkinSayfa === 'ayarlar' ? 'page' : undefined} onClick={() => setMenuAcik(false)}><span className="menu-simge-kutu"><Simge ad="ayarlar" /></span><span className="menu-metin"><span className="menu-ad">Ayarlar</span><small className="menu-aciklama">Dükkân, milyem ve cihazlar</small></span></a></div>}
-            <div className="yan-alt"><div className="yan-durum-satiri"><span className={`nokta ${baglanti ? 'yesil' : 'kirmizi'}`} />{baglanti ? 'Mağazaya bağlı' : 'Bağlantı kesildi'}</div><small>{kullanici ? `${kullanici.ad} · ${ROLLER[kullanici.rol]}` : 'Yerel çalışma alanı'}</small>{kullanici && <button disabled={satisTaslagi.isleniyor||!!satisTaslagi.taslak.bekleyenSatis} title={satisTaslagi.taslak.bekleyenSatis?'Önce Tezgâh ekranında satış sonucunu kontrol edin.':undefined} onClick={()=>void cikis()}>Oturumu kapat</button>}</div>
+            <div className="yan-alt">
+              <div className="yan-kullanici-satiri">
+                <span className="yan-kullanici-avatar" aria-hidden="true">
+                  {(kullanici?.ad ?? durum?.ayarlar.dukkanAdi ?? 'K').slice(0, 1).toLocaleUpperCase('tr-TR')}
+                </span>
+                <div className="yan-kullanici-bilgi">
+                  <div className="yan-durum-satiri">
+                    <span className={`nokta ${baglanti ? 'yesil' : 'kirmizi'}`} />
+                    {baglanti ? 'Mağazaya bağlı' : 'Bağlantı kesildi'}
+                  </div>
+                  <small>{kullanici ? `${kullanici.ad} · ${ROLLER[kullanici.rol]}` : 'Yerel çalışma alanı'}</small>
+                </div>
+              </div>
+              {kullanici && <button disabled={satisTaslagi.isleniyor||!!satisTaslagi.taslak.bekleyenSatis} title={satisTaslagi.taslak.bekleyenSatis?'Önce Tezgâh ekranında satış sonucunu kontrol edin.':undefined} onClick={()=>void cikis()}>Oturumu kapat</button>}
+            </div>
           </nav>
             <div className="icerik">
               <main className={`sayfa sayfa-${etkinSayfa}`}>

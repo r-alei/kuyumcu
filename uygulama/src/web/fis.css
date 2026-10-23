@@ -14,16 +14,20 @@
   .fis-cikti-penceresi .fis-cikti-hata { flex: 1 1 100%; }
   .fis-cikti-penceresi .fis-cikti-hata .uyari { margin: 0; }
 
-  .fis-kagit { padding: 24px; background: var(--alan-zemin); border: 1px solid var(--cizgi); border-radius: var(--yaricap-alan); font-size: 13px; }
-  .fis-kagit h2 { margin: 0 0 4px; font-size: 20px; }
-  .fis-kagit h3 { margin: 18px 0 8px; font-size: 14px; }
+  .fis-kagit {
+    padding: 24px 26px; background: var(--kart, #ffffff); border: 1px solid var(--cizgi);
+    border-radius: 16px; box-shadow: var(--golge); font-size: 13px;
+  }
+  .fis-kagit h2 { margin: 0 0 4px; font-size: 20px; font-weight: 700; color: var(--yazi); }
+  .fis-kagit h3 { margin: 18px 0 8px; font-size: 13.5px; font-weight: 650; color: var(--yazi); }
   .fis-kagit p { margin: 8px 0; overflow-wrap: anywhere; }
   .fis-kunye { display: flex; justify-content: space-between; gap: 18px; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--cizgi); }
   .fis-kunye p, .fis-bilgi { color: var(--soluk); }
   .fis-kunye-no { text-align: right; }
-  .fis-kunye-no strong { display: block; }
+  .fis-kunye-no strong { display: block; color: var(--zumrut, #145346); font-size: 15px; }
   .fis-kalemler { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 18px 0; }
-  .fis-kalemler th, .fis-kalemler td { text-align: left; vertical-align: top; padding: 9px 5px; border-bottom: 1px solid var(--cizgi); overflow-wrap: anywhere; }
+  .fis-kalemler th, .fis-kalemler td { text-align: left; vertical-align: top; padding: 10px 6px; border-bottom: 1px solid var(--cizgi); overflow-wrap: anywhere; }
+  .fis-kalemler th { color: var(--soluk); font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.03em; }
   .fis-kalemler th:nth-child(1) { width: 44%; }
   .fis-kalemler th:nth-child(2) { width: 12%; }
   .fis-kalemler th:nth-child(3), .fis-kalemler th:nth-child(4) { width: 22%; }
@@ -32,17 +36,22 @@
   .fis-odeme-satiri, .fis-toplam-satiri { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; }
   .fis-odeme-satiri span { overflow-wrap: anywhere; }
   .fis-odeme-satiri strong, .fis-toplam-satiri strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .fis-toplamlar { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--cizgi); }
-  .fis-toplam-satiri:first-child { font-size: 17px; }
-  .fis-iptal { padding: 10px; border: 1px solid var(--kirmizi); color: var(--kirmizi); font-weight: 650; }
+  .fis-toplamlar { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--cizgi); }
+  .fis-toplam-satiri:first-child { font-size: 17px; font-weight: 700; }
+  .fis-iptal { padding: 10px 12px; border: 1px solid #fecaca; border-radius: 10px; background: #fee2e2; color: #dc2626; font-weight: 650; }
   .fis-not { white-space: pre-wrap; }
   .fis-kagit .fis-belge-aciklamasi { border-top: 1px solid var(--cizgi); margin-top: 20px; padding-top: 10px; color: var(--soluk); font-size: 11px; }
 
   .fis-satis-detayi { padding: 0 0 16px; }
-  .fis-ozet-kartlari { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 14px; }
-  .fis-ozet-kartlari span { display: block; color: var(--soluk); font-size: 12px; }
-  .fis-ozet-kartlari strong { display: block; font-size: 18px; margin-top: 5px; font-variant-numeric: tabular-nums; }
-
+  .fis-ozet-kartlari { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .fis-ozet-kartlari > div {
+    padding: 14px 16px; border-radius: 14px; background: var(--pastel-mavi, #eaf2ff);
+    box-shadow: var(--golge);
+  }
+  .fis-ozet-kartlari > div:nth-child(2) { background: var(--pastel-yesil, #e6f6ec); }
+  .fis-ozet-kartlari > div:nth-child(3) { background: var(--pastel-altin, #fef6dc); }
+  .fis-ozet-kartlari span { display: block; color: var(--soluk); font-size: 12px; font-weight: 550; }
+  .fis-ozet-kartlari strong { display: block; font-size: 18px; font-weight: 700; margin-top: 5px; font-variant-numeric: tabular-nums; color: var(--yazi); }
   @media (max-width: 600px) {
     .fis-kagit { padding: 12px; font-size: 12px; }
     .fis-kunye { display: block; }

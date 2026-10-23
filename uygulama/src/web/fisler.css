@@ -5,33 +5,169 @@
 /* Değişim formundaki yeni ürün satırı kendi ızgarasını kullanır. */
 .fisler-sayfasi .degisim-yeni-satir > .alan { margin-bottom: 0; }
 
-/* --- Fiş tablosu (Qonto işlem geçmişi ve durum göstergeleri) ----------------- */
+/* --- Bitepoint durum/tür filtre hapları (.fis-durum-haplari) ----------------- */
+.fis-durum-haplari {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px;
+}
+.fis-durum-hapi {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 36px; padding: 0 16px; border: 1px solid var(--cizgi); border-radius: 10px;
+  background: var(--kart); color: var(--soluk); font-size: 13px; font-weight: 600;
+  box-shadow: var(--golge); cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.fis-durum-hapi:hover {
+  color: var(--yazi); border-color: var(--alan-cizgi-hover, var(--cizgi));
+}
+.fis-durum-hapi.aktif {
+  background: var(--zumrut, #145346); color: #ffffff;
+  border-color: var(--zumrut, #145346);
+  box-shadow: 0 4px 12px rgba(20, 83, 70, 0.22);
+}
+
+/* --- Bitepoint 3 sütunlu fiş / sipariş kartları ızgarası (.fis-kart-izgarasi) - */
+.fis-kart-izgarasi {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-bottom: 22px;
+}
+.fis-siparis-karti {
+  display: flex; flex-direction: column; min-width: 0; padding: 18px 20px;
+  background: var(--kart); border: 1px solid var(--cizgi); border-radius: 16px;
+  box-shadow: var(--golge); transition: transform 0.15s, box-shadow 0.15s;
+}
+.fis-siparis-karti:hover {
+  transform: translateY(-2px); box-shadow: var(--golge-hover, 0 8px 24px rgba(17, 19, 24, 0.08));
+}
+.fis-siparis-karti.soluk { opacity: 0.72; }
+.fis-karti-ust {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: start;
+  gap: 12px; margin-bottom: 12px;
+}
+.fis-karti-kod {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 12px;
+  font-size: 13.5px; font-weight: 700; letter-spacing: 0.02em; flex-shrink: 0;
+}
+.fis-karti-kod.zumrut { background: var(--zumrut, #145346); color: #ffffff; }
+.fis-karti-kod.altin { background: var(--altin-dugme, #f6c445); color: var(--altin-dugme-yazi, #141519); }
+.fis-karti-baslik { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fis-karti-baslik > strong {
+  color: var(--yazi); font-size: 15px; font-weight: 700; line-height: 1.25;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.fis-karti-baslik > small { color: var(--soluk); font-size: 12px; font-weight: 500; }
+.fis-karti-durum {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right;
+}
+.fis-karti-durum-hap {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px;
+  border-radius: 8px; font-size: 11.5px; font-weight: 650; white-space: nowrap;
+}
+.fis-karti-durum-hap.tamam { background: #e6f7ef; color: #0d8a52; }
+.fis-karti-durum-hap.kalanli { background: #fef3c7; color: #b45309; }
+.fis-karti-durum-hap.iptal { background: #fee2e2; color: #dc2626; }
+.fis-karti-durum > small { color: var(--soluk); font-size: 11px; font-weight: 500; white-space: nowrap; }
+.fis-karti-zaman {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--cizgi);
+  color: var(--soluk); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums;
+}
+.fis-karti-kalemler {
+  display: flex; flex-direction: column; gap: 6px; flex: 1;
+  padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--cizgi);
+  font-size: 12.5px; font-variant-numeric: tabular-nums;
+}
+.fis-karti-kalem-baslik {
+  display: grid; grid-template-columns: minmax(0, 1.8fr) 48px minmax(0, 1fr); gap: 8px;
+  color: var(--soluk); font-size: 11px; font-weight: 600;
+}
+.fis-karti-kalem-satir {
+  display: grid; grid-template-columns: minmax(0, 1.8fr) 48px minmax(0, 1fr); gap: 8px;
+  align-items: baseline; color: var(--yazi);
+}
+.fis-karti-kalem-satir > span:first-child {
+  font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.fis-karti-kalem-satir > span:nth-child(2) { color: var(--soluk); font-size: 12px; }
+.fis-karti-kalem-satir > strong { font-weight: 650; color: var(--yazi); }
+.fis-karti-fazla {
+  padding-top: 2px; color: var(--soluk); font-size: 11.5px; font-weight: 600; text-align: center;
+}
+.fis-karti-toplam {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px;
+}
+.fis-karti-toplam > span { color: var(--yazi); font-size: 13px; font-weight: 650; }
+.fis-karti-toplam > strong {
+  color: var(--yazi); font-size: 17px; font-weight: 700;
+  letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+}
+.fis-karti-alt {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: auto;
+}
+.fis-karti-detay-dugme, .fis-karti-yazdir-dugme {
+  min-height: 38px; padding: 0 12px; border: 1px solid transparent; border-radius: 10px;
+  font-size: 13px; font-weight: 650; cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.fis-karti-detay-dugme { background: #eef1ef; color: #141519; }
+.fis-karti-detay-dugme:hover { background: #e2e6e3; }
+.fis-karti-yazdir-dugme {
+  background: var(--altin-dugme, #f6c445); color: var(--altin-dugme-yazi, #141519);
+}
+.fis-karti-yazdir-dugme:hover { background: var(--altin-dugme-hover, #eab308); }
+
+/* --- Fiş tablosu (MetricFlow / Expinova fatura listesi ve pastel haplar) ----- */
 .fisler-sayfasi > .panel { padding: 0; background: transparent; border: 0; box-shadow: none; }
-.fis-tablosu { min-width: 920px; font-size: 14.5px; font-variant-numeric: tabular-nums; }
-.fis-tablosu > tbody > tr.fis-satiri > td { padding: 15px 14px; font-size: 14.5px; }
-.fis-tablosu .fis-no { font-weight: 650; font-variant-numeric: tabular-nums; color: var(--yazi); }
-.fis-tablosu .fis-kisi { font-weight: 550; color: var(--yazi); }
-.fis-tablosu .fis-tutar { font-size: 15px; font-weight: 650; letter-spacing: -0.015em; color: var(--yazi); }
-.fis-tablosu .fis-odeme { font-size: 13.5px; font-variant-numeric: tabular-nums; color: var(--yazi); }
-.fis-tablosu .fis-islemler { width: 140px; }
+.fisler-sayfasi > .panel > .tablo-kaydir {
+  padding: 14px 16px; background: var(--kart); border: 1px solid var(--cizgi);
+  border-radius: 16px; box-shadow: var(--golge);
+}
+.fis-tablosu { min-width: 920px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.fis-tablosu > thead > tr > th {
+  background: #f4f5f8; color: var(--yazi); font-size: 12.5px; font-weight: 650;
+  padding: 12px 14px; border-bottom: 0;
+}
+.fis-tablosu > thead > tr > th:first-child { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
+.fis-tablosu > thead > tr > th:last-child { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+.fis-tablosu > tbody > tr.fis-satiri > td { padding: 14px; font-size: 14px; border-bottom: 1px solid var(--cizgi); }
+.fis-tablosu > tbody > tr.fis-satiri:hover > td { background: var(--satir-hover); }
+.fis-tablosu .fis-no { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--zumrut, #145346); }
+.fis-tablosu .fis-no small { display: block; color: var(--soluk); font-weight: 450; }
+.fis-tablosu .fis-kisi { font-weight: 600; color: var(--yazi); }
+.fis-tablosu .fis-kisi small { display: block; color: var(--soluk); }
+.fis-tablosu .fis-tutar { font-size: 14.5px; font-weight: 700; letter-spacing: -0.015em; color: var(--yazi); }
+.fis-tablosu .fis-odeme { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--yazi); }
+.fis-tablosu .fis-odeme small { display: block; color: var(--soluk); }
+.fis-tablosu .fis-islemler { width: 144px; }
 .fis-tablosu small { font-weight: 400; }
 .fis-tablosu .dugmeler { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.fis-tablosu .fis-islemler .simge-islem {
+  width: 34px; height: 34px; min-height: 34px; border-radius: 8px; border: 0;
+  background: #eff6ff; color: #2563eb;
+}
+.fis-tablosu .fis-islemler .simge-islem:nth-child(2):not(.tehlike) {
+  background: #ecfdf5; color: #059669;
+}
+.fis-tablosu .fis-islemler .simge-islem.tehlike {
+  background: #fef2f2; color: #dc2626;
+}
 .fis-tur {
-  display: inline-flex; align-items: center; gap: 6px; padding: 0;
-  border: 0; border-radius: 0; background: transparent;
-  color: var(--mavi); font-size: 13.5px; font-weight: 600; line-height: 1.35; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+  border: 0; border-radius: 8px; background: var(--pastel-mavi, #eaf2ff);
+  color: var(--mavi); font-size: 12.5px; font-weight: 650; line-height: 1.3; white-space: nowrap;
 }
-.fis-tur .simge-svg { width: 16px; height: 16px; }
-.fis-tur-satis { color: var(--yesil); }
-.fis-tur-malAlis, .fis-tur-kasa, .fis-tur-cari, .fis-tur-cariAcilis { color: var(--altin-koyu); }
-.fis-tur-ters, .fis-tur-iade { color: var(--kirmizi); }
-/* --- Satır ayrıntısı (Açılır Linear/Qonto işlem çekmecesi) -------------------- */
+.fis-tur .simge-svg { width: 15px; height: 15px; }
+.fis-tur-satis { background: #e6f7ef; color: #0d8a52; }
+.fis-tur-malAlis, .fis-tur-kasa, .fis-tur-cari, .fis-tur-cariAcilis {
+  background: var(--pastel-altin, #fef6dc); color: var(--altin-koyu, #a16207);
+}
+.fis-tur-ters, .fis-tur-iade { background: #fee2e2; color: #dc2626; }
+/* --- Satır ayrıntısı (Açılır işlem çekmecesi) -------------------------------- */
 .fis-tablosu tr.detay-satir > td {
-  padding: 16px 20px; border-bottom: 1px solid var(--cizgi);
-  background: rgba(17, 18, 21, 0.02); cursor: default;
+  padding: 18px 20px; border-bottom: 1px solid var(--cizgi);
+  background: var(--zemin, #f3f4ef); cursor: default;
 }
-.fis-tablosu .detay-satir .tablo { background: transparent; font-size: 13.5px; }
-.fis-tablosu .detay-satir .tablo th { padding: 8px 10px; background: transparent; }
+.fis-tablosu .detay-satir .tablo { background: var(--kart); border-radius: 12px; font-size: 13.5px; }
+.fis-tablosu .detay-satir .tablo th { padding: 8px 10px; background: #f4f5f8; }
 .fis-tablosu .detay-satir .tablo td { padding: 10px; background: transparent; }
 .fis-hareketleri { gap: 24px; margin-bottom: 16px; }
 .fis-hareketleri > div {
@@ -58,7 +194,14 @@
 .fis-ek-formu .kume + .kume, .fis-ek-formu .kume .kume { margin-top: 16px; }
 .degisim-yeni-satir { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; align-items: end; gap: 12px 16px; margin-bottom: 12px; }
 .degisim-farki { margin-top: 12px; border-top: 1px solid var(--cizgi); }
+@media (max-width: 1280px) {
+  .fis-kart-izgarasi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 960px) {
+  .fis-kart-izgarasi { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+}
 @media (max-width: 600px) {
+  .fis-kart-izgarasi { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .fisler-sayfasi .liste-arac-cubugu {
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 8px; margin-bottom: 10px;
   }
@@ -66,7 +209,7 @@
   /* Telefonda fiş satırları 2 sütunlu kompakt kart (temel kurallar kit.css .tablo-kartli'den gelir). */
   .fis-tablosu { min-width: 0; }
   .fis-tablosu > tbody > tr.fis-satiri { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 10px; padding: 10px 4px; }
-  .fis-tablosu > tbody > tr.fis-satiri > td { padding: 0; }
+  .fis-tablosu > tbody > tr.fis-satiri > td { padding: 0; border-bottom: 0; }
   .fis-tablosu > tbody > tr.fis-satiri:hover { background: var(--satir-hover); }
   .fis-tablosu > tbody > tr.fis-satiri > .fis-tur-hucre { text-align: right; }
   .fis-tablosu > tbody > tr.fis-satiri > .fis-kisi { grid-column: 1 / -1; }

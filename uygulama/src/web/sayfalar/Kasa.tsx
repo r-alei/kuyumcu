@@ -127,14 +127,14 @@ export function Kasa() {
 
       {g && (
         <div className="muhasebe-ozet-grid">
-          <section className="muhasebe-ozet-karti altin">
-            <RenkliSimge ad="kasa" />
+          <section className="muhasebe-ozet-karti">
+            <RenkliSimge ad="kasa" ton="mavi" />
             <span>Kasa bakiyesi · {tarih}</span>
             <strong>{tlYaz(g.tarihSonuKasa.TRY ?? '0')}</strong>
             <Dovizler bakiye={g.tarihSonuKasa} />
           </section>
           <section className="muhasebe-ozet-karti">
-            <RenkliSimge ad="banka" ton="mavi" />
+            <RenkliSimge ad="banka" ton="mor" />
             <span>Banka bakiyesi · {tarih}</span>
             <strong>{tlYaz(g.tarihSonuBanka.TRY ?? '0')}</strong>
             <Dovizler bakiye={g.tarihSonuBanka} />
@@ -145,8 +145,8 @@ export function Kasa() {
             <strong>{tlYaz(g.satisToplam)}</strong>
             <small>Brüt {tlYaz(g.brutSatisToplam)} · İptal {tlYaz(g.iptalSatisToplam)} · İade {tlYaz(g.iadeSatisToplam)}</small>
           </section>
-          <section className="muhasebe-ozet-karti">
-            <RenkliSimge ad="fisler" ton="mor" />
+          <section className="muhasebe-ozet-karti altin">
+            <RenkliSimge ad="fisler" ton="altin" />
             <span>Kaydedilen işlemler</span>
             <strong>{g.fisAdedi} fiş</strong>
             <a href="#/fisler">İşlem geçmişine git →</a>
