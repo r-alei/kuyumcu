@@ -47,7 +47,7 @@ form > button.birincil, form > .dugmeler { margin-top: 8px; }
 .liste-satir:last-child { border-bottom: 0; }
 .liste-satir strong { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* --- Filtre / araç şeridi (AracSeridi): Beyaz yuvarlatılmış kart araç çubuğu -- */
-.liste-arac-cubugu { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 14px; margin: 0 0 18px; padding: 14px 18px; background: var(--kart); border: 1px solid var(--cizgi); border-radius: 16px; box-shadow: var(--golge); }
+.liste-arac-cubugu { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 14px; margin: 0 0 16px; padding: 0 0 14px; background: transparent; border: 0; border-bottom: 1px solid var(--cizgi); border-radius: 0; box-shadow: none; }
 .liste-arac-cubugu > label, .liste-arac-cubugu > .alan { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
 .liste-arac-cubugu > label { color: #3f424a; font-size: 13px; font-weight: 600; text-transform: none; letter-spacing: 0; }
 :root[data-tema='koyu'] .liste-arac-cubugu > label { color: var(--yazi); }
