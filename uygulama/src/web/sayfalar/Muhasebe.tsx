@@ -68,10 +68,15 @@ export function Muhasebe() {
       <div className="muhasebe-hizli-islemler">{oncelik.map((id, i) => { const s = MUHASEBE_MENU.find(s => s.id === id)!; return <a key={s.id} href={`#/${s.id}`} className={i === 0 ? 'koyu-vurgu-kart' : undefined}><SayfaGorseli sayfa={s.id} className="muhasebe-bolum-gorseli" /><div><strong>{s.ad}</strong><p>{s.id === 'cariler' ? 'Kişiyi seçin, tahsilatı borcuna dağıtın ve kalanını görün.' : s.id === 'kasa' ? 'Hesap hareketlerini inceleyin, ana kasayı sayın.' : 'Kaydedilmiş satışları ve diğer işlemleri bulun.'}</p></div><Simge ad="ok" /></a>; })}</div>
       <div className="muhasebe-alt-izgara">
         <Yuzey className="muhasebe-moduller-paneli muhasebe-moduller-kutu" baslik={<span className="simgeli-baslik"><RenkliSimge ad="ayarlar" />Muhasebe seçenekleri</span>}>
-          <div className="muhasebe-liste muhasebe-moduller">{MUHASEBE_MENU.filter(s => !oncelik.includes(s.id)).map(s => <a key={s.id} href={`#/${s.id}`}>
-            <SayfaGorseli sayfa={s.id} className="muhasebe-bolum-gorseli" /><div><strong>{s.ad}</strong><p>{s.aciklama}</p></div><Simge ad="ok" />
-          </a>)}
-          <a href="#/sayim"><SayfaGorseli sayfa="sayim" className="muhasebe-bolum-gorseli" /><div><strong>Stok sayımı</strong><p>Fiziksel altın ve ürün sayımını stok defteriyle karşılaştırın.</p></div><Simge ad="ok" /></a>
+          <div className="muhasebe-liste muhasebe-moduller">{MUHASEBE_MENU.filter(s => !oncelik.includes(s.id)).flatMap(s => {
+            const oge = <a key={s.id} href={`#/${s.id}`}>
+              <SayfaGorseli sayfa={s.id} className="muhasebe-bolum-gorseli" /><div><strong>{s.ad}</strong><p>{s.aciklama}</p></div><Simge ad="ok" />
+            </a>;
+            if (s.id === 'raporlar') {
+              return [oge, <a key="sayim" href="#/sayim"><SayfaGorseli sayfa="sayim" className="muhasebe-bolum-gorseli" /><div><strong>Stok sayımı</strong><p>Fiziksel altın ve ürün sayımını stok defteriyle karşılaştırın.</p></div><Simge ad="ok" /></a>];
+            }
+            return [oge];
+          })}
           </div>
         </Yuzey>
         <Yuzey className="muhasebe-son-hareketler" baslik={<span className="simgeli-baslik"><RenkliSimge ad="fisler" ton="mavi" />Son hareketler</span>} sag={<a className="muhasebe-kisa-yol" href="#/fisler">Tüm fişler →</a>}>

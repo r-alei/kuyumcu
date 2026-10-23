@@ -39,6 +39,7 @@ Kullanıcı 18 Ekim 2026'da projeyi "derli toplu değil, minik yamalarla dolu, T
   - `Coinview` (`örn.jpg`) pastel varlık kartı tokenları: `--pastel-mavi: #eaf2ff`, `--pastel-mor: #efeaff`, `--pastel-yesil: #e6f6ec`, `--pastel-altin: #fef6dc` ve koyu antrasit vurgu yüzeyi `--koyu-kart: #16181f`.
 - **Masaüstü Sol Kenar Çubuğu + Mobil Alt Bar (`App.tsx`, `cerceve.css`, `ortak.tsx`):**
   - Masaüstünde (`>960px`) `252px` genişliğinde saf beyaz sol kenar çubuğu (`nav.yan#ana-menu`), üstte altın rozetli marka kutusu, `Hızlı geçiş · Ctrl K` komut tetikleyicisi, 2 haplı `Mağaza / Muhasebe` çalışma alanı seçicisi, altın sarısı aktif sayfa hapı (`#f6c445`) ve en altta kullanıcı profil/durum kartı (`yan-alt`).
+  - **Muhasebe Sıralama Disiplini (`muhasebeMenu.ts`, `App.tsx`, `Muhasebe.tsx`):** Günlük operasyon → banka/POS akışı → gider/rapor → dönem kilidi sırasıyla: `Genel görünüm → Kasa ve gün sonu → Cariler (defter) → Fişler, iade ve değişim → Mal alışı → Kasa ve banka hesapları → Kart tahsilatları (POS) → İşletme gelir / giderleri → Raporlar → Stok sayımı → Dönem kapanışı`.
   - Mobil ve tablette (`≤960px`) üst çubuk (`.ust-cubuk`), açılır menü çekmecesi ve sabit 5 sekmeli alt gezinme çubuğu (`nav.mobil-alt-bar`: `Tezgâh · Ürünler · Kurlar · Muhasebe · Ayarlar`).
   - Sayfa başlıklarında (`Baslik`) sağ üstte Türkçe biçimlendirilmiş güncel tarih rozeti (`.baslik-tarih`).
 - **Fişler Ekranı — `bitepoint` (`örnekfiş.jpg`) Fiş Kartları Izgarası + `MetricFlow` (`2.webp`) Tablosu (`Fisler.tsx`, `fisler.css`, `fis.css`):**
