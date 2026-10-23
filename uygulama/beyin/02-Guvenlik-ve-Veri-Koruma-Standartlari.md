@@ -31,6 +31,7 @@ Merkez: [[00-Merkez-Harita]] | İlgili: [[01-Mimari-ve-Uc-Kutu-Kurali]], [[03-Uy
 | **8. "İnternet kesildi veya aynı tuşa 2 kez basıldı; satış iki kere mi yazılır?"** | `uygulama/src/web/api.ts` & `src/server/magaza.ts` (`tekrarGuvenli`) | Her satış/kayıt isteği `Idempotency-Key` ve `SHA-256` gövde özetiyle gider. Sunucu aynı anahtarı ikinci kez görürse işlemi tekrar yapmaz, ilk işlemin sonucunu döndürür. |
 | **9. "Bilgisayar bozulursa veya güncelleme sırasında hata olursa veriler ne olur?"** | `uygulama/src/server/yedek.ts` & `guncellemeYoneticisi.ts` | Sunucu her saat başı ve her güncelleme öncesinde otomatik SQLite yedeği (`VACUUM INTO`) alır ve kullanıcı klasöründeki `Kuyumcu Yedekleri` dizinine ikinci kopyayı çıkarır. |
 | **10. "Telefon uygulaması (`.apk`) her internette güvenli oturum açıp güncelleniyor mu?"** | `uygulama/src/server/app.ts`, `api.ts` & `MobilGuncellemePlugin.java` | Capacitor mobil istemcileri (`https://localhost`) `X-Kuyumcu-Oturum` başlığıyla oturum korur; uygulama içi güncellemelerde indirilen her dosya `SHA-256` ile doğrulanmadan etkinleştirilmez. |
+| **11. "Uygulamayı ilk kez indiren/yükleyen biri kendi kendine yönetici hesabı açabilir mi?"** | `uygulama/src/server/app.ts` (`/api/oturum/kurulum`) & `KimlikKapisi.tsx` | **Hayır.** Açık ilk kurulum (`POST /api/oturum/kurulum`) `403` ile kilitlidir ve arayüzde hesap açma formu yoktur. Yalnızca senin oluşturduğun tanımlı abonelik hesapları (`kullanici` tablosu) kullanıcı adı ve şifreyle giriş yapabilir. |
 
 ---
 

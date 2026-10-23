@@ -6,7 +6,7 @@ import { createReadStream, existsSync, readdirSync, readFileSync, statSync } fro
 import { join, relative, resolve, sep } from 'node:path';
 import { createHash, X509Certificate } from 'node:crypto';
 import { Kimlik, yetkili } from './kimlik';
-import type { Kullanici } from '../shared/kimlik';
+import type { Kullanici, Rol } from '../shared/kimlik';
 import { IsHatasi } from '../shared/sayi';
 import type { Ayarlar } from '../shared/tipler';
 import { elleKurKaydet, kaynakDurumu, kaynakOku, otomatikKurlariCek } from './kurKaynagi';
@@ -151,19 +151,16 @@ export function uygulamaKur(magaza: Magaza, secenek: { webDizini?: string; gunlu
     return sonuc;
   };
   const cookie = (i: FastifyRequest, v: string, sil = false) => `kuyumcu-oturum=${v}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${sil ? 0 : 8*3600}${istekProtokolu(i)==='https' ? '; Secure' : ''}`;
-  app.get('/api/oturum', async i => ({gerekli:!!secenek.kimlik,kurulum:!!secenek.kimlik&&kimlik.kurulumGerekli(),kullanici:kimlik.oturum(token(i))}));
-  app.post('/api/oturum/kurulum', async (i,r) => {
+  app.get('/api/oturum', async i => ({gerekli:!!secenek.kimlik,kurulum:false,kullanici:kimlik.oturum(token(i))}));
+  app.post('/api/oturum/kurulum', async (_i,r) => {
     if(!secenek.kimlik) throw new IsHatasi('Kimlik doğrulama bu ortamda etkin değil.');
-    const hostname=new URL(i.protocol+'://'+i.headers.host).hostname;
-    if(!yerelLoopbackMi(i.ip)||i.headers['x-forwarded-proto']||i.headers['x-forwarded-for']||!['localhost','127.0.0.1','[::1]'].includes(hostname)) return r.code(403).send({hata:'İlk yönetici kurulumu bu bilgisayardaki localhost adresinden yapılır.'});
-    const oturum=kimlik.kur(i.body as { ad: string; giris: string; parola: string },i.ip);
-    return r.header('Set-Cookie',cookie(i,oturum.token)).header('X-Kuyumcu-Oturum',oturum.token).send(oturum.kullanici);
+    return r.code(403).send({hata:'Açık hesap oluşturma kapalıdır. Yalnızca tanımlı abonelik hesaplarıyla giriş yapılabilir.'});
   });
   app.post('/api/oturum/giris', async (i,r) => {if(!secenek.kimlik)throw new IsHatasi('Kimlik doğrulama etkin değil.'); const g=i.body as { giris: string; parola: string };const oturum=kimlik.giris(g.giris,g.parola,i.ip);return r.header('Set-Cookie',cookie(i,oturum.token)).header('X-Kuyumcu-Oturum',oturum.token).send(oturum.kullanici);});
   app.post('/api/oturum/cikis', async (i,r) => {const istek=i as Istek;kimlik.cikis(token(i),istek.kullanici??null);return r.header('Set-Cookie',cookie(i,'',true)).header('X-Kuyumcu-Oturum','').send({tamam:true});});
   app.get('/api/kullanicilar',async()=>kimlik.liste());
-  app.post('/api/kullanicilar',async i=>yaz(i,()=>kimlik.ekle(i.body as any,(i as any).kullanici)));
-  app.put('/api/kullanicilar/:id',async i=>kimlik.guncelle((i.params as Govde).id,i.body as any,(i as any).kullanici));
+  app.post('/api/kullanicilar',async i=>{const istek:Istek=i;const govde=i.body as { ad: string; giris: string; parola: string; rol: Rol };return yaz(i,()=>kimlik.ekle(govde,istek.kullanici??null));});
+  app.put('/api/kullanicilar/:id',async i=>{const istek:Istek=i;const params=i.params as { id: string };const govde=i.body as { ad: string; rol: Rol; aktif: boolean; parola?: string };const sonuc=kimlik.guncelle(params.id,govde,istek.kullanici!);degisiklikBildir();return sonuc;});
   app.get('/api/denetim',async()=>kimlik.gunluk());
 
   // --- Yerel telefon okuyucu: finansal komut çalıştırmaz ---------------------

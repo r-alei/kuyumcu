@@ -226,33 +226,38 @@ export function MalAlisi() {
           </Yuzey>
         </div>
 
-        <aside className="alis-ozet" aria-label="Alış özeti">
-          <h2>Alış özeti</h2>
-          <p className={`ozet-tedarikci${tedarikci ? '' : ' bos-deger'}`}>{tedarikci?.ad ?? 'Tedarikçi seçilmedi'}</p>
-          <div className="ozet-satir"><span>Kalem</span><strong>{satirlar.length}</strong></div>
-          <div className="ozet-satir"><span>Toplam gram</span><strong>{gramYaz(toplamGram.toString())}</strong></div>
-          <div className="ozet-satir"><span>Mal bedeli</span><strong>{miktarYaz(birim, malToplam.toString())}</strong></div>
-          <div className="ozet-satir"><span>İşçilik</span><strong>{miktarYaz(birim, iscilikToplam.toString())}</strong></div>
-          <div className="ozet-toplam"><span>Alış toplamı</span><strong>{miktarYaz(birim, toplam.toString())}</strong></div>
-          <div className="ozet-satir"><span>Şimdi ödenen</span><strong>{miktarYaz(birim, oku(odeme).toString())}</strong></div>
-          <div className={`ozet-satir${kalanBorc.gt(0) ? ' borc' : ''}`}><span>Tedarikçiye kalan borç</span><strong>{miktarYaz(birim, kalanBorc.toString())}</strong></div>
-          <div className="ozet-satir"><span>Maliyete eklenecek masraf</span><strong>{tlYaz(oku(masrafTL).toString())}</strong></div>
-          {eksikler.length > 0 && <p className="eksikler">{eksikler.join(' · ')}</p>}
-          <Dugme type="submit" tur="birincil" className="kaydet" simge="tik" disabled={mesgul}>{kaydetMetni}</Dugme>
-          <ul className="ozet-notlar">
-            <li>{birim === 'TRY' ? 'TL maliyeti doğrudan kaydedilir.' : 'Maliyet alış anındaki kurla TL’ye çevrilir.'}</li>
-            <li>Kayıt sonrası fiş değiştirilemez; düzeltme iptal ve yeni kayıtla yapılır.</li>
-          </ul>
-        </aside>
-      </div>
-
-      {/* Telefon/tablet: toplam ve kaydet ekranın altında hep görünür (CSS ile yalnız ≤960 px). */}
-      <div className="alis-serit">
-        <div className="alis-serit-ozet">
-          <strong>{miktarYaz(birim, toplam.toString())}</strong>
-          <span>{eksikler.length ? eksikler[0] : `Kalan borç ${miktarYaz(birim, kalanBorc.toString())}`}</span>
-        </div>
-        <Dugme type="submit" tur="birincil" simge="tik" disabled={mesgul} aria-label={kaydetMetni}>{mesgul ? 'Kaydediliyor…' : 'Kaydet'}</Dugme>
+        <footer className="alis-serit" aria-label="Alış özeti ve onay">
+          <div className="alis-serit-bilgiler">
+            <div className="alis-serit-kalem">
+              <span>Tedarikçi · Kalem</span>
+              <strong>{tedarikci?.ad ?? 'Tedarikçi seçilmedi'} · {satirlar.length} kalem ({gramYaz(toplamGram.toString())})</strong>
+            </div>
+            <div className="alis-serit-kalem">
+              <span>Mal bedeli · İşçilik</span>
+              <strong>{miktarYaz(birim, malToplam.toString())} + {miktarYaz(birim, iscilikToplam.toString())}</strong>
+            </div>
+            <div className="alis-serit-kalem">
+              <span>Şimdi ödenen · Kalan borç</span>
+              <strong className={kalanBorc.gt(0) ? 'borc' : undefined}>
+                {miktarYaz(birim, oku(odeme).toString())} · Kalan borç {miktarYaz(birim, kalanBorc.toString())}
+              </strong>
+            </div>
+            {oku(masrafTL).gt(0) && (
+              <div className="alis-serit-kalem">
+                <span>Maliyete eklenecek masraf</span>
+                <strong>{tlYaz(oku(masrafTL).toString())}</strong>
+              </div>
+            )}
+          </div>
+          <div className="alis-serit-sag">
+            <div className="alis-serit-toplam">
+              <span>Alış toplamı</span>
+              <strong>{miktarYaz(birim, toplam.toString())}</strong>
+              {eksikler.length > 0 && <small className="alis-serit-eksik">{eksikler.join(' · ')}</small>}
+            </div>
+            <Dugme type="submit" tur="birincil" className="kaydet" simge="tik" disabled={mesgul}>{kaydetMetni}</Dugme>
+          </div>
+        </footer>
       </div>
     </Kume></form>
   </div>;

@@ -30,8 +30,8 @@ export function KullaniciPaneli() {
       <Kume baslik={f.id ? 'Kullanıcıyı düzenle' : 'Yeni kullanıcı'} pasif={mesgul}>
         <FormIzgarasi sutun={2}>
           <Alan etiket="Ad"><Girdi required maxLength={100} value={f.ad} onChange={e => setF({ ...f, ad: e.target.value })} /></Alan>
-          <Alan etiket="Giriş adı"><Girdi required disabled={!!f.id} minLength={3} maxLength={40} pattern="[a-zA-Z0-9._-]+" value={f.giris} onChange={e => setF({ ...f, giris: e.target.value })} /></Alan>
-          <Alan etiket={f.id ? 'Yeni parola · boşsa korunur' : 'Parola · en az 12 karakter'}><Girdi type="password" autoComplete="new-password" required={!f.id} minLength={12} maxLength={128} value={f.parola} onChange={e => setF({ ...f, parola: e.target.value })} /></Alan>
+          <Alan etiket="Kullanıcı adı"><Girdi required disabled={!!f.id} minLength={3} maxLength={40} pattern="[a-zA-Z0-9._-]+" value={f.giris} onChange={e => setF({ ...f, giris: e.target.value })} /></Alan>
+          <Alan etiket={f.id ? 'Yeni şifre · boşsa korunur' : 'Şifre · en az 12 karakter'}><Girdi type="password" autoComplete="new-password" required={!f.id} minLength={12} maxLength={128} value={f.parola} onChange={e => setF({ ...f, parola: e.target.value })} /></Alan>
           <Alan etiket="Rol"><Secim secenekler={ROL_SECENEKLERI} value={f.rol} onChange={e => setF({ ...f, rol: e.target.value as Rol })} /></Alan>
           {f.id && <Alan etiket="Hesap durumu"><Secim secenekler={DURUM_SECENEKLERI} value={String(f.aktif)} onChange={e => setF({ ...f, aktif: e.target.value === 'true' })} /></Alan>}
         </FormIzgarasi>
