@@ -23,8 +23,8 @@ Uygulamadaki tüm ekranlar `uygulama/src/web/sayfalar/` altındadır ve iki ana 
 | **Tezgâh (Satış)** | `#/tezgah` | `sayfalar/Tezgah.tsx` | Barkod/QR kamera ile hızlı ürün okutma, tek tablo sepet, ayrı pencerede parçalı ödeme, hızlı müşteri borcu ve fiş yazdırma. |
 | **Ürün Ekle** | `#/urunekle` | `sayfalar/Urunler.tsx` | Tekil veya parti ürün tanımlama, ayar/milyem/gram, işçilik ve otomatik barkod üretimi. |
 | **Ürün Listesi** | `#/urunler` | `sayfalar/Urunler.tsx` | Stoktaki ürünleri filtreleme, düzenleme, ölçü düzeltme fişi, Excel/CSV aktarım ve ürün seçildiğinde alttan pop-up barkod yazdırma çubuğu (`.barkod-alt-popup`). |
-| **Barkod & Etiket** | `#/etiketler` | `Etiket.tsx`, `EtiketKuyrugu.tsx` | Code 128 veya QR Kod etiket tasarımı, mm ölçülü önizleme, baskı kuyruğu ve alttan pop-up hızlı yazdırma barı. |
-| **Kurlar** | `#/kurlar` | `sayfalar/Kurlar.tsx` | Canlı altın/döviz alış-satış tablosu, anlık değişim renkleri, geçmiş grafikleri ve elle kur müdahalesi. |
+| **Barkod & Etiket** | `#/etiketler` | `Etiket.tsx`, `EtiketKuyrugu.tsx` | Ortalanmış ürün seçim tablosu ve ürün seçildiğinde alttan pop-up çıkan baskı kuyruğu / Code 128 & QR önizleme / yazdırma tepsisi (`.etiket-hazirlik.barkod-alt-popup`). |
+| **Kurlar** | `#/kurlar` | `sayfalar/Kurlar.tsx` | Sayfa içinde yatay/dikey ortalanmış ve sütunları dengelenmiş canlı altın/döviz alış-satış tablosu, anlık değişim renkleri, geçmiş grafikleri ve elle kur müdahalesi. |
 | **Stok Sayımı** | `#/sayim` | `sayfalar/Sayim.tsx` | Barkod/kamera ile stok sayımı, eksik/fazla karşılaştırması ve sayım onayı. |
 
 ---

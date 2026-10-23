@@ -374,9 +374,9 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
 
       {gorunum !== 'ekle' && <div className={gorunum === 'etiket' ? 'etiket-duzen' : 'urun-liste-duzen'}>
       <Yuzey className={`urun-listesi ${gorunum === 'etiket' ? 'urun-listesi-etiket' : ''}`} etiket="Ürünler">
-        {(gorunum === 'liste' || (tekilListe && secili.size > 0)) && (
+        {gorunum === 'liste' && (
           <div className="urun-ust-cubuk">
-            {gorunum === 'liste' && <Sekmeler etiket="Ürün türü" secenekler={URUN_SEKMELERI} deger={sekme} onChange={setSekme} />}
+            <Sekmeler etiket="Ürün türü" secenekler={URUN_SEKMELERI} deger={sekme} onChange={setSekme} />
             {tekilListe && secili.size > 0 && <div className="liste-ozeti"><Dugme tur="metin" disabled={kuyrukKilitli} onClick={kuyruguTemizle}>Seçimi temizle</Dugme></div>}
           </div>
         )}
@@ -489,24 +489,59 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
         )}
         {liste.length>0&&<nav className="urun-sayfalama" aria-label="Ürün sayfaları"><span>{(etkinSayfa-1)*50+1}–{Math.min(etkinSayfa*50,liste.length)} / {liste.length} · Sayfa {etkinSayfa} / {sayfaAdedi}</span><DugmeGrubu><Dugme disabled={etkinSayfa<=1} onClick={()=>setSayfa(etkinSayfa-1)}>Önceki</Dugme><Dugme disabled={etkinSayfa>=sayfaAdedi} onClick={()=>setSayfa(etkinSayfa+1)}>Sonraki</Dugme></DugmeGrubu></nav>}
       </Yuzey>
-      {gorunum === 'etiket' && <aside className="etiket-hazirlik" aria-labelledby="etiket-kuyrugu-baslik">
-        <h2 id="etiket-kuyrugu-baslik">Baskı kuyruğu</h2>
-        <p>{ayarlar.etiket.genislikMm} × {ayarlar.etiket.yukseklikMm} mm · {kodTuru === 'qr' ? 'QR kod' : 'Code 128'}</p>
-        <Alan etiket="Kod türü"><Secim value={kodTuru} onChange={e => setKodTuru(e.target.value as EtiketKodTuru)} secenekler={[{ deger: 'code128', ad: 'Code 128 barkod' }, { deger: 'qr', ad: 'QR kod' }]} /></Alan>
-        {secili.size>0 && <>
-          <ul className="etiket-kuyruk-satirlari" aria-label="Etiket baskı kuyruğu">{kuyruk.satirlar.map(s=><li className="etiket-kuyruk-satiri" key={s.id}>
-            <span><strong>{s.urun?.ad??'Listede olmayan ürün'}</strong><small className="mono">{s.urun?.barkod??s.id}</small></span>
-            <Alan etiket="Adet"><Girdi sayisal="tam" aria-label={`${s.urun?.ad??s.id} etiket adedi`} value={s.adet} disabled={kuyrukKilitli} onChange={e=>{const adet=e.target.value;setAdetler(a=>({...a,[s.id]:adet}));}} /></Alan>
-            <Dugme tur="simge" simge="sil" className="tehlike" etiket={`${s.urun?.ad??s.id} etiketini kuyruktan çıkar`} disabled={kuyrukKilitli} onClick={()=>kuyruktanCikar(s.id)} />
-          </li>)}</ul>
-          <p className="etiket-kuyruk-toplami" role="status">{secili.size} ürün · {kuyruk.hatalar.length?'Adetleri kontrol edin':`${kuyruk.toplam} etiket`}</p>
-        </>}
-        {etiketHatalari.length>0 && <Uyari>{etiketHatalari.map((h,i)=><p key={i}>{h}</p>)}</Uyari>}
-        {secili.size ? (!etiketHatalari.length && <div className="etiket-onizleme" aria-label="Baskıya gidecek etiketler"><Etiketler urunler={kuyruk.etiketler} genislikMm={ayarlar.etiket.genislikMm} yukseklikMm={ayarlar.etiket.yukseklikMm} dukkan={ayarlar.dukkanAdi} dpi={ayarlar.etiket.dpi??203} kodTuru={kodTuru} /></div>) : <div className="etiket-bos">Listeden ürün seçin.<br />Barkodları burada göreceksiniz.</div>}
-        <Dugme tur="birincil" disabled={!kuyruk.toplam||etiketHatalari.length>0||!!urunler.hata||!urunler.veri||kuyrukKilitli} onClick={()=>void etiketYazdir()}>{baskiHazirlaniyor?'Ürünler kontrol ediliyor…':yazdir?'Baskı hazırlanıyor…':`${kuyruk.toplam} etiketi yazdır`}</Dugme>
-        <small>Tekrar baskı aynı barkodu kullanır. Etiket ölçüsünü <a href="#/ayarlar">Ayarlar</a> ekranından değiştirebilirsiniz.</small>
-        <small>Baskı penceresini kapatmak kuyruğu silmez. Seçim aynı kullanıcı ve sekmede yenilemeden sonra 8 saat korunur; çıkışta temizlenir.</small>
-      </aside>}
+      {gorunum === 'etiket' && (
+        <aside className={`etiket-hazirlik barkod-alt-popup${secili.size > 0 ? ' acik' : ' bos-durum'}`} aria-labelledby="etiket-kuyrugu-baslik">
+          <div className="etiket-popup-ust">
+            <div className="barkod-popup-bilgi">
+              <span className="barkod-popup-rozet">{kuyruk.toplam}</span>
+              <div>
+                <h2 id="etiket-kuyrugu-baslik">Baskı kuyruğu</h2>
+                <p className="etiket-kuyruk-toplami" role="status">
+                  {secili.size} ürün · {kuyruk.hatalar.length ? 'Adetleri kontrol edin' : `${kuyruk.toplam} etiket`} · {ayarlar.etiket.genislikMm} × {ayarlar.etiket.yukseklikMm} mm
+                </p>
+              </div>
+            </div>
+            <div className="etiket-popup-kontroller">
+              <Alan etiket="Kod türü">
+                <Secim value={kodTuru} onChange={e => setKodTuru(e.target.value as EtiketKodTuru)} secenekler={[{ deger: 'code128', ad: 'Code 128 barkod' }, { deger: 'qr', ad: 'QR kod' }]} />
+              </Alan>
+              <Dugme tur="metin" disabled={kuyrukKilitli} onClick={kuyruguTemizle}>Seçimi temizle</Dugme>
+            </div>
+          </div>
+          {etiketHatalari.length > 0 && <Uyari>{etiketHatalari.map((h, i) => <p key={i}>{h}</p>)}</Uyari>}
+          {secili.size > 0 && (
+            <div className="etiket-popup-govde">
+              <ul className="etiket-kuyruk-satirlari" aria-label="Etiket baskı kuyruğu">
+                {kuyruk.satirlar.map(s => (
+                  <li className="etiket-kuyruk-satiri" key={s.id}>
+                    <span>
+                      <strong>{s.urun?.ad ?? 'Listede olmayan ürün'}</strong>
+                      <small className="mono">{s.urun?.barkod ?? s.id}</small>
+                    </span>
+                    <Alan etiket="Adet">
+                      <Girdi sayisal="tam" aria-label={`${s.urun?.ad ?? s.id} etiket adedi`} value={s.adet} disabled={kuyrukKilitli} onChange={e => { const adet = e.target.value; setAdetler(a => ({ ...a, [s.id]: adet })); }} />
+                    </Alan>
+                    <Dugme tur="simge" simge="sil" className="tehlike" etiket={`${s.urun?.ad ?? s.id} etiketini kuyruktan çıkar`} disabled={kuyrukKilitli} onClick={() => kuyruktanCikar(s.id)} />
+                  </li>
+                ))}
+              </ul>
+              {!etiketHatalari.length && (
+                <div className="etiket-onizleme" aria-label="Baskıya gidecek etiketler">
+                  <Etiketler urunler={kuyruk.etiketler} genislikMm={ayarlar.etiket.genislikMm} yukseklikMm={ayarlar.etiket.yukseklikMm} dukkan={ayarlar.dukkanAdi} dpi={ayarlar.etiket.dpi ?? 203} kodTuru={kodTuru} />
+                </div>
+              )}
+            </div>
+          )}
+          <Dugme
+            tur="birincil"
+            simge="barkod"
+            disabled={!kuyruk.toplam || etiketHatalari.length > 0 || !!urunler.hata || !urunler.veri || kuyrukKilitli}
+            onClick={() => void etiketYazdir()}
+          >
+            {baskiHazirlaniyor ? 'Ürünler kontrol ediliyor…' : yazdir ? 'Baskı hazırlanıyor…' : `${kuyruk.toplam} etiketi yazdır`}
+          </Dugme>
+        </aside>
+      )}
       {gorunum === 'liste' && secili.size > 0 && (
         <div className="barkod-alt-popup" role="region" aria-label="Seçili barkod aksiyonu">
           <div className="barkod-popup-bilgi">
@@ -519,28 +554,6 @@ export function Urunler({ gorunum = 'liste' }: { gorunum?: 'ekle' | 'liste' | 'e
           <div className="barkod-popup-dugmeler">
             <Dugme tur="metin" disabled={kuyrukKilitli} onClick={kuyruguTemizle}>Seçimi temizle</Dugme>
             <a className="muhasebe-kisa-yol" href="#/etiketler">Kuyruğu düzenle</a>
-            <Dugme
-              tur="birincil"
-              simge="barkod"
-              disabled={!kuyruk.toplam || etiketHatalari.length > 0 || !!urunler.hata || !urunler.veri || kuyrukKilitli}
-              onClick={() => void etiketYazdir()}
-            >
-              {baskiHazirlaniyor ? 'Kontrol ediliyor…' : yazdir ? 'Hazırlanıyor…' : `${kuyruk.toplam} etiketi yazdır`}
-            </Dugme>
-          </div>
-        </div>
-      )}
-      {gorunum === 'etiket' && secili.size > 0 && (
-        <div className="barkod-alt-popup etiket-mobil-popup" role="region" aria-label="Hızlı etiket yazdırma çubuğu">
-          <div className="barkod-popup-bilgi">
-            <span className="barkod-popup-rozet">{kuyruk.toplam}</span>
-            <div>
-              <strong>{secili.size} ürün · {kuyruk.toplam} etiket</strong>
-              <small>{kodTuru === 'qr' ? 'QR kod' : 'Code 128'} baskıya hazır</small>
-            </div>
-          </div>
-          <div className="barkod-popup-dugmeler">
-            <Dugme tur="metin" disabled={kuyrukKilitli} onClick={kuyruguTemizle}>Temizle</Dugme>
             <Dugme
               tur="birincil"
               simge="barkod"

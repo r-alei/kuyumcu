@@ -1,6 +1,6 @@
 /* Kurlar sayfasındaki Bingöl canlı tablosu. Üst kur bandı cerceve.css içindedir. */
-.sayfa-kurlar:has(.bingol-piyasasi) { max-width: none; padding: 16px 24px 32px; }
-.bingol-piyasasi { container-type: inline-size; }
+.sayfa-kurlar:has(.bingol-piyasasi) { max-width: 1240px; min-height: calc(100dvh - 56px); margin: 0 auto; padding: 24px 28px 32px; display: flex; flex-direction: column; justify-content: center; }
+.bingol-piyasasi { width: 100%; max-width: 1180px; margin: 0 auto; container-type: inline-size; }
 /* Kutusuz, açık finans panosu düzeni. */
 .kur-duzenle-gizli { display: none !important; }
 .bingol-araclar { margin-bottom: 12px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
@@ -47,7 +47,7 @@
 .bingol-duyuru p { margin: 8px 0 0; white-space: pre-line; line-height: 1.5; }
 .bingol-duyuru summary { cursor: pointer; font-size: 12px; font-weight: 650; color: var(--yazi); }
 @media (max-width: 960px) {
-  .sayfa-kurlar:has(.bingol-piyasasi) { padding: 14px 12px 28px; }
+  .sayfa-kurlar:has(.bingol-piyasasi) { min-height: 0; justify-content: flex-start; padding: 14px 12px 28px; }
   .bingol-tek-tablo { padding: 16px; border-radius: 16px; }
 }
 /* Telefon: tek blok (kalem · alış · satış) ve ekrana sığan yazı; sayfa yana taşmaz. */

@@ -1,29 +1,36 @@
-.kurlar-sayfasi { color: var(--yazi); }
+main.sayfa.sayfa-kurlar { display: flex; flex-direction: column; justify-content: center; min-height: calc(100dvh - 64px); }
+.kurlar-sayfasi { width: 100%; max-width: 1060px; margin-inline: auto; color: var(--yazi); }
 .kur-duzenle-gizli { display: none !important; }
 .kur-kaynak-ozeti, .kur-kaynak-detay { display: none; }
-.kur-tablo-kapsayici { padding: 2px; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
-.kur-piyasa-tablosu { border-collapse: separate; border-spacing: 0 8px; width: 100%; min-width: 860px; table-layout: fixed; font-size: 14px; background: transparent; }
-.kur-grafik-sutunu { width: 108px; }
-.kur-fark-sutunu { width: 132px; }
-.kur-fiyat-sutunu { width: 148px; }
-.kur-kaynak-sutunu { width: 204px; }
-.kur-piyasa-tablosu th { height: 42px; padding: 10px 14px; border: 0; background: #f4f5f8; color: var(--soluk); font-size: 12px; font-weight: 600; letter-spacing: .02em; text-align: left; white-space: nowrap; }
-:root[data-tema='koyu'] .kur-piyasa-tablosu th { background: var(--satir-hover); }
-.kur-piyasa-tablosu th:first-child { border-radius: 10px 0 0 10px; }
+.kur-tablo-bolumu {
+  padding: 20px 24px; background: var(--kart); border: 1px solid var(--cizgi);
+  border-radius: 18px; box-shadow: var(--golge);
+}
+.kur-tablo-bolumu > .sekmeler {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.kur-tablo-kapsayici { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
+.kur-piyasa-tablosu { border-collapse: separate; border-spacing: 0 6px; width: 100%; min-width: 780px; table-layout: fixed; font-size: 14px; background: transparent; }
+.kur-grafik-sutunu { width: 112px; }
+.kur-fark-sutunu { width: 148px; }
+.kur-fiyat-sutunu { width: 164px; }
+.kur-kaynak-sutunu { width: 188px; }
+.kur-piyasa-tablosu th { height: 42px; padding: 10px 16px; border: 0; background: var(--zemin); color: var(--soluk); font-size: 12px; font-weight: 600; letter-spacing: .02em; text-align: center; white-space: nowrap; }
+.kur-piyasa-tablosu th:first-child { text-align: left; border-radius: 10px 0 0 10px; }
 .kur-piyasa-tablosu th:last-child { border-radius: 0 10px 10px 0; }
 .kur-piyasa-tablosu td {
-  height: 64px; padding: 14px; border: 0;
-  background: var(--kart); vertical-align: middle; box-shadow: 0 1px 2px rgba(17, 19, 24, 0.025);
+  height: 62px; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--cizgi);
+  background: var(--kart); vertical-align: middle; text-align: center;
   transition: background-color .15s, box-shadow .15s;
 }
-.kur-piyasa-tablosu td:first-child { border-radius: 10px 0 0 10px; }
+.kur-piyasa-tablosu td:first-child { text-align: left; border-radius: 10px 0 0 10px; }
 .kur-piyasa-tablosu td:last-child { border-radius: 0 10px 10px 0; }
 .kur-piyasa-tablosu th button { color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; min-height: 28px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .kur-piyasa-tablosu th button:hover { color: var(--yazi); background: none; }
 .kur-piyasa-tablosu th[aria-sort='ascending'], .kur-piyasa-tablosu th[aria-sort='descending'] { color: var(--yazi); }
-.kur-piyasa-tablosu tbody tr:hover td { background: var(--kart); box-shadow: var(--golge-hover); }
-.kur-piyasa-tablosu .kur-satir-uyari td:first-child { box-shadow: inset 3px 0 #dc2626, var(--golge); }
-.kur-piyasa-tablosu .kur-sayisal { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kur-piyasa-tablosu tbody tr:hover td { background: var(--satir-hover); }
+.kur-piyasa-tablosu .kur-satir-uyari td:first-child { box-shadow: inset 3px 0 #dc2626; }
+.kur-piyasa-tablosu .kur-sayisal { text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .kur-kalem { display: flex; align-items: center; gap: 12px; min-width: 150px; }
 .kur-kalem > div { min-width: 0; }
 .kur-kalem strong { display: block; font-size: 15.5px; font-weight: 650; letter-spacing: -.01em; color: var(--yazi); line-height: 1.3; }
@@ -41,11 +48,11 @@
 .kur-fiyat { color: var(--yazi); font-weight: 650; font-size: 17px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .kur-piyasa-tablosu .kur-satis { background: var(--kart); font-weight: 700; }
 .kur-piyasa-tablosu tbody tr:hover td.kur-satis { background: var(--kart); }
-.kur-piyasa-tablosu input { min-height: 42px; width: 122px; text-align: right; font-size: 14.5px; font-variant-numeric: tabular-nums; padding: 0 10px; }
-.kur-kaynak-hucre { font-size: 12px; min-width: 155px; line-height: 1.35; }
+.kur-piyasa-tablosu input { min-height: 40px; width: 128px; margin-inline: auto; text-align: center; font-size: 14.5px; font-variant-numeric: tabular-nums; padding: 0 10px; }
+.kur-kaynak-hucre { font-size: 12px; min-width: 155px; line-height: 1.35; text-align: center; }
 .kur-tablo-aciklama { display: none; font-size: 11.5px; color: var(--soluk); line-height: 1.55; margin: 12px 0 20px; }
 .kur-duzenleme-notu { display: none; margin: 0 0 14px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--cizgi); border-radius: 0; background: transparent; font-size: 12.5px; color: var(--yazi); }
-.kur-kaynak-satiri { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 10px 0 12px; color: var(--soluk); font-size: 13px; line-height: 1.45; }
+.kur-kaynak-satiri { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; margin: 10px 0 14px; padding: 10px 14px; border-radius: 10px; background: var(--zemin); color: var(--soluk); font-size: 13px; line-height: 1.45; }
 .kur-kaynak-satiri b { color: var(--yazi); font-weight: 650; }
 .kur-kaynak-dikkat { color: var(--dikkat-yazi); font-weight: 600; }
 .kur-durum-etiketi {
@@ -71,8 +78,8 @@
 }
 /* Telefon: işlem kurları tablosu yana kaymaz; her kalem bir satır grubu, alış/satış yan yana. */
 @media (max-width: 600px) {
-  .kur-durum-bandi { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .kur-saglik-ozeti { grid-column: 1 / -1; }
+  main.sayfa.sayfa-kurlar { justify-content: flex-start; min-height: 0; }
+  .kur-tablo-bolumu { padding: 14px; border-radius: 16px; }
   .kur-piyasa-tablosu { min-width: 0; table-layout: auto; font-variant-numeric: tabular-nums; }
   .kur-piyasa-tablosu > thead { position: static; display: block; width: auto; height: auto; clip-path: none; white-space: normal; }
   .kur-piyasa-tablosu > thead > tr { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 10px 14px; background: #f4f5f8; border-radius: 10px; border: 0; margin-bottom: 8px; }
