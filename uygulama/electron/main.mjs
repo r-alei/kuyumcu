@@ -4,6 +4,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GuncellemeYoneticisi } from '../src/desktop/guncellemeYoneticisi.ts';
 import { MasaustuMotoru } from '../src/desktop/masaustuMotoru.ts';
+import { BulutVeritabani } from '../src/server/bulutVeritabani.ts';
+import { kurAyariDegisti } from '../src/server/kurKaynagi.ts';
 import { UYGULAMA_SURUMU } from '../src/shared/uygulamaKapisi.ts';
 
 const { autoUpdater } = electronUpdater;
@@ -146,6 +148,16 @@ app.whenReady().then(async () => {
     yedekDizini,
     webDizini,
   });
+
+  try {
+    const bulut = new BulutVeritabani(aktifOturum.magaza);
+    const s = await bulut.baslangictaSenkronizeEt();
+    if (s.yuklendi) {
+      kurAyariDegisti(aktifOturum.magaza);
+    }
+  } catch {
+    // Çevrimdışı başlangıçta yerel veritabanı kullanılır.
+  }
 
   const guvenlikBasliklari = motor.guvenlikBasliklari();
   session.defaultSession.webRequest.onHeadersReceived((detaylar, geriCagir) => {

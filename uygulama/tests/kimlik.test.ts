@@ -83,28 +83,28 @@ describe('kimlik ve sunucu yetkileri',()=>{
       expect((await app.inject({url:'/api/durum',headers:{origin:'https://localhost','x-kuyumcu-oturum':oturumToken}})).statusCode).toBe(401);
     }finally{await app.close();}
   });
-  it('ilk kurulumu yalnız yerel adresten bir kez kabul eder',async()=>{
+  it('açık ilk kurulumu her adresten reddeder; yönetici tarafından oluşturulmamış hiçbir hesap giriş yapamaz',async()=>{
     const bos=new Magaza(':memory:');const app=uygulamaKur(bos,{kimlik:true});try{
       const payload={ad:'İlk yönetici',giris:'ilkadmin',parola};
+      expect((await app.inject({url:'/api/oturum'})).json()).toEqual({gerekli:true,kurulum:false,kullanici:null});
       expect((await app.inject({method:'POST',url:'/api/oturum/kurulum',headers:{host:'yabanci.example'},payload})).statusCode).toBe(403);
       expect((await app.inject({method:'POST',url:'/api/oturum/kurulum',payload,remoteAddress:'192.168.1.5'})).statusCode).toBe(403);
-      const a=await app.inject({method:'POST',url:'/api/oturum/kurulum',payload});expect(a.statusCode).toBe(200);
-      expect((await app.inject({method:'POST',url:'/api/oturum/kurulum',payload})).statusCode).toBe(400);
-      expect((await app.inject({url:'/api/oturum'})).json().kurulum).toBe(false);
+      expect((await app.inject({method:'POST',url:'/api/oturum/kurulum',payload,remoteAddress:'127.0.0.1',headers:{host:'localhost:8787'}})).statusCode).toBe(403);
+      expect(new Kimlik(bos.db).liste()).toEqual([]);
+      expect((await app.inject({method:'POST',url:'/api/oturum/giris',payload:{giris:'ilkadmin',parola}})).statusCode).toBe(400);
     }finally{await app.close();bos.kapat();}
   });
-  it('ilk kurulumda oturum yazılamazsa kullanıcı ve denetim de geri alınır; yeniden kurulabilir', async () => {
-    const bos = new Magaza(':memory:'); const app = uygulamaKur(bos, { kimlik: true });
+  it('sunucu içi yönetici kurulumunda oturum yazılamazsa kullanıcı ve denetim de geri alınır; yeniden tanımlanabilir', () => {
+    const bos = new Magaza(':memory:'); const bosKimlik = new Kimlik(bos.db);
     const payload = { ad: 'İlk yönetici', giris: 'ilkadmin', parola };
     bos.db.exec("CREATE TRIGGER kurulum_oturum_hata BEFORE INSERT ON oturum BEGIN SELECT RAISE(ABORT,'Test oturum hatası'); END;");
     try {
-      expect((await app.inject({ method: 'POST', url: '/api/oturum/kurulum', payload })).statusCode).toBe(500);
-      expect(new Kimlik(bos.db).liste()).toEqual([]); expect(new Kimlik(bos.db).gunluk()).toEqual([]);
-      expect((await app.inject({ url: '/api/oturum' })).json().kurulum).toBe(true);
+      expect(() => bosKimlik.kur(payload, '127.0.0.1')).toThrow(/Test oturum hatası/);
+      expect(bosKimlik.liste()).toEqual([]); expect(bosKimlik.gunluk()).toEqual([]);
       bos.db.exec('DROP TRIGGER kurulum_oturum_hata');
-      const r = await app.inject({ method: 'POST', url: '/api/oturum/kurulum', payload });
-      expect(r.statusCode).toBe(200);
-      expect((await app.inject({ url: '/api/durum', headers: { cookie: String(r.headers['set-cookie']).split(';')[0] } })).statusCode).toBe(200);
-    } finally { await app.close(); bos.kapat(); }
+      const oturum = bosKimlik.kur(payload, '127.0.0.1');
+      expect(oturum.kullanici.giris).toBe('ilkadmin');
+      expect(bosKimlik.oturum(oturum.token)?.id).toBe(oturum.kullanici.id);
+    } finally { bos.kapat(); }
   });
 });

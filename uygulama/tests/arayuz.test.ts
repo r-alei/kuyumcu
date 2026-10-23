@@ -250,13 +250,24 @@ it('etiket ürün gramının üç ondalığını korur', async () => {
   expect(host.querySelector('.etiket-sag')?.textContent).toContain('12,345 g');
 });
 
-it('giriş hatası oturumun periyodik kontrolünde silinmez', async () => {
+it('giriş ekranı ilk kurulumda dahi açık hesap oluşturma göstermez ve giriş hatası periyodik kontrolde silinmez', async () => {
   vi.useFakeTimers();
-  vi.mocked(fetch).mockImplementation(async (url: any) => new Response(JSON.stringify(url === '/api/oturum/giris' ? { hata: 'Giriş adı veya parola yanlış.' } : { gerekli: true, kurulum: false, kullanici: null }), { status: url === '/api/oturum/giris' ? 400 : 200 }));
+  vi.mocked(fetch).mockImplementation(async (url: string | URL | Request) => new Response(JSON.stringify(String(url) === '/api/oturum/giris' ? { hata: 'Giriş adı veya parola yanlış.' } : { gerekli: true, kurulum: true, kullanici: null }), { status: String(url) === '/api/oturum/giris' ? 400 : 200 }));
   try {
     await act(async () => root.render(createElement(KimlikKapisi, { children: () => createElement('p', null, 'Giriş başarılı') })));
+    expect(host.textContent).toContain('Kullanıcı girişi');
+    expect(host.textContent).toContain('Kullanıcı adı');
+    expect(host.textContent).toContain('Şifre');
+    expect(host.textContent).not.toContain('Yönetici hesabını oluştur');
+    expect(host.textContent).not.toContain('Mağazanızı hazırlayalım');
+    const sifreGirdisi = host.querySelector('input[autocomplete="current-password"]') as HTMLInputElement;
+    expect(sifreGirdisi.type).toBe('password');
+    await act(async () => { (host.querySelector('button[aria-label="Şifreyi göster"]') as HTMLButtonElement).click(); });
+    expect(sifreGirdisi.type).toBe('text');
+    await act(async () => { (host.querySelector('button[aria-label="Şifreyi gizle"]') as HTMLButtonElement).click(); });
+    expect(sifreGirdisi.type).toBe('password');
     await yaz(host.querySelector('input[autocomplete="username"]')!, 'yonetici');
-    await yaz(host.querySelector('input[type="password"]')!, 'Yanlis-parola-123');
+    await yaz(sifreGirdisi, 'Yanlis-parola-123');
     await act(async () => { host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
     expect(host.querySelector('[role="alert"]')?.textContent).toContain('parola yanlış');
     await act(async () => vi.advanceTimersByTimeAsync(30_000));

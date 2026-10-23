@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Magaza } from '../src/server/magaza';
+import { Kimlik } from '../src/server/kimlik';
 import { uygulamaKur } from '../src/server/app';
 import { lisansAnahtariUret } from '../src/server/lisans';
 import {
@@ -94,21 +95,23 @@ describe('Kapalı API (Headless), Uygulama Anahtarı, Sürüm ve Abonelik Kapıs
   it('yönetici lisans üretip etkinleştirebilir, kasiyer erişemez ve süresi dolmuş lisansta okuma korunup yazma engellenir', async () => {
     const magaza = new Magaza(':memory:');
     const lisansSirri = 'test-lisans-imza-anahtari-2026-guvenli';
+    new Kimlik(magaza.db).ekle(
+      { ad: 'Yönetici', giris: 'yonetici', parola: 'Guvenli-Parola-2026!', rol: 'yonetici' },
+      null,
+      true,
+    );
     const app = uygulamaKur(magaza, { kimlik: true, lisansSirri });
     try {
-      const kurulum = await app.inject({
+      const yoneticiGiris = await app.inject({
         method: 'POST',
-        url: '/api/oturum/kurulum',
-        remoteAddress: '127.0.0.1',
-        headers: { host: 'localhost:8787' },
+        url: '/api/oturum/giris',
         payload: {
-          ad: 'Yönetici',
           giris: 'yonetici',
           parola: 'Guvenli-Parola-2026!',
         },
       });
-      expect(kurulum.statusCode).toBe(200);
-      const yoneticiCerez = String(kurulum.headers['set-cookie']).split(';')[0];
+      expect(yoneticiGiris.statusCode).toBe(200);
+      const yoneticiCerez = String(yoneticiGiris.headers['set-cookie']).split(';')[0];
 
       // Kasiyer oluştur ve lisans uçlarına erişemediğini doğrula
       const kasiyerEkle = await app.inject({
