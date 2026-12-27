@@ -16,6 +16,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "demo:doldur": "tsx src/server/ornekDoldur.ts",
+    "ilk-yonetici": "tsx src/server/ilkYonetici.ts",
     "telefon:hazirla": "node scripts/telefon-yerel.mjs hazirla",
     "telefon:sertifika": "node scripts/telefon-yerel.mjs sertifika",
     "telefon:baslat": "node scripts/telefon-yerel.mjs baslat",
